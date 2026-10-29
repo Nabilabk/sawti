@@ -30,6 +30,11 @@ class AuthService {
 
   Future<void> signOut() => _auth.signOut();
 
+  /// Envoie un email pour choisir un nouveau mot de passe.
+  Future<void> resetPassword(String email) {
+    return _auth.sendPasswordResetEmail(email: email);
+  }
+
   /// Lit le document `parents/{id}`, ou `null` s'il n'existe pas.
   Future<Parent?> getParent(String id) async {
     final doc = await _firestore.collection('parents').doc(id).get();

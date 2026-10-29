@@ -44,6 +44,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  Future<void> _resetPassword() async {
+    final email = _email.text.trim();
+    final emailError = validateEmail(email);
+    String message;
+    if (emailError != null) {
+      message = '$emailError Puis appuyez sur « Mot de passe oublié ».';
+    } else {
+      try {
+        await ref.read(authServiceProvider).resetPassword(email);
+        message = 'Un email pour changer le mot de passe a été envoyé à $email.';
+      } catch (error) {
+        message = authErrorMessage(error);
+      }
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -91,6 +111,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     TextButton(
                       onPressed: () => context.go(AppRoutes.signup),
                       child: const Text('Créer un compte'),
+                    ),
+                    TextButton(
+                      onPressed: _loading ? null : _resetPassword,
+                      child: const Text('Mot de passe oublié ?'),
                     ),
                   ],
                 ),
