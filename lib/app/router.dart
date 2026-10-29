@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../features/communication/communication_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/parent/parent_screen.dart';
+import '../features/parent/signup_screen.dart';
 
 /// Chemins de navigation de l'application.
 class AppRoutes {
@@ -17,6 +18,9 @@ class AppRoutes {
 
   /// Espace parent.
   static const String parent = '/parent';
+
+  /// Inscription d'un parent.
+  static const String signup = '/parent/signup';
 }
 
 /// Les écrans sont des sous-routes de l'accueil : le bouton retour
@@ -36,6 +40,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'parent',
             builder: (context, state) => const ParentScreen(),
+            routes: [
+              GoRoute(
+                path: 'signup',
+                builder: (context, state) => const SignupScreen(),
+              ),
+            ],
           ),
         ],
       ),
