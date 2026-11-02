@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../features/parent/auth_service.dart';
 import '../models/child.dart';
 import '../pictograms_data.dart';
+import '../routines_data.dart';
 
 /// Les enfants d'un parent, dans `parents/{parentId}/children`.
 class ChildRepository {
@@ -24,8 +25,9 @@ class ChildRepository {
         );
   }
 
-  /// Crée l'enfant et copie les 20 pictogrammes de base dans
-  /// `children/{childId}/pictograms`. Renvoie l'id du nouvel enfant.
+  /// Crée l'enfant, copie les pictogrammes de base dans
+  /// `children/{childId}/pictograms` et ajoute la routine d'exemple
+  /// « Matin ». Renvoie l'id du nouvel enfant.
   Future<String> addChild({
     required String firstName,
     required int age,
@@ -48,6 +50,7 @@ class ChildRepository {
         pictogram.toMap(),
       );
     }
+    batch.set(childDoc.collection('routines').doc(), morningRoutine.toMap());
     await batch.commit();
     return child.id;
   }
@@ -56,13 +59,14 @@ class ChildRepository {
     return _children.doc(child.id).update(child.toMap());
   }
 
-  /// Supprime l'enfant et ses pictogrammes (Firestore ne supprime pas
-  /// les sous-collections tout seul).
+  /// Supprime l'enfant, ses pictogrammes et ses routines (Firestore ne
+  /// supprime pas les sous-collections tout seul).
   Future<void> deleteChild(String childId) async {
     final childDoc = _children.doc(childId);
     final pictos = await childDoc.collection('pictograms').get();
+    final routines = await childDoc.collection('routines').get();
     final batch = _firestore.batch();
-    for (final doc in pictos.docs) {
+    for (final doc in [...pictos.docs, ...routines.docs]) {
       batch.delete(doc.reference);
     }
     batch.delete(childDoc);

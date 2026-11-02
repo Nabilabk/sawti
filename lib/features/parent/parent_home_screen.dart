@@ -166,6 +166,12 @@ class ParentHomeScreen extends ConsumerWidget {
                 icon: const Icon(Icons.grid_view),
                 label: Text('Pictogrammes de ${selectedChild.firstName}'),
               ),
+              const SizedBox(height: 12),
+              FilledButton.tonalIcon(
+                onPressed: () => context.go(AppRoutes.routines),
+                icon: const Icon(Icons.schedule),
+                label: Text('Routines de ${selectedChild.firstName}'),
+              ),
             ],
           ],
         ),
