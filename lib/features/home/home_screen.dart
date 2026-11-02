@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
 import '../../app/theme.dart';
+import '../parent/parent_lock_dialog.dart';
 
 /// Accueil enfant : deux grandes cartes et un petit bouton parent.
 class HomeScreen extends StatelessWidget {
@@ -39,7 +40,12 @@ class HomeScreen extends StatelessWidget {
                   tooltip: 'Espace parent',
                   icon: const Icon(Icons.lock_outline_rounded),
                   color: AppTheme.text,
-                  onPressed: () => context.go(AppRoutes.parent),
+                  onPressed: () async {
+                    // Mauvaise réponse : on reste sur l'écran enfant.
+                    if (await showParentLock(context) && context.mounted) {
+                      context.go(AppRoutes.parent);
+                    }
+                  },
                 ),
               ),
               const SizedBox(height: 8),
