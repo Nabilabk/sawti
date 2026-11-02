@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../features/communication/communication_screen.dart';
 import '../features/home/home_screen.dart';
+import '../features/parent/add_pictogram_screen.dart';
+import '../features/parent/child_pictograms_screen.dart';
 import '../features/parent/parent_screen.dart';
 import '../features/parent/signup_screen.dart';
 
@@ -21,6 +23,12 @@ class AppRoutes {
 
   /// Inscription d'un parent.
   static const String signup = '/parent/signup';
+
+  /// Pictogrammes de l'enfant actif.
+  static const String pictograms = '/parent/pictograms';
+
+  /// Ajout d'un pictogramme avec une photo.
+  static const String addPictogram = '/parent/pictograms/add';
 }
 
 /// Les écrans sont des sous-routes de l'accueil : le bouton retour
@@ -44,6 +52,16 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'signup',
                 builder: (context, state) => const SignupScreen(),
+              ),
+              GoRoute(
+                path: 'pictograms',
+                builder: (context, state) => const ChildPictogramsScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'add',
+                    builder: (context, state) => const AddPictogramScreen(),
+                  ),
+                ],
               ),
             ],
           ),

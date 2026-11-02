@@ -1,5 +1,14 @@
 import 'models/pictogram.dart';
 
+/// Les catégories du tableau, dans l'ordre d'affichage.
+const List<String> pictogramCategories = [
+  'besoins',
+  'réponses',
+  'personnes',
+  'lieux',
+  'émotions',
+];
+
 /// Les 20 pictogrammes du tableau (images ARASAAC dans assets/pictograms/).
 const List<Pictogram> pictograms = [
   // Besoins

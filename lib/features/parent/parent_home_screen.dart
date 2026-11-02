@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/router.dart';
 import '../../data/models/child.dart';
 import '../../data/repositories/child_repository.dart';
 import 'auth_service.dart';
@@ -157,6 +159,14 @@ class ParentHomeScreen extends ConsumerWidget {
                         ),
                     ],
             ),
+            if (selectedChild != null) ...[
+              const SizedBox(height: 16),
+              FilledButton.tonalIcon(
+                onPressed: () => context.go(AppRoutes.pictograms),
+                icon: const Icon(Icons.grid_view),
+                label: Text('Pictogrammes de ${selectedChild.firstName}'),
+              ),
+            ],
           ],
         ),
       ),
