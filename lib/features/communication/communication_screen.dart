@@ -1,3 +1,5 @@
+
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -14,22 +16,25 @@ class CommunicationScreen extends ConsumerStatefulWidget {
       _CommunicationScreenState();
 }
 
-class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
-  /// Langue de la voix et des mots : `fr` ou `ar`.
+class _CommunicationScreenState
+    extends ConsumerState<CommunicationScreen> {
+  /// Langue des mots et de la voix des pictogrammes : fr ou ar.
   String _language = 'fr';
 
   void _toggleLanguage() {
-    setState(() => _language = _language == 'fr' ? 'ar' : 'fr');
+    setState(() {
+      _language = _language == 'fr' ? 'ar' : 'fr';
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Parler'),
+        title: Text('communication.title'.tr()),
         actions: [
           Tooltip(
-            message: 'Changer de langue',
+            message: 'common.language'.tr(),
             child: TextButton(
               onPressed: _toggleLanguage,
               child: Text(_language == 'fr' ? 'FR' : 'AR'),
@@ -41,7 +46,8 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
       body: SafeArea(
         child: GridView.builder(
           padding: const EdgeInsets.all(16),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          gridDelegate:
+              const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 3,
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,

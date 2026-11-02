@@ -1,3 +1,5 @@
+
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -12,17 +14,21 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final cards = [
       _HomeCard(
-        label: 'Parler',
+        label: 'common.communicate'.tr(),
         icon: Icons.record_voice_over_rounded,
         onTap: () => context.go(AppRoutes.communication),
       ),
       _HomeCard(
-        label: 'Ma journée',
+        label: 'common.myDay'.tr(),
         icon: Icons.wb_sunny_rounded,
         onTap: () {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
-            ..showSnackBar(const SnackBar(content: Text('Bientôt disponible')));
+            ..showSnackBar(
+              SnackBar(
+                content: Text('common.comingSoon'.tr()),
+              ),
+            );
         },
       ),
     ];
@@ -33,22 +39,46 @@ class HomeScreen extends StatelessWidget {
           padding: const EdgeInsets.all(24),
           child: Column(
             children: [
-              Align(
-                alignment: Alignment.topRight,
-                child: IconButton(
-                  tooltip: 'Espace parent',
-                  icon: const Icon(Icons.lock_outline_rounded),
-                  color: AppTheme.text,
-                  onPressed: () => context.go(AppRoutes.parent),
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  DropdownButton<Locale>(
+                    value: context.locale,
+                    underline: const SizedBox.shrink(),
+                    items: [
+                      DropdownMenuItem(
+                        value: const Locale('fr'),
+                        child: Text('common.french'.tr()),
+                      ),
+                      DropdownMenuItem(
+                        value: const Locale('ar'),
+                        child: Text('common.arabic'.tr()),
+                      ),
+                    ],
+                    onChanged: (locale) async {
+                      if (locale != null) {
+                        await context.setLocale(locale);
+                      }
+                    },
+                  ),
+                  IconButton(
+                    tooltip: 'parent.title'.tr(),
+                    icon: const Icon(Icons.lock_outline_rounded),
+                    color: AppTheme.text,
+                    onPressed: () => context.go(AppRoutes.parent),
+                  ),
+                ],
               ),
               const SizedBox(height: 8),
               Expanded(
                 child: OrientationBuilder(
                   builder: (context, orientation) {
-                    final isPortrait = orientation == Orientation.portrait;
+                    final isPortrait =
+                        orientation == Orientation.portrait;
+
                     return Flex(
-                      direction: isPortrait ? Axis.vertical : Axis.horizontal,
+                      direction:
+                          isPortrait ? Axis.vertical : Axis.horizontal,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Expanded(child: cards[0]),

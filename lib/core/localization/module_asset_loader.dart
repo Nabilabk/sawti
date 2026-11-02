@@ -1,0 +1,35 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'package:easy_localization/easy_localization.dart';
+
+class ModuleAssetLoader extends AssetLoader {
+  const ModuleAssetLoader();
+
+  static const List<String> modules = [
+    'common',
+    'auth',
+    'communication',
+    'parent',
+    'my_day',
+  ];
+
+  @override
+  Future<Map<String, dynamic>> load(String path, Locale locale) async {
+    final Map<String, dynamic> translations = {};
+
+    for (final module in modules) {
+      final filePath = '$path/${locale.languageCode}/$module.json';
+
+      final jsonString = await rootBundle.loadString(filePath);
+      final Map<String, dynamic> moduleData =
+          jsonDecode(jsonString) as Map<String, dynamic>;
+
+      translations[module] = moduleData;
+    }
+
+    return translations;
+  }
+}

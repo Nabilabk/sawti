@@ -1,3 +1,5 @@
+
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -30,19 +32,30 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+
     setState(() => _loading = true);
+
     try {
       await ref
           .read(authServiceProvider)
-          .signUp(_email.text.trim(), _password.text, _name.text.trim());
+          .signUp(
+            _email.text.trim(),
+            _password.text,
+            _name.text.trim(),
+          );
+
       // Le profil a pu être lu avant la création du document : on le relit.
       ref.invalidate(currentParentProvider);
+
       if (mounted) context.go(AppRoutes.parent);
     } catch (error) {
       if (!mounted) return;
+
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(authErrorMessage(error))));
+        ..showSnackBar(
+          SnackBar(content: Text(authErrorMessage(error))),
+        );
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -51,7 +64,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Créer un compte')),
+      appBar: AppBar(
+        title: Text('auth.signupTitle'.tr()),
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -65,18 +80,23 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   children: [
                     TextFormField(
                       controller: _name,
-                      decoration: const InputDecoration(labelText: 'Nom'),
+                      decoration: InputDecoration(
+                        labelText: 'auth.fullName'.tr(),
+                      ),
                       autofillHints: const [AutofillHints.name],
                       textCapitalization: TextCapitalization.words,
                       textInputAction: TextInputAction.next,
-                      validator: (value) => (value?.trim() ?? '').isEmpty
-                          ? 'Entrez votre nom.'
-                          : null,
+                      validator: (value) =>
+                          (value?.trim() ?? '').isEmpty
+                              ? 'auth.nameRequired'.tr()
+                              : null,
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: _email,
-                      decoration: const InputDecoration(labelText: 'Email'),
+                      decoration: InputDecoration(
+                        labelText: 'auth.email'.tr(),
+                      ),
                       keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.email],
                       textInputAction: TextInputAction.next,
@@ -85,9 +105,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: _password,
-                      decoration: const InputDecoration(
-                        labelText: 'Mot de passe',
-                        helperText: '6 caractères minimum',
+                      decoration: InputDecoration(
+                        labelText: 'auth.password'.tr(),
+                        helperText: 'auth.passwordHint'.tr(),
                       ),
                       obscureText: true,
                       autofillHints: const [AutofillHints.newPassword],
@@ -100,14 +120,16 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       child: _loading
                           ? const SizedBox.square(
                               dimension: 24,
-                              child: CircularProgressIndicator(strokeWidth: 3),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 3,
+                              ),
                             )
-                          : const Text('Créer mon compte'),
+                          : Text('auth.createMyAccount'.tr()),
                     ),
                     const SizedBox(height: 16),
                     TextButton(
                       onPressed: () => context.go(AppRoutes.parent),
-                      child: const Text('J\'ai déjà un compte'),
+                      child: Text('auth.alreadyHaveAccount'.tr()),
                     ),
                   ],
                 ),

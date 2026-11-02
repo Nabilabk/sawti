@@ -1,3 +1,5 @@
+
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -30,7 +32,9 @@ class _ParentHome extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Espace parent')),
+      appBar: AppBar(
+        title: Text('parent.title'.tr()),
+      ),
       body: SafeArea(
         child: Center(
           child: Padding(
@@ -39,7 +43,9 @@ class _ParentHome extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  parent == null ? 'Bonjour' : 'Bonjour ${parent.name}',
+                  parent == null
+                      ? 'parent.greeting'.tr()
+                      : '${'parent.greeting'.tr()} ${parent.name}',
                   textAlign: TextAlign.center,
                   style: textTheme.headlineMedium,
                 ),
@@ -49,8 +55,9 @@ class _ParentHome extends ConsumerWidget {
                 ],
                 const SizedBox(height: 32),
                 OutlinedButton(
-                  onPressed: () => ref.read(authServiceProvider).signOut(),
-                  child: const Text('Se déconnecter'),
+                  onPressed: () =>
+                      ref.read(authServiceProvider).signOut(),
+                  child: Text('parent.logout'.tr()),
                 ),
               ],
             ),
