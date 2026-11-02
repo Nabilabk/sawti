@@ -20,7 +20,7 @@ void main() {
     await tester.tap(find.text('Parler'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Tableau de pictogrammes'), findsOneWidget);
+    expect(find.text('manger'), findsOneWidget);
   });
 
   testWidgets("Le bouton parent ouvre l'espace parent", (tester) async {
