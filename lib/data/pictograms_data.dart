@@ -1,6 +1,16 @@
 import 'models/pictogram.dart';
 
-/// Les 20 pictogrammes du tableau (images ARASAAC dans assets/pictograms/).
+/// Les catégories du tableau, dans l'ordre d'affichage.
+const List<String> pictogramCategories = [
+  'besoins',
+  'réponses',
+  'personnes',
+  'lieux',
+  'émotions',
+  'routine',
+];
+
+/// Les 26 pictogrammes de base (images ARASAAC dans assets/pictograms/).
 const List<Pictogram> pictograms = [
   // Besoins
   Pictogram(id: 'manger', labelFr: 'manger', labelAr: 'أكل', image: 'assets/pictograms/manger.png', category: 'besoins'),
@@ -29,4 +39,12 @@ const List<Pictogram> pictograms = [
   Pictogram(id: 'triste', labelFr: 'triste', labelAr: 'حزين', image: 'assets/pictograms/triste.png', category: 'émotions'),
   Pictogram(id: 'en_colere', labelFr: 'en colère', labelAr: 'غاضب', image: 'assets/pictograms/en_colere.png', category: 'émotions'),
   Pictogram(id: 'peur', labelFr: 'peur', labelAr: 'خائف', image: 'assets/pictograms/peur.png', category: 'émotions'),
+
+  // Routine (étapes de la routine « Matin »)
+  Pictogram(id: 'reveil', labelFr: 'réveil', labelAr: 'استيقاظ', image: 'assets/pictograms/reveil.png', category: 'routine'),
+  Pictogram(id: 'se_laver', labelFr: 'se laver', labelAr: 'اغتسال', image: 'assets/pictograms/se_laver.png', category: 'routine'),
+  Pictogram(id: 's_habiller', labelFr: "s'habiller", labelAr: 'ارتداء الملابس', image: 'assets/pictograms/s_habiller.png', category: 'routine'),
+  Pictogram(id: 'petit_dejeuner', labelFr: 'petit-déjeuner', labelAr: 'فطور الصباح', image: 'assets/pictograms/petit_dejeuner.png', category: 'routine'),
+  Pictogram(id: 'se_brosser_les_dents', labelFr: 'se brosser les dents', labelAr: 'تنظيف الأسنان', image: 'assets/pictograms/se_brosser_les_dents.png', category: 'routine'),
+  Pictogram(id: 'cartable', labelFr: 'cartable', labelAr: 'المحفظة', image: 'assets/pictograms/cartable.png', category: 'routine'),
 ];

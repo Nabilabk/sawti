@@ -1,6 +1,18 @@
 {
   "title": "فضاء الوالدين",
   "greeting": "مرحبًا!",
+  "greetingWithName": "مرحبًا {}",
   "logout": "تسجيل الخروج",
-  "comingSoon": "قريبًا"
+  "comingSoon": "قريبًا",
+  "addChild": "إضافة طفل",
+  "addChildError": "تعذرت إضافة الطفل. حاول مرة أخرى.",
+  "editChildError": "تعذر تعديل الملف الشخصي. حاول مرة أخرى.",
+  "deleteChildTitle": "هل تريد حذف {}؟",
+  "deleteChildConfirmation": "سيتم حذف ملفه الشخصي وصوره التوضيحية نهائيًا.",
+  "deleteChildError": "تعذر حذف الطفل. حاول مرة أخرى.",
+  "loadChildrenError": "تعذر تحميل الأطفال.",
+  "noChildren": "لا يوجد أطفال حاليًا.\nاضغط على «إضافة طفل».",
+  "childPictograms": "الصور التوضيحية لـ {}",
+  "childRoutines": "روتين {}",
+  "childAgeLanguage": "{} سنة · {}"
 }

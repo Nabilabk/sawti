@@ -1,6 +1,18 @@
 {
   "title": "Espace parent",
   "greeting": "Bonjour !",
+  "greetingWithName": "Bonjour {}",
   "logout": "Se déconnecter",
-  "comingSoon": "Bientôt disponible"
+  "comingSoon": "Bientôt disponible",
+  "addChild": "Ajouter un enfant",
+  "addChildError": "Impossible d'ajouter l'enfant. Réessayez.",
+  "editChildError": "Impossible de modifier le profil. Réessayez.",
+  "deleteChildTitle": "Supprimer {} ?",
+  "deleteChildConfirmation": "Son profil et ses pictogrammes seront supprimés définitivement.",
+  "deleteChildError": "Impossible de supprimer l'enfant. Réessayez.",
+  "loadChildrenError": "Impossible de charger les enfants.",
+  "noChildren": "Aucun enfant pour l'instant.\nAppuyez sur « Ajouter un enfant ».",
+  "childPictograms": "Pictogrammes de {}",
+  "childRoutines": "Routines de {}",
+  "childAgeLanguage": "{} ans · {}"
 }

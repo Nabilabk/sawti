@@ -1,10 +1,10 @@
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
 import '../../app/theme.dart';
+import '../parent/parent_lock_dialog.dart';
 
 /// Accueil enfant : deux grandes cartes et un petit bouton parent.
 class HomeScreen extends StatelessWidget {
@@ -24,11 +24,7 @@ class HomeScreen extends StatelessWidget {
         onTap: () {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(
-                content: Text('common.comingSoon'.tr()),
-              ),
-            );
+            ..showSnackBar(SnackBar(content: Text('common.comingSoon'.tr())));
         },
       ),
     ];
@@ -65,7 +61,11 @@ class HomeScreen extends StatelessWidget {
                     tooltip: 'parent.title'.tr(),
                     icon: const Icon(Icons.lock_outline_rounded),
                     color: AppTheme.text,
-                    onPressed: () => context.go(AppRoutes.parent),
+                    onPressed: () async {
+                      if (await showParentLock(context) && context.mounted) {
+                        context.go(AppRoutes.parent);
+                      }
+                    },
                   ),
                 ],
               ),
@@ -73,12 +73,10 @@ class HomeScreen extends StatelessWidget {
               Expanded(
                 child: OrientationBuilder(
                   builder: (context, orientation) {
-                    final isPortrait =
-                        orientation == Orientation.portrait;
+                    final isPortrait = orientation == Orientation.portrait;
 
                     return Flex(
-                      direction:
-                          isPortrait ? Axis.vertical : Axis.horizontal,
+                      direction: isPortrait ? Axis.vertical : Axis.horizontal,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Expanded(child: cards[0]),
