@@ -24,7 +24,7 @@ Future<void> main() async {
         Locale('fr'),
         Locale('ar'),
       ],
-      path: 'translations',
+      path: 'assets/translations',
       fallbackLocale: const Locale('fr'),
       startLocale: const Locale('fr'),
       saveLocale: true,

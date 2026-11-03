@@ -57,7 +57,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     String message;
 
     if (emailError != null) {
-      message = emailError;
+      message = emailError.tr();
     } else {
       try {
         await ref.read(authServiceProvider).resetPassword(email);
@@ -65,7 +65,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           args: [email],
         );
       } catch (error) {
-        message = authErrorMessage(error);
+         message = authErrorMessage(error).tr();
       }
     }
 

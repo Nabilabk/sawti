@@ -54,7 +54,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(content: Text(authErrorMessage(error))),
+          SnackBar(content: Text(authErrorMessage(error).tr())),
         );
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -100,7 +100,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.email],
                       textInputAction: TextInputAction.next,
-                      validator: validateEmail,
+                      validator: (value) => validateEmail(value)?.tr(),
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
@@ -112,7 +112,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       obscureText: true,
                       autofillHints: const [AutofillHints.newPassword],
                       onFieldSubmitted: (_) => _submit(),
-                      validator: validatePassword,
+                      validator: (value) => validatePassword(value)?.tr(),
                     ),
                     const SizedBox(height: 32),
                     FilledButton(
