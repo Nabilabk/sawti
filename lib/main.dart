@@ -1,4 +1,5 @@
-
+import 'package:shared_preferences/shared_preferences.dart';
+import 'features/settings/settings_provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +18,7 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  final prefs = await SharedPreferences.getInstance();
 
   runApp(
     EasyLocalization(
@@ -30,8 +32,11 @@ Future<void> main() async {
       saveLocale: true,
       useOnlyLangCode: true,
       assetLoader: const ModuleAssetLoader(),
-      child: const ProviderScope(
-        child: AutismApp(),
+      child: ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+        ],
+        child: const AutismApp(),
       ),
     ),
   );
