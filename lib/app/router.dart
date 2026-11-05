@@ -5,6 +5,7 @@ import '../data/models/routine.dart';
 import '../features/communication/communication_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/parent/add_pictogram_screen.dart';
+import '../features/settings/settings_screen.dart';
 import '../features/parent/child_pictograms_screen.dart';
 import '../features/parent/parent_screen.dart';
 import '../features/parent/routine_editor_screen.dart';
@@ -39,6 +40,9 @@ class AppRoutes {
   /// Création d'une routine, ou modification si une [Routine] est passée
   /// dans `extra`.
   static const String editRoutine = '/parent/routines/edit';
+
+    /// Réglages sensoriels.
+  static const String settings = '/parent/settings';
 }
 
 /// Les écrans sont des sous-routes de l'accueil : le bouton retour
@@ -84,6 +88,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                 ],
+              ),
+              GoRoute(
+                path: 'settings',
+                builder: (context, state) => const SettingsScreen(),
               ),
             ],
           ),

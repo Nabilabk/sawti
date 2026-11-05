@@ -184,6 +184,12 @@ class ParentHomeScreen extends ConsumerWidget {
                 ),
               ),
             ],
+           const SizedBox(height: 12),
+            FilledButton.tonalIcon(
+              onPressed: () => context.go(AppRoutes.settings),
+              icon: const Icon(Icons.tune),
+              label: Text('settings.title'.tr()),
+            ),
           ],
         ),
       ),

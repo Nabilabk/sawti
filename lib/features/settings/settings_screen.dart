@@ -1,0 +1,98 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/pictogram_image.dart';
+import '../../data/models/sensory_settings.dart';
+import 'settings_provider.dart';
+
+/// Écran où le parent adapte l'app à la sensibilité de son enfant.
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  /// Pictogramme utilisé pour l'aperçu en direct.
+  static const String _previewImage = 'assets/pictograms/manger.png';
+
+  String _sizeLabel(TailleImages taille) => switch (taille) {
+        TailleImages.petite => 'settings.size_small'.tr(),
+        TailleImages.moyenne => 'settings.size_medium'.tr(),
+        TailleImages.grande => 'settings.size_large'.tr(),
+      };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    final notifier = ref.read(settingsProvider.notifier);
+    final textTheme = Theme.of(context).textTheme;
+
+    return Scaffold(
+      appBar: AppBar(title: Text('settings.title'.tr())),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            SwitchListTile(
+              title: Text('settings.sound'.tr()),
+              value: settings.sonActive,
+              onChanged: notifier.setSonActive,
+            ),
+            ListTile(
+              title: Text('settings.volume'.tr()),
+              subtitle: Slider(
+                value: settings.volume,
+                onChanged: settings.sonActive ? notifier.setVolume : null,
+              ),
+            ),
+            SwitchListTile(
+              title: Text('settings.animations'.tr()),
+              value: settings.animationsActives,
+              onChanged: notifier.setAnimationsActives,
+            ),
+            const SizedBox(height: 8),
+                        Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                'settings.image_size'.tr(),
+                style: textTheme.titleMedium,
+              ),
+            ),
+            const SizedBox(height: 8),
+            SegmentedButton<TailleImages>(
+              showSelectedIcon: false,
+              segments: [
+                for (final taille in TailleImages.values)
+                  ButtonSegment(value: taille, label: Text(_sizeLabel(taille))),
+              ],
+              selected: {settings.tailleImages},
+              onSelectionChanged: (selection) =>
+                  notifier.setTailleImages(selection.first),
+            ),
+            SwitchListTile(
+              title: Text('settings.high_contrast'.tr()),
+              value: settings.contrasteEleve,
+              onChanged: notifier.setContrasteEleve,
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'settings.preview'.tr(),
+              textAlign: TextAlign.center,
+              style: textTheme.titleMedium,
+            ),
+            const SizedBox(height: 16),
+            Center(
+              child: AnimatedContainer(
+                // Si les animations sont coupées, le changement est instantané.
+                duration: settings.animationsActives
+                    ? const Duration(milliseconds: 300)
+                    : Duration.zero,
+                width: settings.tailleImages.pixels,
+                height: settings.tailleImages.pixels,
+                child: const PictogramImage(_previewImage),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
