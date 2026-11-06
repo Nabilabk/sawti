@@ -436,20 +436,25 @@ class _StepView extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          picture,
-          const SizedBox(height: 12),
-          Text(
-            label,
-            style: isCurrent
-                ? textTheme.headlineMedium
-                : textTheme.titleSmall?.copyWith(
-                    color: isDone ? Colors.black38 : null,
-                  ),
-          ),
-        ],
+      // FittedBox : sur un écran bas (petit téléphone, mode paysage),
+      // la carte rétrécit légèrement plutôt que de déborder.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            picture,
+            const SizedBox(height: 12),
+            Text(
+              label,
+              style: isCurrent
+                  ? textTheme.headlineMedium
+                  : textTheme.titleSmall?.copyWith(
+                      color: isDone ? Colors.black38 : null,
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
