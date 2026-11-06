@@ -21,11 +21,7 @@ class HomeScreen extends StatelessWidget {
       _HomeCard(
         label: 'common.myDay'.tr(),
         icon: Icons.wb_sunny_rounded,
-        onTap: () {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text('common.comingSoon'.tr())));
-        },
+        onTap: () => context.go(AppRoutes.schedule),
       ),
     ];
 
