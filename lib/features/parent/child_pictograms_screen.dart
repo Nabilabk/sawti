@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 import '../../app/router.dart';
 import '../../core/pictogram_image.dart';
@@ -21,18 +22,22 @@ class ChildPictogramsScreen extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Retirer « ${pictogram.labelFr} » ?'),
-        content: const Text(
-          'Le pictogramme ne sera plus sur le tableau de l\'enfant.',
-        ),
+        title: Text(
+  'parent.removePictogramTitle'.tr(args: [
+    context.locale.languageCode == 'ar'
+        ? pictogram.labelAr
+        : pictogram.labelFr,
+  ]),
+),
+        content: Text('parent.removePictogramConfirmation'.tr()),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Annuler'),
+            child: Text('common.cancel'.tr()),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Retirer'),
+            child: Text('parent.removePictogram'.tr()),
           ),
         ],
       ),
@@ -46,8 +51,8 @@ class ChildPictogramsScreen extends ConsumerWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(
-          content: Text('Impossible de retirer le pictogramme. Réessayez.'),
+        ..showSnackBar(SnackBar(
+          content: Text('parent.removePictogramError'.tr()),
         ));
     }
   }
@@ -60,7 +65,7 @@ class ChildPictogramsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          child == null ? 'Pictogrammes' : 'Pictogrammes de ${child.firstName}',
+          child == null ? 'Pictogrammes' : 'parent.childPictograms'.tr(args: [child.firstName],),
         ),
       ),
       floatingActionButton: child == null
@@ -68,13 +73,13 @@ class ChildPictogramsScreen extends ConsumerWidget {
           : FloatingActionButton.extended(
               onPressed: () => context.go(AppRoutes.addPictogram),
               icon: const Icon(Icons.add_a_photo_outlined),
-              label: const Text('Ajouter'),
+              label: Text('parent.add'.tr()),
             ),
       body: SafeArea(
         child: pictograms.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, _) => const Center(
-            child: Text('Impossible de charger les pictogrammes.'),
+          error: (_, _) => Center(
+            child: Text('parent.loadPictogramsError'.tr()),
           ),
           data: (list) => GridView.builder(
             // Laisse la place au bouton « Ajouter ».
@@ -119,12 +124,14 @@ class _PictogramCard extends StatelessWidget {
                 Expanded(child: PictogramImage(pictogram.image)),
                 const SizedBox(height: 4),
                 Text(
-                  pictogram.labelFr,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
+  context.locale.languageCode == 'ar'
+      ? pictogram.labelAr
+      : pictogram.labelFr,
+  textAlign: TextAlign.center,
+  maxLines: 1,
+  overflow: TextOverflow.ellipsis,
+  style: Theme.of(context).textTheme.titleSmall,
+),
               ],
             ),
           ),
@@ -132,7 +139,7 @@ class _PictogramCard extends StatelessWidget {
             top: 0,
             right: 0,
             child: IconButton.filledTonal(
-              tooltip: 'Retirer',
+              tooltip: 'parent.removePictogram'.tr(),
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.close, size: 20),
               onPressed: onDelete,

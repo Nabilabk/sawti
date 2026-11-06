@@ -1,8 +1,10 @@
+
 import 'dart:math';
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// Verrou parent : une addition tirée au hasard, par exemple « 7 + 5 = ? ».
+/// Verrou parent : une addition tirée au hasard.
 /// Renvoie `true` seulement si la réponse est juste.
 Future<bool> showParentLock(BuildContext context, {Random? random}) async {
   final unlocked = await showDialog<bool>(
@@ -17,7 +19,6 @@ class _ParentLockDialog extends StatefulWidget {
 
   final Random random;
 
-  /// Les deux nombres sont entre [min] et [max].
   static const int min = 3;
   static const int max = 9;
 
@@ -48,7 +49,7 @@ class _ParentLockDialogState extends State<_ParentLockDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Espace parent'),
+      title: Text('parent.title'.tr()),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -64,7 +65,9 @@ class _ParentLockDialogState extends State<_ParentLockDialog> {
             autofocus: true,
             keyboardType: TextInputType.number,
             textAlign: TextAlign.center,
-            decoration: const InputDecoration(labelText: 'Réponse'),
+            decoration: InputDecoration(
+              labelText: 'parent.lockAnswer'.tr(),
+            ),
             onSubmitted: (_) => _submit(),
           ),
         ],
@@ -72,9 +75,12 @@ class _ParentLockDialogState extends State<_ParentLockDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Annuler'),
+          child: Text('common.cancel'.tr()),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Valider')),
+        FilledButton(
+          onPressed: _submit,
+          child: Text('parent.validate'.tr()),
+        ),
       ],
     );
   }

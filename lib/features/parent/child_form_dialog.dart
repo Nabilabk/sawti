@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 import '../../data/models/child.dart';
 
@@ -54,8 +55,10 @@ class _ChildFormDialogState extends State<_ChildFormDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(
-        widget.child == null ? 'Ajouter un enfant' : 'Modifier le profil',
-      ),
+         widget.child == null
+             ? 'parent.addChildTitle'.tr()
+             : 'parent.editChildTitle'.tr(),
+          ),
       content: SingleChildScrollView(
         child: Form(
           key: _formKey,
@@ -65,33 +68,34 @@ class _ChildFormDialogState extends State<_ChildFormDialog> {
             children: [
               TextFormField(
                 controller: _firstName,
-                decoration: const InputDecoration(labelText: 'Prénom'),
+                decoration: InputDecoration(labelText: 'parent.firstName'.tr(),
+                ),
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
                 validator: (value) => (value?.trim() ?? '').isEmpty
-                    ? 'Entrez le prénom.'
+                    ? 'parent.firstNameRequired'.tr()
                     : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _age,
-                decoration: const InputDecoration(labelText: 'Âge'),
+                decoration: InputDecoration(labelText: 'parent.age'.tr()),
                 keyboardType: TextInputType.number,
                 validator: (value) {
                   final age = int.tryParse(value?.trim() ?? '');
                   if (age == null || age < 1 || age > 18) {
-                    return 'Entrez un âge entre 1 et 18 ans.';
+                    return 'parent.ageRangeError'.tr();
                   }
                   return null;
                 },
               ),
               const SizedBox(height: 24),
-              Text('Langue', style: Theme.of(context).textTheme.titleSmall),
+              Text('parent.language'.tr(), style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 8),
               SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'fr', label: Text('Français')),
-                  ButtonSegment(value: 'ar', label: Text('العربية')),
+                segments: [
+                  ButtonSegment(value: 'fr', label: Text('common.french'.tr()),),
+                  ButtonSegment(value: 'ar', label: Text('common.arabic'.tr()),),
                 ],
                 selected: {_language},
                 onSelectionChanged: (selection) =>
@@ -104,11 +108,11 @@ class _ChildFormDialogState extends State<_ChildFormDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Annuler'),
+          child: Text('common.cancel'.tr()),
         ),
         FilledButton(
           onPressed: _submit,
-          child: Text(widget.child == null ? 'Ajouter' : 'Enregistrer'),
+          child: Text(widget.child == null ? 'parent.add'.tr() : 'parent.save'.tr(),),
         ),
       ],
     );

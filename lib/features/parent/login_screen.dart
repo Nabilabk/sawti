@@ -1,3 +1,5 @@
+
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -26,19 +28,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
-  /// En cas de succès, l'espace parent s'affiche tout seul.
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+
     setState(() => _loading = true);
+
     try {
       await ref
           .read(authServiceProvider)
           .signIn(_email.text.trim(), _password.text);
     } catch (error) {
       if (!mounted) return;
+
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(authErrorMessage(error))));
+        ..showSnackBar(
+          SnackBar(content: Text(authErrorMessage(error).tr())),
+        );
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -47,18 +53,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _resetPassword() async {
     final email = _email.text.trim();
     final emailError = validateEmail(email);
+
     String message;
+
     if (emailError != null) {
-      message = '$emailError Puis appuyez sur « Mot de passe oublié ».';
+      message = emailError.tr();
     } else {
       try {
         await ref.read(authServiceProvider).resetPassword(email);
-        message = 'Un email pour changer le mot de passe a été envoyé à $email.';
+        message = 'auth.passwordResetSent'.tr(
+          args: [email],
+        );
       } catch (error) {
-        message = authErrorMessage(error);
+         message = authErrorMessage(error).tr();
       }
     }
+
     if (!mounted) return;
+
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
@@ -67,7 +79,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Espace parent')),
+      appBar: AppBar(
+        title: Text('parent.title'.tr()),
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -81,21 +95,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   children: [
                     TextFormField(
                       controller: _email,
-                      decoration: const InputDecoration(labelText: 'Email'),
+                      decoration: InputDecoration(
+                        labelText: 'auth.email'.tr(),
+                      ),
                       keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.email],
                       textInputAction: TextInputAction.next,
-                      validator: validateEmail,
+                      validator: (value) => validateEmail(value)?.tr(),
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: _password,
-                      decoration:
-                          const InputDecoration(labelText: 'Mot de passe'),
+                      decoration: InputDecoration(
+                        labelText: 'auth.password'.tr(),
+                      ),
                       obscureText: true,
                       autofillHints: const [AutofillHints.password],
                       onFieldSubmitted: (_) => _submit(),
-                      validator: validatePassword,
+                      validator: (value) => validatePassword(value)?.tr(),
                     ),
                     const SizedBox(height: 32),
                     FilledButton(
@@ -103,18 +120,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       child: _loading
                           ? const SizedBox.square(
                               dimension: 24,
-                              child: CircularProgressIndicator(strokeWidth: 3),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 3,
+                              ),
                             )
-                          : const Text('Se connecter'),
+                          : Text('auth.login'.tr()),
                     ),
                     const SizedBox(height: 16),
                     TextButton(
                       onPressed: () => context.go(AppRoutes.signup),
-                      child: const Text('Créer un compte'),
+                      child: Text('auth.signup'.tr()),
                     ),
                     TextButton(
                       onPressed: _loading ? null : _resetPassword,
-                      child: const Text('Mot de passe oublié ?'),
+                      child: Text('auth.forgotPassword'.tr()),
                     ),
                   ],
                 ),
