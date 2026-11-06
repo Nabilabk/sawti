@@ -5,11 +5,12 @@ import '../../data/models/routine.dart';
 const Routine sampleRoutine = Routine(
   id: 'matin',
   name: 'Matin',
+  moment: 'matin',
   steps: [
-    RoutineStep(label: 'toilettes', labelAr: 'المرحاض', image: 'assets/pictograms/toilettes.png'),
-    RoutineStep(label: 'manger', labelAr: 'أكل', image: 'assets/pictograms/manger.png'),
-    RoutineStep(label: 'boire', labelAr: 'شرب', image: 'assets/pictograms/boire.png'),
-    RoutineStep(label: 'jouer', labelAr: 'لعب', image: 'assets/pictograms/jouer.png'),
-    RoutineStep(label: 'école', labelAr: 'المدرسة', image: 'assets/pictograms/ecole.png'),
+    RoutineStep(pictogramId: 'toilettes', durationMinutes: 5),
+    RoutineStep(pictogramId: 'manger', durationMinutes: 15),
+    RoutineStep(pictogramId: 'boire', durationMinutes: 5),
+    RoutineStep(pictogramId: 'jouer', durationMinutes: 10),
+    RoutineStep(pictogramId: 'ecole', durationMinutes: 5),
   ],
 );

@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
 import '../../core/tts_service.dart';
+import '../../data/models/pictogram.dart';
 import '../../data/models/routine.dart';
+import '../../data/pictograms_data.dart';
 import 'sample_routine.dart';
 
 /// « Ma journée » : les étapes de la routine sur une ligne qui défile.
@@ -20,6 +22,12 @@ class ScheduleScreen extends ConsumerStatefulWidget {
 
 class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
   final Routine _routine = sampleRoutine;
+
+  /// Les pictogrammes de base, par id (les étapes n'y référencent que
+  /// l'id ; voir `data/models/routine.dart`).
+  static final Map<String, Pictogram> _pictogramsById = {
+    for (final pictogram in pictograms) pictogram.id: pictogram,
+  };
 
   /// Numéro de l'étape en cours (0 = la première).
   int _current = 0;
@@ -52,7 +60,9 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
   }
 
   void _speakCurrent() {
-    ref.read(ttsServiceProvider).speak(_routine.steps[_current].label, 'fr');
+    final pictogramId = _routine.steps[_current].pictogramId;
+    final label = _pictogramsById[pictogramId]?.labelFr ?? '';
+    ref.read(ttsServiceProvider).speak(label, 'fr');
   }
 
   void _nextStep() {
@@ -97,7 +107,8 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
                           for (var i = 0; i < _routine.steps.length; i++)
                             _StepView(
                               key: _keys[i],
-                              step: _routine.steps[i],
+                              pictogram:
+                                  _pictogramsById[_routine.steps[i].pictogramId],
                               status: _statusOf(i),
                               onTap: i == _current ? _speakCurrent : null,
                             ),
@@ -155,7 +166,7 @@ const ColorFilter _greyscale = ColorFilter.matrix(<double>[
 class _StepView extends StatelessWidget {
   const _StepView({
     super.key,
-    required this.step,
+    required this.pictogram,
     required this.status,
     this.onTap,
   });
@@ -164,7 +175,8 @@ class _StepView extends StatelessWidget {
   static const double upcomingSize = 110;
   static const double doneSize = 90;
 
-  final RoutineStep step;
+  /// `null` si le pictogramme a été retiré du tableau de l'enfant.
+  final Pictogram? pictogram;
   final _StepStatus status;
   final VoidCallback? onTap;
 
@@ -177,16 +189,23 @@ class _StepView extends StatelessWidget {
       _StepStatus.upcoming => upcomingSize,
       _StepStatus.done => doneSize,
     };
+    final label = pictogram?.labelFr ?? '';
 
-    Widget image = Image.asset(
-      step.image,
-      fit: BoxFit.contain,
-      errorBuilder: (context, error, stackTrace) => const Icon(
-        Icons.image_not_supported_outlined,
-        size: 48,
-        color: AppTheme.primary,
-      ),
-    );
+    Widget image = pictogram == null
+        ? const Icon(
+            Icons.image_not_supported_outlined,
+            size: 48,
+            color: AppTheme.primary,
+          )
+        : Image.asset(
+            pictogram.image,
+            fit: BoxFit.contain,
+            errorBuilder: (context, error, stackTrace) => const Icon(
+              Icons.image_not_supported_outlined,
+              size: 48,
+              color: AppTheme.primary,
+            ),
+          );
 
     if (isDone) {
       image = Stack(
@@ -224,7 +243,7 @@ class _StepView extends StatelessWidget {
     if (isCurrent) {
       picture = Semantics(
         button: true,
-        label: step.label,
+        label: label,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppTheme.radius),
@@ -242,7 +261,7 @@ class _StepView extends StatelessWidget {
           picture,
           const SizedBox(height: 12),
           Text(
-            step.label,
+            label,
             style: isCurrent
                 ? textTheme.headlineMedium
                 : textTheme.titleSmall?.copyWith(

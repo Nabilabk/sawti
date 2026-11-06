@@ -1,0 +1,99 @@
+import 'dart:convert';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../features/parent/auth_service.dart';
+import '../models/pictogram.dart';
+import '../pictograms_data.dart';
+import 'child_repository.dart';
+
+/// Les pictogrammes d'un enfant, dans
+/// `parents/{parentId}/children/{childId}/pictograms`.
+///
+/// Les photos du parent sont rangées dans le document lui-même, sous forme
+/// de texte (`data:image/jpeg;base64,...`) : pas besoin de Firebase Storage,
+/// qui demande le forfait payant Blaze.
+class PictogramRepository {
+  PictogramRepository(this._firestore, this.parentId);
+
+  final FirebaseFirestore _firestore;
+  final String parentId;
+
+  /// Taille maximale d'une photo. Un document Firestore ne peut pas
+  /// dépasser 1 Mo, et le texte base64 est un tiers plus long que la photo.
+  static const int maxPhotoBytes = 700 * 1024;
+
+  CollectionReference<Map<String, dynamic>> _pictograms(String childId) {
+    return _firestore
+        .collection('parents')
+        .doc(parentId)
+        .collection('children')
+        .doc(childId)
+        .collection('pictograms');
+  }
+
+  /// Les pictogrammes de l'enfant : ceux de base dans l'ordre du tableau,
+  /// puis ceux ajoutés par le parent.
+  Stream<List<Pictogram>> watchPictograms(String childId) {
+    return _pictograms(childId).snapshots().map((snapshot) {
+      final list = snapshot.docs
+          .map((doc) => Pictogram.fromMap(doc.id, doc.data()))
+          .toList();
+      list.sort((a, b) => _rank(a).compareTo(_rank(b)));
+      return list;
+    });
+  }
+
+  /// Position dans le tableau de base ; les ajouts du parent vont à la fin.
+  static int _rank(Pictogram pictogram) {
+    final index = pictograms.indexWhere((base) => base.id == pictogram.id);
+    return index == -1 ? pictograms.length : index;
+  }
+
+  /// Enregistre le pictogramme avec sa [photo] dans Firestore.
+  /// Lève une [ArgumentError] si la photo dépasse [maxPhotoBytes].
+  Future<void> addPictogram({
+    required String childId,
+    required String labelFr,
+    required String labelAr,
+    required String category,
+    required Uint8List photo,
+    String mimeType = 'image/jpeg',
+  }) async {
+    if (photo.length > maxPhotoBytes) {
+      throw ArgumentError('Photo trop lourde : ${photo.length} octets.');
+    }
+    final doc = _pictograms(childId).doc();
+    final pictogram = Pictogram(
+      id: doc.id,
+      labelFr: labelFr,
+      labelAr: labelAr,
+      image: 'data:$mimeType;base64,${base64Encode(photo)}',
+      category: category,
+    );
+    await doc.set(pictogram.toMap());
+  }
+
+  /// Retire le pictogramme du tableau de l'enfant (avec sa photo, qui est
+  /// dans le document).
+  Future<void> deletePictogram(String childId, String pictogramId) {
+    return _pictograms(childId).doc(pictogramId).delete();
+  }
+}
+
+/// Le dépôt du parent connecté, ou `null` si personne n'est connecté.
+final pictogramRepositoryProvider = Provider<PictogramRepository?>((ref) {
+  final user = ref.watch(authStateProvider).value;
+  if (user == null) return null;
+  return PictogramRepository(FirebaseFirestore.instance, user.uid);
+});
+
+/// Les pictogrammes de l'enfant actif (liste vide s'il n'y en a pas).
+final pictogramsProvider = StreamProvider<List<Pictogram>>((ref) {
+  final repository = ref.watch(pictogramRepositoryProvider);
+  final childId = ref.watch(selectedChildProvider.select((child) => child?.id));
+  if (repository == null || childId == null) return Stream.value(const []);
+  return repository.watchPictograms(childId);
+});

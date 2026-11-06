@@ -1,0 +1,12 @@
+{
+  "title": "Ma journée",
+  "morning": "Matin",
+  "afternoon": "Après-midi",
+  "evening": "Soir",
+  "addActivity": "Ajouter une activité",
+  "deleteActivity": "Supprimer l'activité",
+  "noActivities": "Aucune activité pour le moment",
+  "completed": "Terminé",
+  "inProgress": "En cours",
+  "upcoming": "À venir"
+}

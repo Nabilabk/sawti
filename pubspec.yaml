@@ -41,7 +41,12 @@ dependencies:
   firebase_auth: ^7.0.1
   cloud_firestore: ^7.1.0
   firebase_storage: ^14.0.1
-
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.3
+  shared_preferences: ^2.5.6
+  easy_localization: ^3.0.8
+  image_picker: ^1.2.4
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -63,8 +68,12 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+
   assets:
     - assets/pictograms/
+    - assets/translations/fr/
+    - assets/translations/ar/
 
   # To add assets to your application, add an assets section, like this:
   # assets:
