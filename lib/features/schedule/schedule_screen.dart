@@ -182,6 +182,7 @@ class _StepView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pictogram = this.pictogram;
     final isCurrent = status == _StepStatus.current;
     final isDone = status == _StepStatus.done;
     final size = switch (status) {
