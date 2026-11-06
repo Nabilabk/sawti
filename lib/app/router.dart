@@ -5,6 +5,7 @@ import '../features/communication/communication_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/parent/parent_screen.dart';
 import '../features/parent/signup_screen.dart';
+import '../features/schedule/schedule_screen.dart';
 
 /// Chemins de navigation de l'application.
 class AppRoutes {
@@ -18,6 +19,9 @@ class AppRoutes {
 
   /// Espace parent.
   static const String parent = '/parent';
+
+  /// Espace de planification.
+  static const String schedule = '/schedule';
 
   /// Inscription d'un parent.
   static const String signup = '/parent/signup';
@@ -36,6 +40,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'communication',
             builder: (context, state) => const CommunicationScreen(),
+          ),
+          GoRoute(
+            path: 'schedule',
+            builder: (context, state) => const ScheduleScreen(),
           ),
           GoRoute(
             path: 'parent',

@@ -19,11 +19,7 @@ class HomeScreen extends StatelessWidget {
       _HomeCard(
         label: 'Ma journée',
         icon: Icons.wb_sunny_rounded,
-        onTap: () {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(const SnackBar(content: Text('Bientôt disponible')));
-        },
+                onTap: () => context.go(AppRoutes.schedule),
       ),
     ];
 
