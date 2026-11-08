@@ -1,12 +1,14 @@
+import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
-
+import 'package:easy_localization/easy_localization.dart';
 import '../../data/pictograms_data.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/pictogram_repository.dart';
+
 
 /// Ajout d'un pictogramme pour l'enfant actif : une photo (appareil ou
 /// galerie), le mot en français, le mot en arabe et la catégorie.
@@ -56,7 +58,7 @@ class _AddPictogramScreenState extends ConsumerState<AddPictogramScreen> {
       final bytes = await file.readAsBytes();
       if (!mounted) return;
       if (bytes.length > PictogramRepository.maxPhotoBytes) {
-        _showMessage('Photo trop lourde. Choisissez-en une autre.');
+       _showMessage('parent.photoTooLarge'.tr());
         return;
       }
       setState(() {
@@ -64,7 +66,7 @@ class _AddPictogramScreenState extends ConsumerState<AddPictogramScreen> {
         _photoType = file.mimeType ?? 'image/jpeg';
       });
     } catch (_) {
-      if (mounted) _showMessage('Impossible d\'ouvrir la photo.');
+      if (mounted) _showMessage('parent.photoError'.tr());
     }
   }
 
@@ -72,7 +74,7 @@ class _AddPictogramScreenState extends ConsumerState<AddPictogramScreen> {
     if (!_formKey.currentState!.validate()) return;
     final photo = _photo;
     if (photo == null) {
-      _showMessage('Prenez ou choisissez une photo.');
+      _showMessage('parent.photoRequired'.tr());
       return;
     }
     final repository = ref.read(pictogramRepositoryProvider);
@@ -92,7 +94,7 @@ class _AddPictogramScreenState extends ConsumerState<AddPictogramScreen> {
       if (mounted) context.pop();
     } catch (_) {
       if (mounted) {
-        _showMessage('Enregistrement impossible. Vérifiez la connexion.');
+        _showMessage('parent.addPictogramError'.tr());
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -105,7 +107,9 @@ class _AddPictogramScreenState extends ConsumerState<AddPictogramScreen> {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Ajouter un pictogramme')),
+      appBar: AppBar(
+  title: Text('parent.addPictogramTitle'.tr()),
+),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -139,7 +143,7 @@ class _AddPictogramScreenState extends ConsumerState<AddPictogramScreen> {
                                 ? null
                                 : () => _pickPhoto(ImageSource.camera),
                             icon: const Icon(Icons.photo_camera_outlined),
-                            label: const Text('Photo'),
+                            label: Text('parent.photo'.tr()),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -149,7 +153,7 @@ class _AddPictogramScreenState extends ConsumerState<AddPictogramScreen> {
                                 ? null
                                 : () => _pickPhoto(ImageSource.gallery),
                             icon: const Icon(Icons.photo_library_outlined),
-                            label: const Text('Galerie'),
+                            label: Text('parent.gallery'.tr()),
                           ),
                         ),
                       ],
@@ -158,35 +162,55 @@ class _AddPictogramScreenState extends ConsumerState<AddPictogramScreen> {
                     TextFormField(
                       controller: _labelFr,
                       decoration:
-                          const InputDecoration(labelText: 'Mot en français'),
+                          InputDecoration(labelText: 'parent.wordFrench'.tr()),
                       textInputAction: TextInputAction.next,
                       validator: (value) => (value?.trim() ?? '').isEmpty
-                          ? 'Entrez le mot en français.'
+                          ? 'parent.wordFrenchRequired'.tr()
                           : null,
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: _labelAr,
                       decoration:
-                          const InputDecoration(labelText: 'Mot en arabe'),
-                      textDirection: TextDirection.rtl,
+                          InputDecoration(labelText: 'parent.wordArabic'.tr()),
+                      textDirection: ui.TextDirection.rtl,
                       textInputAction: TextInputAction.next,
                       validator: (value) => (value?.trim() ?? '').isEmpty
-                          ? 'Entrez le mot en arabe.'
+                          ? 'parent.wordArabicRequired'.tr()
                           : null,
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
                       initialValue: _category,
                       isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'Catégorie'),
+                     decoration: InputDecoration(
+  labelText: 'parent.category'.tr(),
+),
                       items: [
-                        for (final category in pictogramCategories)
-                          DropdownMenuItem(
-                            value: category,
-                            child: Text(category),
-                          ),
-                      ],
+  for (final category in pictogramCategories)
+    DropdownMenuItem(
+      value: category,
+      child: Text(
+        context.locale.languageCode == 'ar'
+            ? {
+                'besoins': 'الاحتياجات',
+                'réponses': 'الإجابات',
+                'personnes': 'الأشخاص',
+                'lieux': 'الأماكن',
+                'émotions': 'المشاعر',
+                'routine': 'الروتين',
+              }[category] ?? category
+            : {
+                'besoins': 'Besoins',
+                'réponses': 'Réponses',
+                'personnes': 'Personnes',
+                'lieux': 'Lieux',
+                'émotions': 'Émotions',
+                'routine': 'Routine',
+              }[category] ?? category,
+      ),
+    ),
+],
                       onChanged: (value) =>
                           setState(() => _category = value ?? _category),
                     ),
@@ -198,7 +222,7 @@ class _AddPictogramScreenState extends ConsumerState<AddPictogramScreen> {
                               dimension: 24,
                               child: CircularProgressIndicator(strokeWidth: 3),
                             )
-                          : const Text('Enregistrer'),
+                          : Text('parent.save'.tr()),
                     ),
                   ],
                 ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 import '../../app/router.dart';
 import '../../data/models/routine.dart';
@@ -20,16 +21,18 @@ class RoutinesScreen extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Supprimer « ${routine.name} » ?'),
-        content: const Text('La routine sera supprimée définitivement.'),
+       title: Text(
+  'parent.deleteRoutineTitle'.tr(args: [routine.name]),
+),
+content: Text('parent.deleteRoutineConfirmation'.tr()),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Annuler'),
+            child: Text('common.cancel'.tr()),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Supprimer'),
+            child: Text('parent.deleteRoutine'.tr()),
           ),
         ],
       ),
@@ -43,8 +46,8 @@ class RoutinesScreen extends ConsumerWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(
-          content: Text('Impossible de supprimer la routine. Réessayez.'),
+        ..showSnackBar( SnackBar(
+        content: Text('parent.deleteRoutineError'.tr()),
         ));
     }
   }
@@ -57,7 +60,9 @@ class RoutinesScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          child == null ? 'Routines' : 'Routines de ${child.firstName}',
+            child == null
+                ? 'parent.routinesTitle'.tr()
+                : 'parent.childRoutines'.tr(args: [child.firstName]),
         ),
       ),
       floatingActionButton: child == null
@@ -65,21 +70,20 @@ class RoutinesScreen extends ConsumerWidget {
           : FloatingActionButton.extended(
               onPressed: () => context.go(AppRoutes.editRoutine),
               icon: const Icon(Icons.add),
-              label: const Text('Créer une routine'),
+            label: Text('parent.createRoutine'.tr()),
             ),
       body: SafeArea(
         child: routines.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, _) => const Center(
-            child: Text('Impossible de charger les routines.'),
-          ),
+          error: (_, _) => Center(
+  child: Text('parent.loadRoutinesError'.tr()),
+),
           data: (list) => list.isEmpty
-              ? const Center(
+              ? Center(
                   child: Padding(
                     padding: EdgeInsets.all(24),
                     child: Text(
-                      'Aucune routine pour l\'instant.\n'
-                      'Appuyez sur « Créer une routine ».',
+                      'parent.noRoutines'.tr(),
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -98,16 +102,22 @@ class RoutinesScreen extends ConsumerWidget {
                           ),
                           title: Text(routine.name),
                           subtitle: Text(
-                            '${routineMoments[routine.moment] ?? routine.moment}'
-                            ' · ${routine.steps.length} étapes'
-                            ' · ${routine.totalMinutes} min',
-                          ),
+  '${context.locale.languageCode == 'ar'
+      ? {
+          'matin': 'الصباح',
+          'apres-midi': 'بعد الظهر',
+          'soir': 'المساء',
+        }[routine.moment] ?? routine.moment
+      : routineMoments[routine.moment] ?? routine.moment}'
+  ' · ${routine.steps.length} ${'parent.steps'.tr()}'
+  ' · ${routine.totalMinutes} ${'parent.minutes'.tr()}',
+),
                           onTap: () => context.go(
                             AppRoutes.editRoutine,
                             extra: routine,
                           ),
                           trailing: IconButton(
-                            tooltip: 'Supprimer',
+                            tooltip: 'parent.deleteRoutine'.tr(),
                             icon: const Icon(Icons.delete_outline),
                             onPressed: () =>
                                 _deleteRoutine(context, ref, routine),

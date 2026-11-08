@@ -1,3 +1,5 @@
+
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -32,7 +34,7 @@ class ParentHomeScreen extends ConsumerWidget {
       ref.read(selectedChildIdProvider.notifier).select(childId);
     } catch (_) {
       if (context.mounted) {
-        _showMessage(context, 'Impossible d\'ajouter l\'enfant. Réessayez.');
+        _showMessage(context, 'parent.addChildError'.tr());
       }
     }
   }
@@ -54,7 +56,7 @@ class ParentHomeScreen extends ConsumerWidget {
       ));
     } catch (_) {
       if (context.mounted) {
-        _showMessage(context, 'Impossible de modifier le profil. Réessayez.');
+        _showMessage(context, 'parent.editChildError'.tr());
       }
     }
   }
@@ -67,18 +69,18 @@ class ParentHomeScreen extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Supprimer ${child.firstName} ?'),
-        content: const Text(
-          'Son profil et ses pictogrammes seront supprimés définitivement.',
+        title: Text(
+          'parent.deleteChildTitle'.tr(args: [child.firstName]),
         ),
+        content: Text('parent.deleteChildConfirmation'.tr()),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Annuler'),
+            child: Text('common.cancel'.tr()),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Supprimer'),
+            child: Text('common.delete'.tr()),
           ),
         ],
       ),
@@ -89,7 +91,7 @@ class ParentHomeScreen extends ConsumerWidget {
       await repository.deleteChild(child.id);
     } catch (_) {
       if (context.mounted) {
-        _showMessage(context, 'Impossible de supprimer l\'enfant. Réessayez.');
+        _showMessage(context, 'parent.deleteChildError'.tr());
       }
     }
   }
@@ -103,10 +105,10 @@ class ParentHomeScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Espace parent'),
+        title: Text('parent.title'.tr()),
         actions: [
           IconButton(
-            tooltip: 'Se déconnecter',
+            tooltip: 'parent.logout'.tr(),
             icon: const Icon(Icons.logout),
             onPressed: () => ref.read(authServiceProvider).signOut(),
           ),
@@ -115,7 +117,7 @@ class ParentHomeScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _addChild(context, ref),
         icon: const Icon(Icons.add),
-        label: const Text('Ajouter un enfant'),
+        label: Text('parent.addChild'.tr()),
       ),
       body: SafeArea(
         child: ListView(
@@ -123,7 +125,9 @@ class ParentHomeScreen extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(16, 24, 16, 96),
           children: [
             Text(
-              parent == null ? 'Bonjour' : 'Bonjour ${parent.name}',
+              parent == null
+                  ? 'parent.greeting'.tr()
+                  : 'parent.greetingWithName'.tr(args: [parent.name]),
               textAlign: TextAlign.center,
               style: textTheme.headlineMedium,
             ),
@@ -132,17 +136,16 @@ class ParentHomeScreen extends ConsumerWidget {
               loading: () => const [
                 Center(child: CircularProgressIndicator()),
               ],
-              error: (_, _) => const [
+              error: (_, _) => [
                 Text(
-                  'Impossible de charger les enfants.',
+                  'parent.loadChildrenError'.tr(),
                   textAlign: TextAlign.center,
                 ),
               ],
               data: (list) => list.isEmpty
-                  ? const [
+                  ? [
                       Text(
-                        'Aucun enfant pour l\'instant.\n'
-                        'Appuyez sur « Ajouter un enfant ».',
+                        'parent.noChildren'.tr(),
                         textAlign: TextAlign.center,
                       ),
                     ]
@@ -164,13 +167,21 @@ class ParentHomeScreen extends ConsumerWidget {
               FilledButton.tonalIcon(
                 onPressed: () => context.go(AppRoutes.pictograms),
                 icon: const Icon(Icons.grid_view),
-                label: Text('Pictogrammes de ${selectedChild.firstName}'),
+                label: Text(
+                  'parent.childPictograms'.tr(
+                    args: [selectedChild.firstName],
+                  ),
+                ),
               ),
               const SizedBox(height: 12),
               FilledButton.tonalIcon(
                 onPressed: () => context.go(AppRoutes.routines),
                 icon: const Icon(Icons.schedule),
-                label: Text('Routines de ${selectedChild.firstName}'),
+                label: Text(
+                  'parent.childRoutines'.tr(
+                    args: [selectedChild.firstName],
+                  ),
+                ),
               ),
             ],
           ],
@@ -200,7 +211,9 @@ class _ChildCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final language = child.language == 'ar' ? 'arabe' : 'français';
+    final language = child.language == 'ar'
+        ? 'common.arabic'.tr()
+        : 'common.french'.tr();
 
     return Card(
       color: selected ? colorScheme.primaryContainer : null,
@@ -213,19 +226,23 @@ class _ChildCard extends StatelessWidget {
           size: 36,
         ),
         title: Text(child.firstName),
-        subtitle: Text('${child.age} ans · $language'),
+        subtitle: Text(
+          'parent.childAgeLanguage'.tr(
+            args: [child.age.toString(), language],
+          ),
+        ),
         selected: selected,
         onTap: onTap,
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-              tooltip: 'Modifier',
+              tooltip: 'common.edit'.tr(),
               icon: const Icon(Icons.edit_outlined),
               onPressed: onEdit,
             ),
             IconButton(
-              tooltip: 'Supprimer',
+              tooltip: 'common.delete'.tr(),
               icon: const Icon(Icons.delete_outline),
               onPressed: onDelete,
             ),

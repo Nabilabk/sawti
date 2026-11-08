@@ -1,0 +1,12 @@
+{
+  "title": "يومي",
+  "morning": "الصباح",
+  "afternoon": "بعد الظهر",
+  "evening": "المساء",
+  "addActivity": "إضافة نشاط",
+  "deleteActivity": "حذف النشاط",
+  "noActivities": "لا توجد أنشطة حاليًا",
+  "completed": "مكتمل",
+  "inProgress": "قيد التنفيذ",
+  "upcoming": "قادم"
+}

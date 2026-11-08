@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 import '../../core/pictogram_image.dart';
 import '../../data/models/pictogram.dart';
@@ -94,7 +95,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     if (_steps.isEmpty) {
-      _showMessage('Ajoutez au moins une étape.');
+      _showMessage('parent.addStepRequired'.tr());
       return;
     }
     final repository = ref.read(routineRepositoryProvider);
@@ -120,7 +121,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
       );
       if (mounted) context.pop();
     } catch (_) {
-      if (mounted) _showMessage('Enregistrement impossible. Réessayez.');
+      if (mounted)_showMessage('parent.saveRoutineError'.tr());
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -137,7 +138,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.routine == null ? 'Créer une routine' : 'Modifier la routine',
+          widget.routine == null ? 'parent.createRoutine'.tr() : 'parent.editRoutine'.tr(),
         ),
       ),
       body: SafeArea(
@@ -152,14 +153,14 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
               children: [
                 TextFormField(
                   controller: _name,
-                  decoration: const InputDecoration(labelText: 'Nom'),
+                  decoration: InputDecoration(labelText: 'parent.routineName'.tr(),),
                   textCapitalization: TextCapitalization.sentences,
                   validator: (value) => (value?.trim() ?? '').isEmpty
-                      ? 'Entrez le nom de la routine.'
+                      ? 'parent.routineNameRequired'.tr()
                       : null,
                 ),
                 const SizedBox(height: 24),
-                Text('Moment', style: textTheme.titleSmall),
+                Text('parent.moment'.tr(), style: textTheme.titleSmall),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -167,7 +168,15 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
                   children: [
                     for (final moment in routineMoments.entries)
                       ChoiceChip(
-                        label: Text(moment.value),
+                        label: Text(
+                                context.locale.languageCode == 'ar'
+                                   ? {
+                                     'matin': 'الصباح',
+                                     'apres-midi': 'بعد الظهر',
+                                     'soir': 'المساء',
+                                    }[moment.key]!
+                                  : moment.value,
+                                ),
                         selected: _moment == moment.key,
                         onSelected: (_) =>
                             setState(() => _moment = moment.key),
@@ -176,11 +185,11 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  'Étapes · $totalMinutes min',
+                  '${'parent.steps'.tr()} · $totalMinutes ${'parent.minutes'.tr()}',
                   style: textTheme.titleSmall,
-                ),
+               ),
                 if (_steps.length > 1)
-                  const Text('Faites glisser ≡ pour changer l\'ordre.'),
+                 Text('parent.reorderSteps'.tr()),
                 const SizedBox(height: 8),
               ],
             ),
@@ -194,7 +203,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
                         ? null
                         : () => _addStep(pictograms),
                     icon: const Icon(Icons.add),
-                    label: const Text('Ajouter une étape'),
+                    label: Text('parent.addStep'.tr()),
                   ),
                   const SizedBox(height: 24),
                   FilledButton(
@@ -204,7 +213,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
                             dimension: 24,
                             child: CircularProgressIndicator(strokeWidth: 3),
                           )
-                        : const Text('Enregistrer'),
+                        : Text('parent.saveRoutine'.tr()),
                   ),
                 ],
               ),
@@ -277,23 +286,27 @@ class _StepCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    pictogram?.labelFr ?? 'Pictogramme retiré',
+                    pictogram == null
+                        ? 'parent.removedPictogram'.tr()
+                        : context.locale.languageCode == 'ar'
+                             ? pictogram.labelAr
+                             : pictogram.labelFr,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   Row(
                     children: [
                       IconButton(
-                        tooltip: 'Moins de temps',
+                        tooltip: 'parent.lessTime'.tr(),
                         visualDensity: VisualDensity.compact,
                         icon: const Icon(Icons.remove_circle_outline),
                         onPressed: minutes > RoutineEditorScreen.minMinutes
                             ? onLess
                             : null,
                       ),
-                      Text('$minutes min'),
+                      Text('$minutes ${'parent.minutes'.tr()}'),
                       IconButton(
-                        tooltip: 'Plus de temps',
+                        tooltip: 'parent.moreTime'.tr(),
                         visualDensity: VisualDensity.compact,
                         icon: const Icon(Icons.add_circle_outline),
                         onPressed: minutes < RoutineEditorScreen.maxMinutes
@@ -306,7 +319,7 @@ class _StepCard extends StatelessWidget {
               ),
             ),
             IconButton(
-              tooltip: 'Retirer l\'étape',
+              tooltip: 'parent.removeStep'.tr(),
               icon: const Icon(Icons.delete_outline),
               onPressed: onRemove,
             ),
@@ -331,7 +344,7 @@ class _PictogramPicker extends StatelessWidget {
       child: Column(
         children: [
           Text(
-            'Choisir une étape',
+            'parent.chooseStep'.tr(),
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
@@ -358,7 +371,9 @@ class _PictogramPicker extends StatelessWidget {
                           Expanded(child: PictogramImage(pictogram.image)),
                           const SizedBox(height: 4),
                           Text(
-                            pictogram.labelFr,
+                            context.locale.languageCode == 'ar'
+                               ? pictogram.labelAr
+                               : pictogram.labelFr,
                             textAlign: TextAlign.center,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
