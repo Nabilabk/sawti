@@ -48,10 +48,12 @@ service cloud.firestore {
         && isTherapistOf(parentId, childId);
     }
 
-    // Liste des enfants du thérapeute (requête sur tous les parents).
+    // Liste des enfants du thérapeute (requête sur tous les parents, avec
+    // where('therapeutes', arrayContains: uid)). Forme simple, sans .get(),
+    // pour que Firestore puisse vérifier la requête à l'avance.
     match /{path=**}/children/{childId} {
       allow read: if signedIn()
-        && request.auth.uid in resource.data.get('therapeutes', []);
+        && request.auth.uid in resource.data.therapeutes;
     }
 
     // Profils des thérapeutes : lus par les parents connectés.
