@@ -29,6 +29,7 @@
     "invalidCode": "Le code doit contenir 6 chiffres.",
     "notFound": "Code inconnu ou déjà utilisé.",
     "expired": "Ce code a expiré. Demandez-en un nouveau au parent.",
-    "network": "Pas de connexion Internet. Réessayez."
+    "network": "Pas de connexion Internet. Réessayez.",
+    "denied": "Le serveur a refusé l'accès. Réessayez plus tard."
   }
 }

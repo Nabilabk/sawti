@@ -48,7 +48,13 @@ void main() {
   });
 
   test('Chaque erreur de code a son message traduit', () {
-    for (final reason in ['invalidCode', 'notFound', 'expired', 'network']) {
+    for (final reason in [
+      'invalidCode',
+      'notFound',
+      'expired',
+      'network',
+      'denied',
+    ]) {
       expect(InvitationException(reason).messageKey, 'therapist.error.$reason');
     }
   });
