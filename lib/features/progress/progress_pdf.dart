@@ -2,10 +2,12 @@ import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+import '../../core/monitoring.dart';
 import '../../data/models/progress.dart';
 import '../../data/repositories/progress_repository.dart';
 import 'progress_labels.dart';
@@ -217,6 +219,32 @@ pw.Widget _starsChart(
       ],
     ),
   );
+}
+
+/// Crée le bilan de la semaine [week] et ouvre le partage. En cas
+/// d'erreur, un message s'affiche (et l'erreur part dans Crashlytics).
+Future<void> exportWeekPdf(
+  BuildContext context, {
+  required String childName,
+  required List<Progress> all,
+  required DateTime week,
+}) async {
+  final locale = context.locale.toString();
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final bytes = await buildProgressPdf(
+      childName: childName,
+      all: all,
+      week: week,
+      locale: locale,
+    );
+    await shareProgressPdf(bytes, childName);
+  } catch (error, stack) {
+    Monitoring.reportError(error, stack, reason: 'Export PDF');
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text('progress.exportError'.tr())));
+  }
 }
 
 /// Ouvre le partage du téléphone (WhatsApp, e-mail...) avec le PDF.

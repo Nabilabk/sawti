@@ -33,5 +33,6 @@
   "pdfActivity": "النشاط",
   "pdfScore": "النتيجة",
   "pdfStars": "النجوم",
-  "pdfFooter": "صوتي · حصيلة أُنشئت في {}"
+  "pdfFooter": "صوتي · حصيلة أُنشئت في {}",
+  "minutesOnly": "{} د"
 }

@@ -1,0 +1,78 @@
+{
+  "nav": {
+    "home": "Accueil",
+    "routines": "Routines",
+    "pictograms": "Pictos",
+    "progress": "Progrès",
+    "account": "Compte"
+  },
+  "greeting": "Bonjour {}",
+  "greetingNoName": "Bonjour",
+  "subtitle": "Voici la journée de {}.",
+  "switchChild": "Changer d'enfant",
+  "addChild": "Ajouter un enfant",
+  "childSpace": "Espace enfant",
+  "synced": "Synchronisé",
+  "pending": "{} en attente",
+  "offline": "Hors ligne",
+  "offlinePending": "Hors ligne · {}",
+  "noChildTitle": "Bienvenue dans Sawti",
+  "noChildText": "Ajoutez le profil de votre enfant pour commencer : ses pictogrammes et une première routine seront prêts.",
+  "today": "Aujourd'hui",
+  "reminderAt": "Rappel {}",
+  "noRoutineToday": "Aucune routine pour l'instant.",
+  "routineDone": "Routine terminée, bravo !",
+  "notStarted": "Pas encore commencée",
+  "nextStep": "Prochaine étape : {}",
+  "stepsDone": "{} étapes sur {} terminées",
+  "starsToday": "{} étoiles aujourd'hui",
+  "seeRoutines": "Voir les routines",
+  "weekStars": "étoiles cette semaine",
+  "routinesDone": "routines terminées",
+  "gamesPlayed": "parties jouées",
+  "thisWeek": "Cette semaine",
+  "seeProgress": "Voir les progrès",
+  "quickActions": "Actions rapides",
+  "addPictogram": "Ajouter un pictogramme",
+  "createRoutine": "Créer une routine",
+  "inviteTherapist": "Inviter un thérapeute",
+  "exportPdf": "Exporter le bilan PDF",
+  "recentActivity": "Activité récente",
+  "seeAll": "Tout voir",
+  "noActivity": "Aucune activité pour l'instant. Les routines et les jeux terminés apparaîtront ici.",
+  "starsOutOf3": "{} étoiles sur 3",
+  "more": "Plus d'options",
+  "moment": {
+    "matin": "Matin",
+    "apres-midi": "Après-midi",
+    "soir": "Soir"
+  },
+  "routines": {
+    "count": "{} · {} routines",
+    "new": "Nouvelle",
+    "all": "Toutes",
+    "stepsMinutes": "{} étapes · {} min",
+    "noReminder": "Pas de rappel",
+    "doneThisWeek": "Faite {} fois cette semaine",
+    "notDoneThisWeek": "Pas encore faite cette semaine"
+  },
+  "pictos": {
+    "title": "Pictogrammes",
+    "count": "{} · {} pictogrammes",
+    "add": "Ajouter",
+    "all": "Tous"
+  },
+  "progress": {
+    "vsLastWeek": "{} vs semaine dernière",
+    "totalStars": "Étoiles au total"
+  },
+  "account": {
+    "children": "Enfants",
+    "active": "enfant actif",
+    "followUp": "Suivi",
+    "therapistsCount": "{} thérapeute(s) avec accès",
+    "preferences": "Préférences",
+    "app": "Application",
+    "childSpaceHint": "Revenir à l'écran de l'enfant"
+  }
+}

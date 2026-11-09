@@ -1,34 +1,41 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:easy_localization/easy_localization.dart';
 
+import '../../app/parent_theme.dart';
 import '../../app/router.dart';
 import '../../core/pictogram_image.dart';
 import '../../data/models/pictogram.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/pictogram_repository.dart';
+import 'space/parent_space_widgets.dart';
 
-/// Les pictogrammes de l'enfant actif, vus par le parent, avec le
-/// bouton « Ajouter un pictogramme » et un bouton pour en retirer.
-class ChildPictogramsScreen extends ConsumerWidget {
+/// Onglet « Pictos » : le tableau de pictogrammes de l'enfant actif, filtré
+/// par catégorie, avec « Ajouter » et « Retirer ».
+class ChildPictogramsScreen extends ConsumerStatefulWidget {
   const ChildPictogramsScreen({super.key});
 
-  Future<void> _deletePictogram(
-    BuildContext context,
-    WidgetRef ref,
-    Pictogram pictogram,
-  ) async {
+  @override
+  ConsumerState<ChildPictogramsScreen> createState() =>
+      _ChildPictogramsScreenState();
+}
+
+class _ChildPictogramsScreenState extends ConsumerState<ChildPictogramsScreen> {
+  /// Catégorie affichée, ou `null` pour toutes.
+  String? _category;
+
+  String _label(Pictogram pictogram) => context.locale.languageCode == 'ar'
+      ? pictogram.labelAr
+      : pictogram.labelFr;
+
+  Future<void> _delete(Pictogram pictogram) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(
-  'parent.removePictogramTitle'.tr(args: [
-    context.locale.languageCode == 'ar'
-        ? pictogram.labelAr
-        : pictogram.labelFr,
-  ]),
-),
+          'parent.removePictogramTitle'.tr(args: [_label(pictogram)]),
+        ),
         content: Text('parent.removePictogramConfirmation'.tr()),
         actions: [
           TextButton(
@@ -36,6 +43,7 @@ class ChildPictogramsScreen extends ConsumerWidget {
             child: Text('common.cancel'.tr()),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: ParentColors.error),
             onPressed: () => Navigator.of(context).pop(true),
             child: Text('parent.removePictogram'.tr()),
           ),
@@ -48,100 +56,178 @@ class ChildPictogramsScreen extends ConsumerWidget {
     try {
       await repository.deletePictogram(child.id, pictogram.id);
     } catch (_) {
-      if (!context.mounted) return;
+      if (!mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(
-          content: Text('parent.removePictogramError'.tr()),
-        ));
+        ..showSnackBar(
+          SnackBar(content: Text('parent.removePictogramError'.tr())),
+        );
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final child = ref.watch(selectedChildProvider);
     final pictograms = ref.watch(pictogramsProvider);
+    final list = pictograms.value ?? const <Pictogram>[];
+    final categories = {
+      for (final p in list)
+        if (p.category.isNotEmpty) p.category,
+    }.toList();
+    final shown = _category == null
+        ? list
+        : list.where((p) => p.category == _category).toList();
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          child == null ? 'Pictogrammes' : 'parent.childPictograms'.tr(args: [child.firstName],),
-        ),
-      ),
-      floatingActionButton: child == null
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: () => context.go(AppRoutes.addPictogram),
-              icon: const Icon(Icons.add_a_photo_outlined),
-              label: Text('parent.add'.tr()),
-            ),
-      body: SafeArea(
-        child: pictograms.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, _) => Center(
-            child: Text('parent.loadPictogramsError'.tr()),
+      body: ParentPage(
+        children: [
+          PageHeader(
+            title: 'space.pictos.title'.tr(),
+            subtitle: child == null
+                ? null
+                : 'space.pictos.count'.tr(
+                    args: [child.firstName, '${list.length}'],
+                  ),
+            action: child == null
+                ? null
+                : FilledButton.icon(
+                    onPressed: () => context.push(AppRoutes.addPictogram),
+                    icon: const Icon(Icons.add, size: 20),
+                    label: Text('space.pictos.add'.tr()),
+                  ),
           ),
-          data: (list) => GridView.builder(
-            // Laisse la place au bouton « Ajouter ».
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 0.85,
+          const SizedBox(height: 16),
+          if (categories.length > 1) ...[
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final category in <String?>[null, ...categories])
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 8),
+                      child: ChoiceChip(
+                        label: Text(
+                          category == null
+                              ? 'space.pictos.all'.tr()
+                              : _capitalize(category),
+                        ),
+                        selected: _category == category,
+                        onSelected: (_) => setState(() => _category = category),
+                      ),
+                    ),
+                ],
+              ),
             ),
-            itemCount: list.length,
-            itemBuilder: (context, index) {
-              final pictogram = list[index];
-              return _PictogramCard(
-                pictogram: pictogram,
-                onDelete: () => _deletePictogram(context, ref, pictogram),
-              );
-            },
-          ),
-        ),
+            const SizedBox(height: 16),
+          ],
+          if (pictograms.isLoading && list.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(32),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (pictograms.hasError && list.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(32),
+              child: Text(
+                'parent.loadPictogramsError'.tr(),
+                textAlign: TextAlign.center,
+              ),
+            )
+          else
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = (constraints.maxWidth / 120).floor().clamp(
+                  3,
+                  6,
+                );
+                return GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: columns,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    childAspectRatio: 0.82,
+                  ),
+                  itemCount: shown.length,
+                  itemBuilder: (context, index) {
+                    final pictogram = shown[index];
+                    return _PictogramCard(
+                      pictogram: pictogram,
+                      label: _label(pictogram),
+                      onDelete: () => _delete(pictogram),
+                    );
+                  },
+                );
+              },
+            ),
+        ],
       ),
     );
   }
+
+  static String _capitalize(String text) =>
+      text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
 }
 
 class _PictogramCard extends StatelessWidget {
-  const _PictogramCard({required this.pictogram, required this.onDelete});
+  const _PictogramCard({
+    required this.pictogram,
+    required this.label,
+    required this.onDelete,
+  });
 
   final Pictogram pictogram;
+  final String label;
   final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
+    return ParentCard(
+      padding: const EdgeInsets.all(8),
       child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Column(
-              children: [
-                Expanded(child: PictogramImage(pictogram.image)),
-                const SizedBox(height: 4),
-                Text(
-  context.locale.languageCode == 'ar'
-      ? pictogram.labelAr
-      : pictogram.labelFr,
-  textAlign: TextAlign.center,
-  maxLines: 1,
-  overflow: TextOverflow.ellipsis,
-  style: Theme.of(context).textTheme.titleSmall,
-),
-              ],
-            ),
+          Column(
+            children: [
+              Expanded(
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: ParentColors.pictoBackground,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: PictogramImage(pictogram.image),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: ParentTheme.body(13.5, weight: FontWeight.w600),
+              ),
+            ],
           ),
-          Positioned(
-            top: 0,
-            right: 0,
-            child: IconButton.filledTonal(
+          // Petit bouton dans le coin, pour ne pas cacher l'image.
+          PositionedDirectional(
+            top: -6,
+            end: -6,
+            child: IconButton(
               tooltip: 'parent.removePictogram'.tr(),
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.close, size: 20),
+              iconSize: 16,
+              color: ParentColors.textMuted,
+              style: IconButton.styleFrom(
+                backgroundColor: Colors.white,
+                side: const BorderSide(color: ParentColors.border),
+                minimumSize: const Size(28, 28),
+                fixedSize: const Size(28, 28),
+                padding: EdgeInsets.zero,
+                tapTargetSize: MaterialTapTargetSize.padded,
+              ),
+              icon: const Icon(Icons.close),
               onPressed: onDelete,
             ),
           ),

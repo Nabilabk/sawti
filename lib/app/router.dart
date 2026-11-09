@@ -75,43 +75,43 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'parent',
             builder: (context, state) =>
-                const OfflineBanner(child: ParentScreen()),
+                const ParentSpace(child: ParentScreen()),
             routes: [
               GoRoute(
                 path: 'signup',
                 builder: (context, state) =>
-                    const OfflineBanner(child: SignupScreen()),
+                    const ParentSpace(child: SignupScreen()),
               ),
               GoRoute(
                 path: 'pictograms',
                 builder: (context, state) =>
-                    const OfflineBanner(child: ChildPictogramsScreen()),
+                    const ParentSpace(child: ChildPictogramsScreen()),
                 routes: [
                   GoRoute(
                     path: 'add',
                     builder: (context, state) =>
-                        const OfflineBanner(child: AddPictogramScreen()),
+                        const ParentSpace(child: AddPictogramScreen()),
                   ),
                 ],
               ),
               GoRoute(
                 path: 'therapists',
                 builder: (context, state) =>
-                    const OfflineBanner(child: TherapistsScreen()),
+                    const ParentSpace(child: TherapistsScreen()),
               ),
               GoRoute(
                 path: 'progress',
                 builder: (context, state) =>
-                    const OfflineBanner(child: ProgressScreen()),
+                    const ParentSpace(child: ProgressScreen()),
               ),
               GoRoute(
                 path: 'routines',
                 builder: (context, state) =>
-                    const OfflineBanner(child: RoutinesScreen()),
+                    const ParentSpace(child: RoutinesScreen()),
                 routes: [
                   GoRoute(
                     path: 'edit',
-                    builder: (context, state) => OfflineBanner(
+                    builder: (context, state) => ParentSpace(
                       child: RoutineEditorScreen(
                         routine: state.extra as Routine?,
                       ),

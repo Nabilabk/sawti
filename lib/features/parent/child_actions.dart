@@ -1,0 +1,96 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/models/child.dart';
+import '../../data/repositories/child_repository.dart';
+import 'child_form_dialog.dart';
+
+/// Ajouter, modifier et supprimer un enfant : utilisé par le sélecteur
+/// d'enfant, l'accueil et l'onglet Compte.
+
+void _showMessage(BuildContext context, String message) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+}
+
+/// Formulaire « Ajouter un enfant ». Le nouvel enfant devient l'enfant actif.
+Future<void> addChild(BuildContext context, WidgetRef ref) async {
+  final result = await showChildFormDialog(context);
+  final repository = ref.read(childRepositoryProvider);
+  if (result == null || repository == null) return;
+  try {
+    final childId = await repository.addChild(
+      firstName: result.firstName,
+      age: result.age,
+      language: result.language,
+      photo: result.photo,
+    );
+    await ref.read(selectedChildIdProvider.notifier).select(childId);
+  } catch (_) {
+    if (context.mounted) _showMessage(context, 'parent.addChildError'.tr());
+  }
+}
+
+/// Formulaire pré-rempli pour modifier le profil de [child].
+Future<void> editChild(BuildContext context, WidgetRef ref, Child child) async {
+  final result = await showChildFormDialog(context, child: child);
+  final repository = ref.read(childRepositoryProvider);
+  if (result == null || repository == null) return;
+  try {
+    await repository.updateProfile(
+      child.copyWith(
+        firstName: result.firstName,
+        age: result.age,
+        language: result.language,
+        photo: result.photo,
+      ),
+    );
+  } catch (_) {
+    if (context.mounted) _showMessage(context, 'parent.editChildError'.tr());
+  }
+}
+
+/// Supprime [child] après confirmation.
+Future<void> deleteChild(
+  BuildContext context,
+  WidgetRef ref,
+  Child child,
+) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text('parent.deleteChildTitle'.tr(args: [child.firstName])),
+      content: Text('parent.deleteChildConfirmation'.tr()),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text('common.cancel'.tr()),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text('common.delete'.tr()),
+        ),
+      ],
+    ),
+  );
+  final repository = ref.read(childRepositoryProvider);
+  if (confirmed != true || repository == null) return;
+  try {
+    await repository.deleteChild(child.id);
+  } catch (_) {
+    if (context.mounted) _showMessage(context, 'parent.deleteChildError'.tr());
+  }
+}
+
+/// « 6 ans · Français ».
+String childSubtitle(Child child) {
+  final language = child.language == 'ar'
+      ? 'common.arabic'.tr()
+      : 'common.french'.tr();
+  return 'parent.childAgeLanguage'.tr(args: ['${child.age}', language]);
+}

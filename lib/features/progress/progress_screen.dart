@@ -5,19 +5,21 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/monitoring.dart';
+import '../../app/parent_theme.dart';
 import '../../data/models/progress.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/progress_repository.dart';
+import '../parent/space/parent_space_widgets.dart';
+import 'activity_tile.dart';
 import 'progress_labels.dart';
 import 'progress_pdf.dart';
 
 /// Écran « Progrès » : étoiles par jour sur 7 jours (graphique en barres),
-/// indicateurs de la semaine, navigation semaine précédente / suivante et
-/// les 10 dernières activités.
+/// comparaison avec la semaine précédente, indicateurs, meilleur score par
+/// jeu et les 10 dernières activités. Bouton « Exporter PDF ».
 ///
-/// Sans [childKey], c'est l'enfant actif du parent ; le thérapeute passe
-/// l'enfant qu'il consulte.
+/// Sans [childKey], c'est l'onglet de l'enfant actif du parent. Le
+/// thérapeute l'ouvre comme une page, avec [childKey] et un bouton retour.
 class ProgressScreen extends ConsumerStatefulWidget {
   const ProgressScreen({super.key, this.childKey, this.childName});
 
@@ -32,35 +34,9 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
   /// Le lundi de la semaine affichée.
   DateTime _week = weekStart(DateTime.now());
 
-  bool get _isCurrentWeek => !_week.isBefore(weekStart(DateTime.now()));
-
   bool _exporting = false;
 
-  /// « Exporter en PDF » : bilan de la semaine affichée, puis partage
-  /// (WhatsApp, e-mail...).
-  Future<void> _export(ChildKey key, String name) async {
-    final all = ref.read(childProgressProvider(key)).value;
-    if (all == null) return;
-    final locale = context.locale.toString();
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _exporting = true);
-    try {
-      final bytes = await buildProgressPdf(
-        childName: name,
-        all: all,
-        week: _week,
-        locale: locale,
-      );
-      await shareProgressPdf(bytes, name);
-    } catch (error, stack) {
-      Monitoring.reportError(error, stack, reason: 'Export PDF');
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('progress.exportError'.tr())));
-    } finally {
-      if (mounted) setState(() => _exporting = false);
-    }
-  }
+  bool get _isCurrentWeek => !_week.isBefore(weekStart(DateTime.now()));
 
   void _moveWeek(int weeks) {
     setState(() {
@@ -68,6 +44,14 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
       // d'heure.
       _week = DateTime(_week.year, _week.month, _week.day + 7 * weeks);
     });
+  }
+
+  Future<void> _export(ChildKey key, String name) async {
+    final all = ref.read(childProgressProvider(key)).value;
+    if (all == null) return;
+    setState(() => _exporting = true);
+    await exportWeekPdf(context, childName: name, all: all, week: _week);
+    if (mounted) setState(() => _exporting = false);
   }
 
   @override
@@ -79,215 +63,267 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
             ? null
             : (parentId: selected.parentId, childId: selected.id));
     final name = widget.childName ?? selected?.firstName ?? '';
+    final asPage = widget.childKey != null;
+
+    final exportButton = key == null
+        ? null
+        : OutlinedButton.icon(
+            onPressed: _exporting ? null : () => _export(key, name),
+            icon: _exporting
+                ? const SizedBox.square(
+                    dimension: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.picture_as_pdf_outlined, size: 18),
+            label: Text('progress.exportPdf'.tr()),
+          );
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('progress.title'.tr(args: [name])),
-        actions: [
-          if (key != null)
-            IconButton(
-              tooltip: 'progress.exportPdf'.tr(),
-              onPressed: _exporting ? null : () => _export(key, name),
-              icon: _exporting
-                  ? const SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.picture_as_pdf_outlined),
-            ),
-        ],
-      ),
-      body: SafeArea(
-        child: key == null
-            ? Center(child: Text('progress.noChild'.tr()))
-            : ref
-                  .watch(childProgressProvider(key))
-                  .when(
-                    loading: () =>
-                        const Center(child: CircularProgressIndicator()),
-                    error: (_, _) => Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(
-                          'progress.loadError'.tr(),
-                          textAlign: TextAlign.center,
-                        ),
+      appBar: asPage
+          ? AppBar(title: Text('progress.title'.tr(args: [name])))
+          : null,
+      body: ParentPage(
+        children: [
+          PageHeader(
+            title: 'space.nav.progress'.tr(),
+            subtitle: asPage ? null : name,
+            action: exportButton,
+          ),
+          const SizedBox(height: 16),
+          if (key == null)
+            Padding(
+              padding: const EdgeInsets.all(32),
+              child: Text('progress.noChild'.tr(), textAlign: TextAlign.center),
+            )
+          else
+            ...ref
+                .watch(childProgressProvider(key))
+                .when(
+                  loading: () => const [
+                    Padding(
+                      padding: EdgeInsets.all(32),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  ],
+                  error: (_, _) => [
+                    Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Text(
+                        'progress.loadError'.tr(),
+                        textAlign: TextAlign.center,
                       ),
                     ),
-                    data: (all) => _ProgressView(
-                      all: all,
-                      week: _week,
-                      onPrevious: () => _moveWeek(-1),
-                      onNext: _isCurrentWeek ? null : () => _moveWeek(1),
-                    ),
-                  ),
+                  ],
+                  data: (all) => _content(context, all),
+                ),
+        ],
       ),
     );
   }
-}
 
-class _ProgressView extends StatelessWidget {
-  const _ProgressView({
-    required this.all,
-    required this.week,
-    required this.onPrevious,
-    required this.onNext,
-  });
-
-  final List<Progress> all;
-  final DateTime week;
-  final VoidCallback onPrevious;
-
-  /// `null` sur la semaine en cours (pas de semaine future).
-  final VoidCallback? onNext;
-
-  @override
-  Widget build(BuildContext context) {
-    final stats = ProgressStats.forWeek(all, week);
+  List<Widget> _content(BuildContext context, List<Progress> all) {
+    final stats = ProgressStats.forWeek(all, _week);
+    final previous = ProgressStats.forWeek(
+      all,
+      DateTime(_week.year, _week.month, _week.day - 7),
+    );
+    final delta = stats.weekStars - previous.weekStars;
     final locale = context.locale.toString();
-    final textTheme = Theme.of(context).textTheme;
-    final lastDay = DateTime(week.year, week.month, week.day + 6);
+    final lastDay = DateTime(_week.year, _week.month, _week.day + 6);
     final average = stats.averageRoutineDuration;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-      children: [
-        Row(
+    return [
+      // Semaine précédente / suivante.
+      ParentCard(
+        padding: const EdgeInsets.all(4),
+        child: Row(
           children: [
             IconButton(
               tooltip: 'progress.previousWeek'.tr(),
               icon: const Icon(Icons.chevron_left),
-              onPressed: onPrevious,
+              onPressed: () => _moveWeek(-1),
             ),
             Expanded(
               child: Text(
                 'progress.weekRange'.tr(
                   args: [
-                    DateFormat.MMMd(locale).format(week),
+                    DateFormat.MMMd(locale).format(_week),
                     DateFormat.MMMd(locale).format(lastDay),
                   ],
                 ),
                 textAlign: TextAlign.center,
-                style: textTheme.titleMedium,
+                style: ParentTheme.body(15, weight: FontWeight.w600),
               ),
             ),
             IconButton(
               tooltip: 'progress.nextWeek'.tr(),
               icon: const Icon(Icons.chevron_right),
-              onPressed: onNext,
+              onPressed: _isCurrentWeek ? null : () => _moveWeek(1),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        Card(
-          child: ListTile(
-            leading: const Icon(
-              Icons.star_rounded,
-              color: Colors.amber,
-              size: 40,
+      ),
+      const SizedBox(height: 12),
+      // Étoiles de la semaine et graphique.
+      ParentCard(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'progress.starsThisWeek'.tr(),
+              style: Theme.of(context).textTheme.bodySmall,
             ),
-            title: Text(
-              'progress.totalStars'.tr(
-                args: ['${ProgressStats.sumStars(all)}'],
-              ),
-              style: textTheme.titleLarge,
-            ),
-            subtitle: Text(
-              'progress.weekStars'.tr(args: ['${stats.weekStars}']),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 16, 16, 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            const SizedBox(height: 4),
+            // Wrap : la comparaison passe à la ligne si le texte est grand.
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 12,
+              runSpacing: 8,
               children: [
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 8),
-                  child: Text(
-                    'progress.starsPerDay'.tr(),
-                    style: textTheme.titleMedium,
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('${stats.weekStars}', style: ParentTheme.display(34)),
+                    const SizedBox(width: 6),
+                    const Icon(
+                      Icons.star_rounded,
+                      color: ParentColors.star,
+                      size: 30,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  height: 200,
-                  child: StarsBarChart(
-                    starsPerDay: stats.starsPerDay,
-                    week: week,
-                    locale: locale,
-                  ),
-                ),
+                if (previous.weekStars > 0 || stats.weekStars > 0)
+                  delta >= 0
+                      ? ParentChip(
+                          icon: Icons.arrow_upward,
+                          label: 'space.progress.vsLastWeek'.tr(
+                            args: ['+$delta'],
+                          ),
+                          background: ParentColors.greenSoft,
+                          foreground: ParentColors.green,
+                        )
+                      : ParentChip(
+                          icon: Icons.arrow_downward,
+                          label: 'space.progress.vsLastWeek'.tr(
+                            args: ['$delta'],
+                          ),
+                          background: ParentColors.pictoBackground,
+                          foreground: ParentColors.textMuted,
+                        ),
               ],
             ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 1.6,
-          children: [
-            _StatTile(
-              icon: Icons.schedule,
-              value: '${stats.routinesDone}',
-              label: 'progress.routinesDone'.tr(),
-            ),
-            _StatTile(
-              icon: Icons.extension,
-              value: '${stats.gamesPlayed}',
-              label: 'progress.gamesPlayed'.tr(),
-            ),
-            _StatTile(
-              icon: Icons.timer_outlined,
-              value: average == null ? '—' : durationLabel(average),
-              label: 'progress.averageRoutineTime'.tr(),
-            ),
-            _StatTile(
-              icon: Icons.star_outline_rounded,
-              value: '${stats.weekStars}',
-              label: 'progress.starsThisWeek'.tr(),
+            const SizedBox(height: 20),
+            SizedBox(
+              height: 170,
+              child: StarsBarChart(
+                starsPerDay: stats.starsPerDay,
+                week: _week,
+                locale: locale,
+              ),
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        _Section(
-          title: 'progress.bestScores'.tr(),
-          children: stats.bestScoreByGame.isEmpty
-              ? [_EmptyLine('progress.noGames'.tr())]
-              : [
-                  for (final entry in stats.bestScoreByGame.entries)
-                    ListTile(
-                      leading: const Icon(Icons.emoji_events_outlined),
-                      title: Text(gameLabel(entry.key)),
-                      trailing: Text(
-                        'progress.scoreOutOf10'.tr(args: ['${entry.value}']),
-                        style: textTheme.titleMedium,
-                      ),
+      ),
+      const SizedBox(height: 12),
+      GridView(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          mainAxisExtent: 136,
+        ),
+        children: [
+          _StatTile(
+            icon: Icons.schedule,
+            background: ParentColors.amberSoft,
+            foreground: ParentColors.amber,
+            value: '${stats.routinesDone}',
+            label: 'progress.routinesDone'.tr(),
+          ),
+          _StatTile(
+            icon: Icons.extension_outlined,
+            value: '${stats.gamesPlayed}',
+            label: 'progress.gamesPlayed'.tr(),
+          ),
+          _StatTile(
+            icon: Icons.timer_outlined,
+            background: ParentColors.greenSoft,
+            foreground: ParentColors.green,
+            value: average == null ? '—' : durationLabel(average),
+            label: 'progress.averageRoutineTime'.tr(),
+          ),
+          _StatTile(
+            icon: Icons.star_rounded,
+            background: ParentColors.amberSoft,
+            foreground: ParentColors.amber,
+            value: '${ProgressStats.sumStars(all)}',
+            label: 'space.progress.totalStars'.tr(),
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      ParentCard(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'progress.bestScores'.tr(),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 12),
+            if (stats.bestScoreByGame.isEmpty)
+              Text(
+                'progress.noGames'.tr(),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            for (final entry in stats.bestScoreByGame.entries) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      gameLabel(entry.key),
+                      style: ParentTheme.body(14),
                     ),
+                  ),
+                  Text(
+                    'progress.scoreOutOf10'.tr(args: ['${entry.value}']),
+                    style: ParentTheme.body(14, weight: FontWeight.w600),
+                  ),
                 ],
+              ),
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: (entry.value / 10).clamp(0.0, 1.0),
+                  minHeight: 8,
+                  color: ParentColors.accent,
+                  backgroundColor: ParentColors.divider,
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
+          ],
         ),
-        const SizedBox(height: 12),
-        _Section(
-          title: 'progress.lastActivities'.tr(),
-          children: all.isEmpty
-              ? [_EmptyLine('progress.noActivities'.tr())]
-              : [
-                  for (final activity in ProgressStats.latest(all))
-                    _ActivityTile(activity: activity, locale: locale),
-                ],
-        ),
-      ],
-    );
+      ),
+      const SizedBox(height: 24),
+      SectionHeader(title: 'progress.lastActivities'.tr()),
+      const SizedBox(height: 10),
+      ActivityList(
+        activities: ProgressStats.latest(all),
+        emptyText: 'progress.noActivities'.tr(),
+      ),
+    ];
   }
 }
 
 /// Graphique en barres : les étoiles de chaque jour, du lundi au dimanche.
+/// La barre d'aujourd'hui est en bleu, les autres en bleu pâle.
 class StarsBarChart extends StatelessWidget {
   const StarsBarChart({
     super.key,
@@ -302,14 +338,24 @@ class StarsBarChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final most = starsPerDay.fold(0, math.max);
-    final maxY = math.max(3, most + 1).toDouble();
-    final interval = maxY <= 10 ? 1.0 : (maxY / 5).ceilToDouble();
-    final labelStyle = TextStyle(
-      color: colorScheme.onSurfaceVariant,
-      fontSize: 12,
-    );
+    // Pas de 1, 2, 5, 10... et un maximum qui tombe sur un pas, pour que
+    // l'échelle reste régulière.
+    final interval = most <= 4
+        ? 1.0
+        : most <= 8
+        ? 2.0
+        : most <= 20
+        ? 5.0
+        : (most / 4 / 10).ceil() * 10.0;
+    final maxY = math.max(3.0, ((most + 1) / interval).ceil() * interval);
+    final now = DateTime.now();
+    final todayIndex = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).difference(week).inDays;
+    final labelStyle = ParentTheme.body(12, color: ParentColors.textMuted);
 
     return BarChart(
       BarChartData(
@@ -319,6 +365,8 @@ class StarsBarChart extends StatelessWidget {
         gridData: FlGridData(
           drawVerticalLine: false,
           horizontalInterval: interval,
+          getDrawingHorizontalLine: (_) =>
+              const FlLine(color: ParentColors.divider, strokeWidth: 1),
         ),
         titlesData: FlTitlesData(
           topTitles: const AxisTitles(),
@@ -326,7 +374,7 @@ class StarsBarChart extends StatelessWidget {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 28,
+              reservedSize: 24,
               interval: interval,
               getTitlesWidget: (value, meta) =>
                   Text('${value.toInt()}', style: labelStyle),
@@ -335,7 +383,7 @@ class StarsBarChart extends StatelessWidget {
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 28,
+              reservedSize: 26,
               getTitlesWidget: (value, meta) {
                 final day = DateTime(
                   week.year,
@@ -346,7 +394,12 @@ class StarsBarChart extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     DateFormat.E(locale).format(day),
-                    style: labelStyle,
+                    style: value.toInt() == todayIndex
+                        ? labelStyle.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: ParentColors.text,
+                          )
+                        : labelStyle,
                   ),
                 );
               },
@@ -360,10 +413,13 @@ class StarsBarChart extends StatelessWidget {
               barRods: [
                 BarChartRodData(
                   toY: starsPerDay[i].toDouble(),
-                  color: Colors.amber,
-                  width: 18,
+                  color: i == todayIndex
+                      ? ParentColors.accent
+                      : ParentColors.barMuted,
+                  width: 20,
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(6),
+                    bottom: Radius.circular(3),
                   ),
                 ),
               ],
@@ -379,119 +435,45 @@ class _StatTile extends StatelessWidget {
     required this.icon,
     required this.value,
     required this.label,
+    this.background = ParentColors.accentSoft,
+    this.foreground = ParentColors.ink,
   });
 
   final IconData icon;
   final String value;
   final String label;
+  final Color background;
+  final Color foreground;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: 20, color: theme.colorScheme.primary),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(value, style: theme.textTheme.titleLarge),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.children});
-
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: Text(
-                title,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            ...children,
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyLine extends StatelessWidget {
-  const _EmptyLine(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Text(text, textAlign: TextAlign.center),
-    );
-  }
-}
-
-class _ActivityTile extends StatelessWidget {
-  const _ActivityTile({required this.activity, required this.locale});
-
-  final Progress activity;
-  final String locale;
-
-  @override
-  Widget build(BuildContext context) {
-    final details = [
-      DateFormat.MMMEd(locale).add_Hm().format(activity.date),
-      if (activity.isGame)
-        'progress.scoreOutOf10'.tr(args: ['${activity.score}']),
-    ].join(' · ');
-    return ListTile(
-      leading: Icon(activity.isGame ? Icons.extension : Icons.schedule),
-      title: Text(activityLabel(activity)),
-      subtitle: Text(details),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
+    return ParentCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          for (var i = 0; i < 3; i++)
-            Icon(
-              i < activity.stars ? Icons.star_rounded : Icons.star_border,
-              color: Colors.amber,
-              size: 20,
+          IconBadge(
+            icon: icon,
+            size: 32,
+            background: background,
+            foreground: foreground,
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(value, style: ParentTheme.display(22)),
+          ),
+          Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: ParentTheme.body(
+              13,
+              color: ParentColors.textMuted,
+              height: 1.25,
             ),
+          ),
         ],
       ),
     );

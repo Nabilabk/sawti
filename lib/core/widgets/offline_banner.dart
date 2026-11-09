@@ -2,7 +2,24 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/parent_theme.dart';
 import '../../data/sync/sync_service.dart';
+
+/// L'espace parent (et thérapeute) : son thème, et le bandeau
+/// « Hors ligne ».
+class ParentSpace extends StatelessWidget {
+  const ParentSpace({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Theme(
+      data: ParentTheme.light,
+      child: OfflineBanner(child: child),
+    );
+  }
+}
 
 /// Petit bandeau discret « Hors ligne » en bas de l'espace parent quand il
 /// n'y a pas d'Internet. Il indique aussi combien de changements attendent

@@ -33,5 +33,6 @@
   "pdfActivity": "Activité",
   "pdfScore": "Score",
   "pdfStars": "Étoiles",
-  "pdfFooter": "Sawti · bilan créé le {}"
+  "pdfFooter": "Sawti · bilan créé le {}",
+  "minutesOnly": "{} min"
 }

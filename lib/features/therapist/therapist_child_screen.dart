@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/pictogram_image.dart';
+import '../../core/widgets/offline_banner.dart';
 import '../../core/widgets/child_avatar.dart';
 import '../../data/models/child.dart';
 import '../../data/models/pictogram.dart';
@@ -58,8 +59,12 @@ class TherapistChildScreen extends ConsumerWidget {
             FilledButton.tonalIcon(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) =>
-                      ProgressScreen(childKey: key, childName: child.firstName),
+                  builder: (_) => ParentSpace(
+                    child: ProgressScreen(
+                      childKey: key,
+                      childName: child.firstName,
+                    ),
+                  ),
                 ),
               ),
               icon: const Icon(Icons.insights),

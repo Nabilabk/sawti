@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/widgets/child_avatar.dart';
+import '../../core/widgets/offline_banner.dart';
 import '../../data/repositories/therapist_repository.dart';
 import '../parent/auth_service.dart';
 import '../parent/delete_account_dialog.dart';
@@ -111,8 +112,9 @@ class TherapistHomeScreen extends ConsumerWidget {
                             trailing: const Icon(Icons.chevron_right),
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    TherapistChildScreen(child: child),
+                                builder: (_) => ParentSpace(
+                                  child: TherapistChildScreen(child: child),
+                                ),
                               ),
                             ),
                           ),

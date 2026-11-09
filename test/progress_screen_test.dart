@@ -19,8 +19,8 @@ void main() {
   });
 
   for (final (locale, title, total) in [
-    ('fr', 'Progrès de Lina', '5 étoiles au total'),
-    ('ar', 'تقدّم Lina', '5 نجمة في المجموع'),
+    ('fr', 'Progrès', 'Étoiles cette semaine'),
+    ('ar', 'التقدّم', 'نجوم هذا الأسبوع'),
   ]) {
     testWidgets("L'écran Progrès s'affiche sur un petit téléphone ($locale)", (
       tester,

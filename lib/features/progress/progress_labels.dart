@@ -18,5 +18,6 @@ String activityLabel(Progress progress) =>
 String durationLabel(Duration duration) {
   final minutes = duration.inMinutes;
   final seconds = duration.inSeconds % 60;
+  if (seconds == 0) return 'progress.minutesOnly'.tr(args: ['$minutes']);
   return 'progress.minutesSeconds'.tr(args: ['$minutes', '$seconds']);
 }
