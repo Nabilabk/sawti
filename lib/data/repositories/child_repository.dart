@@ -4,27 +4,39 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/parent/auth_service.dart';
+import '../local/local_cache.dart';
 import '../models/child.dart';
 import '../pictograms_data.dart';
 import '../routines_data.dart';
 
 /// Les enfants d'un parent, dans `parents/{parentId}/children`.
+/// Une copie est gardée dans le cache Hive (clé = id du parent).
 class ChildRepository {
-  ChildRepository(this._firestore, this.parentId);
+  ChildRepository(this._firestore, this.parentId, this._cache);
 
   final FirebaseFirestore _firestore;
   final String parentId;
+  final LocalCache _cache;
 
   CollectionReference<Map<String, dynamic>> get _children =>
       _firestore.collection('parents').doc(parentId).collection('children');
 
-  /// La liste des enfants, mise à jour à chaque changement.
+  /// La liste des enfants : d'abord celle du cache Hive, puis celle de
+  /// Firestore à chaque changement.
   Stream<List<Child>> watchChildren() {
-    return _children.orderBy('firstName').snapshots().map(
-          (snapshot) => snapshot.docs
-              .map((doc) => Child.fromMap(doc.id, doc.data()))
-              .toList(),
-        );
+    return cacheThenRemote(
+      cached: _cache.read<Child>(LocalCache.childrenBox, parentId),
+      remote: _children.orderBy('firstName').snapshots().map(
+            (snapshot) => (
+              items: snapshot.docs
+                  .map((doc) => Child.fromMap(doc.id, doc.data()))
+                  .toList(),
+              fromCache: snapshot.metadata.isFromCache,
+            ),
+          ),
+      save: (children) =>
+          _cache.write(LocalCache.childrenBox, parentId, children),
+    );
   }
 
   /// Crée l'enfant, copie les pictogrammes de base dans
@@ -73,6 +85,7 @@ class ChildRepository {
     }
     batch.delete(childDoc);
     await batch.commit();
+    await _cache.removeChild(childId);
   }
 }
 
@@ -80,7 +93,11 @@ class ChildRepository {
 final childRepositoryProvider = Provider<ChildRepository?>((ref) {
   final user = ref.watch(authStateProvider).value;
   if (user == null) return null;
-  return ChildRepository(FirebaseFirestore.instance, user.uid);
+  return ChildRepository(
+    FirebaseFirestore.instance,
+    user.uid,
+    ref.watch(localCacheProvider),
+  );
 });
 
 /// Les enfants du parent connecté (liste vide si personne n'est connecté).

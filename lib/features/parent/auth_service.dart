@@ -3,14 +3,16 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/local/local_cache.dart';
 import '../../data/models/parent.dart';
 
 /// Inscription, connexion et déconnexion des parents.
 class AuthService {
-  AuthService(this._auth, this._firestore);
+  AuthService(this._auth, this._firestore, this._cache);
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
+  final LocalCache _cache;
 
   Stream<User?> authStateChanges() => _auth.authStateChanges();
 
@@ -39,7 +41,12 @@ class AuthService {
     );
   }
 
-  Future<void> signOut() => _auth.signOut();
+  /// Déconnecte le parent puis vide le cache Hive : le prochain parent
+  /// connecté sur cet appareil ne voit rien de ses données.
+  Future<void> signOut() async {
+    await _auth.signOut();
+    await _cache.clear();
+  }
 
   Future<void> resetPassword(String email) {
     return _auth.sendPasswordResetEmail(email: email);
@@ -57,6 +64,7 @@ final authServiceProvider = Provider<AuthService>((ref) {
   return AuthService(
     FirebaseAuth.instance,
     FirebaseFirestore.instance,
+    ref.watch(localCacheProvider),
   );
 });
 

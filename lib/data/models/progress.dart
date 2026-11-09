@@ -1,0 +1,63 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+/// Les types d'activité qui donnent des étoiles.
+const String progressTypeRoutine = 'routine';
+const String progressTypeGame = 'jeu';
+
+/// Une activité terminée par l'enfant (une routine ou une partie de jeu).
+/// Stockée dans Firestore sous
+/// `parents/{parentId}/children/{childId}/progress/{id}`.
+class Progress {
+  const Progress({
+    required this.id,
+    required this.type,
+    required this.name,
+    required this.score,
+    required this.stars,
+    required this.date,
+  });
+
+  /// Vide pour une activité pas encore enregistrée.
+  final String id;
+
+  /// [progressTypeRoutine] ou [progressTypeGame].
+  final String type;
+
+  /// Nom de la routine ou du jeu, par exemple `Matin` ou `emotions`.
+  final String name;
+
+  /// Bonnes réponses sur 10 pour un jeu ; 0 pour une routine.
+  final int score;
+
+  /// Étoiles gagnées, de 1 à 3.
+  final int stars;
+
+  final DateTime date;
+
+  /// L'id n'est pas stocké dans le document : c'est le nom du document.
+  Map<String, dynamic> toMap() {
+    return {
+      'type': type,
+      'nom': name,
+      'score': score,
+      'etoiles': stars,
+      'date': Timestamp.fromDate(date),
+    };
+  }
+
+  factory Progress.fromMap(String id, Map<String, dynamic> map) {
+    final date = map['date'];
+    return Progress(
+      id: id,
+      type: map['type'] as String? ?? progressTypeRoutine,
+      name: map['nom'] as String? ?? '',
+      score: (map['score'] as num?)?.toInt() ?? 0,
+      stars: (map['etoiles'] as num?)?.toInt() ?? 0,
+      date: date is Timestamp
+          ? date.toDate()
+          : date is DateTime
+          ? date
+          : DateTime.fromMillisecondsSinceEpoch(0),
+    );
+  }
+}

@@ -2,16 +2,19 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/parent/auth_service.dart';
+import '../local/local_cache.dart';
 import '../models/routine.dart';
 import 'child_repository.dart';
 
 /// Les routines d'un enfant, dans
 /// `parents/{parentId}/children/{childId}/routines`.
+/// Une copie est gardée dans le cache Hive (clé = id de l'enfant).
 class RoutineRepository {
-  RoutineRepository(this._firestore, this.parentId);
+  RoutineRepository(this._firestore, this.parentId, this._cache);
 
   final FirebaseFirestore _firestore;
   final String parentId;
+  final LocalCache _cache;
 
   CollectionReference<Map<String, dynamic>> _routines(String childId) {
     return _firestore
@@ -22,20 +25,25 @@ class RoutineRepository {
         .collection('routines');
   }
 
-  /// Les routines de l'enfant, du matin au soir, puis par nom.
+  /// Les routines de l'enfant, du matin au soir, puis par nom. D'abord
+  /// celles du cache Hive, puis celles de Firestore à chaque changement.
   Stream<List<Routine>> watchRoutines(String childId) {
     final moments = routineMoments.keys.toList();
-    return _routines(childId).snapshots().map((snapshot) {
-      final list = snapshot.docs
-          .map((doc) => Routine.fromMap(doc.id, doc.data()))
-          .toList();
-      list.sort((a, b) {
-        final byMoment =
-            moments.indexOf(a.moment).compareTo(moments.indexOf(b.moment));
-        return byMoment != 0 ? byMoment : a.name.compareTo(b.name);
-      });
-      return list;
-    });
+    return cacheThenRemote(
+      cached: _cache.read<Routine>(LocalCache.routinesBox, childId),
+      remote: _routines(childId).snapshots().map((snapshot) {
+        final list = snapshot.docs
+            .map((doc) => Routine.fromMap(doc.id, doc.data()))
+            .toList();
+        list.sort((a, b) {
+          final byMoment =
+              moments.indexOf(a.moment).compareTo(moments.indexOf(b.moment));
+          return byMoment != 0 ? byMoment : a.name.compareTo(b.name);
+        });
+        return (items: list, fromCache: snapshot.metadata.isFromCache);
+      }),
+      save: (list) => _cache.write(LocalCache.routinesBox, childId, list),
+    );
   }
 
   /// Crée la routine si son id est vide, sinon la remplace.
@@ -55,7 +63,11 @@ class RoutineRepository {
 final routineRepositoryProvider = Provider<RoutineRepository?>((ref) {
   final user = ref.watch(authStateProvider).value;
   if (user == null) return null;
-  return RoutineRepository(FirebaseFirestore.instance, user.uid);
+  return RoutineRepository(
+    FirebaseFirestore.instance,
+    user.uid,
+    ref.watch(localCacheProvider),
+  );
 });
 
 /// Les routines de l'enfant actif (liste vide s'il n'y en a pas).

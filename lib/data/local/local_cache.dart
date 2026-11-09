@@ -1,0 +1,130 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+
+import 'hive_adapters.dart';
+
+/// Le cache local (Hive) : une copie des données Firestore sur l'appareil,
+/// pour afficher tout de suite au démarrage et sans Internet.
+///
+/// Chaque boîte range des listes sous une clé :
+/// - `children` : clé = id du parent ;
+/// - `pictograms`, `routines`, `progress` : clé = id de l'enfant.
+class LocalCache {
+  const LocalCache();
+
+  static const String childrenBox = 'children';
+  static const String pictogramsBox = 'pictograms';
+  static const String routinesBox = 'routines';
+  static const String progressBox = 'progress';
+
+  static const List<String> boxNames = [
+    childrenBox,
+    pictogramsBox,
+    routinesBox,
+    progressBox,
+  ];
+
+  /// À appeler une fois dans `main.dart`, avant `runApp`.
+  static Future<void> init() async {
+    await Hive.initFlutter();
+    registerHiveAdapters();
+    await openBoxes();
+  }
+
+  /// Ouvre les boîtes. Une boîte illisible (par exemple après un changement
+  /// d'adaptateur) est effacée : ce n'est qu'un cache, Firestore la remplira.
+  static Future<void> openBoxes() async {
+    for (final name in boxNames) {
+      try {
+        await Hive.openBox<dynamic>(name);
+      } catch (error) {
+        debugPrint('Cache Hive « $name » illisible, il est vidé : $error');
+        await Hive.deleteBoxFromDisk(name);
+        await Hive.openBox<dynamic>(name);
+      }
+    }
+  }
+
+  /// La liste rangée sous [key], ou une liste vide.
+  List<T> read<T>(String box, String key) {
+    if (!Hive.isBoxOpen(box)) return const [];
+    final value = Hive.box<dynamic>(box).get(key);
+    if (value is! List) return const [];
+    return value.whereType<T>().toList();
+  }
+
+  /// Remplace la liste rangée sous [key]. Une erreur d'écriture n'empêche
+  /// pas l'app de marcher : elle est seulement signalée.
+  Future<void> write<T>(String box, String key, List<T> items) async {
+    if (!Hive.isBoxOpen(box)) return;
+    try {
+      await Hive.box<dynamic>(box).put(key, items);
+    } catch (error) {
+      debugPrint('Écriture dans le cache « $box » impossible : $error');
+    }
+  }
+
+  /// Oublie les pictogrammes, routines et progrès d'un enfant supprimé.
+  Future<void> removeChild(String childId) async {
+    for (final box in [pictogramsBox, routinesBox, progressBox]) {
+      if (Hive.isBoxOpen(box)) await Hive.box<dynamic>(box).delete(childId);
+    }
+  }
+
+  /// Vide tout le cache (à la déconnexion du parent).
+  Future<void> clear() async {
+    for (final box in boxNames) {
+      if (Hive.isBoxOpen(box)) await Hive.box<dynamic>(box).clear();
+    }
+  }
+}
+
+final localCacheProvider = Provider<LocalCache>((ref) => const LocalCache());
+
+/// Une liste lue dans Firestore, et si elle vient du cache de Firestore
+/// (c'est-à-dire sans réponse du serveur).
+typedef RemoteList<T> = ({List<T> items, bool fromCache});
+
+/// Le motif « Hive d'abord, Firestore ensuite » :
+/// 1. la liste [cached] (lue dans Hive) est affichée tout de suite ;
+/// 2. chaque liste reçue de Firestore est affichée puis réécrite dans Hive
+///    avec [save].
+///
+/// Sans Internet, Firestore peut d'abord répondre une liste vide depuis son
+/// propre cache : dans ce cas, on garde ce que Hive connaît.
+///
+/// Écrit avec `Stream.multi` plutôt qu'avec `async*` : quand l'écran se
+/// ferme, l'écoute Firestore s'arrête tout de suite (avec `async*`, elle
+/// continuerait jusqu'au prochain changement dans Firestore).
+Stream<List<T>> cacheThenRemote<T>({
+  required List<T> cached,
+  required Stream<RemoteList<T>> remote,
+  required Future<void> Function(List<T> items) save,
+}) {
+  return Stream<List<T>>.multi((controller) {
+    if (cached.isNotEmpty) controller.add(cached);
+    var first = true;
+    final subscription = remote.listen(
+      (result) {
+        final keepCached =
+            first &&
+            result.fromCache &&
+            result.items.isEmpty &&
+            cached.isNotEmpty;
+        first = false;
+        if (keepCached) return;
+        controller.add(result.items);
+        unawaited(save(result.items));
+      },
+      onError: controller.addError,
+      onDone: controller.close,
+    );
+    controller
+      ..onPause = subscription.pause
+      ..onResume = subscription.resume
+      ..onCancel = subscription.cancel;
+  });
+}
