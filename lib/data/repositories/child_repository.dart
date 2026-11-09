@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -107,8 +108,9 @@ class SelectedChildId extends Notifier<String?> {
       final saved = await _prefs.getString(_key);
       // Le parent a pu choisir un enfant pendant la lecture : on le garde.
       if (state == null) state = saved;
-    } catch (_) {
-      // Rien de gardé (ou stockage indisponible) : le premier enfant sera actif.
+    } catch (error) {
+      // Stockage indisponible : le premier enfant sera actif.
+      debugPrint("Lecture de l'enfant actif impossible : $error");
     }
   }
 
@@ -120,8 +122,9 @@ class SelectedChildId extends Notifier<String?> {
       } else {
         await _prefs.setString(_key, childId);
       }
-    } catch (_) {
+    } catch (error) {
       // Pas grave : le choix vaut quand même jusqu'à la fermeture de l'app.
+      debugPrint("Sauvegarde de l'enfant actif impossible : $error");
     }
   }
 }
