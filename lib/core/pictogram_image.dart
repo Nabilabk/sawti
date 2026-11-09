@@ -1,16 +1,19 @@
 import 'dart:convert';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
 
 /// L'image d'un pictogramme : un fichier de `assets/` pour ceux de base,
-/// une photo `data:image/...;base64,...` pour ceux ajoutés par le parent.
+/// une photo `data:image/...;base64,...` pour ceux ajoutés par le parent,
+/// ou une adresse `https://...` (ARASAAC), gardée en cache sur l'appareil
+/// pour rester visible sans Internet.
 class PictogramImage extends StatefulWidget {
   const PictogramImage(this.image, {super.key, this.fit = BoxFit.contain});
 
-  /// Chemin `assets/...` ou photo `data:...`.
+  /// Chemin `assets/...`, photo `data:...` ou adresse `https://...`.
   final String image;
   final BoxFit fit;
 
@@ -60,6 +63,15 @@ class _PictogramImageState extends State<PictogramImage> {
     }
     if (widget.image.startsWith('data:')) {
       return _error(context, 'Photo illisible', null);
+    }
+    if (widget.image.startsWith('http')) {
+      return CachedNetworkImage(
+        imageUrl: widget.image,
+        fit: widget.fit,
+        placeholder: (context, url) =>
+            const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+        errorWidget: (context, url, error) => _error(context, error, null),
+      );
     }
     return Image.asset(widget.image, fit: widget.fit, errorBuilder: _error);
   }

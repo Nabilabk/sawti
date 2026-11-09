@@ -1,0 +1,78 @@
+{
+  "nav": {
+    "home": "الرئيسية",
+    "routines": "الروتينات",
+    "pictograms": "الصور",
+    "progress": "التقدّم",
+    "account": "الحساب"
+  },
+  "greeting": "مرحبًا {}",
+  "greetingNoName": "مرحبًا",
+  "subtitle": "إليك يوم {}.",
+  "switchChild": "تغيير الطفل",
+  "addChild": "إضافة طفل",
+  "childSpace": "فضاء الطفل",
+  "synced": "متزامن",
+  "pending": "{} في الانتظار",
+  "offline": "غير متصل",
+  "offlinePending": "غير متصل · {}",
+  "noChildTitle": "مرحبًا بك في صوتي",
+  "noChildText": "أضف ملف طفلك للبدء: ستكون صوره التوضيحية وأول روتين جاهزة.",
+  "today": "اليوم",
+  "reminderAt": "تذكير {}",
+  "noRoutineToday": "لا يوجد روتين حاليًا.",
+  "routineDone": "انتهى الروتين، أحسنت!",
+  "notStarted": "لم يبدأ بعد",
+  "nextStep": "الخطوة التالية: {}",
+  "stepsDone": "{} خطوات من {} مكتملة",
+  "starsToday": "{} نجوم اليوم",
+  "seeRoutines": "عرض الروتينات",
+  "weekStars": "نجوم هذا الأسبوع",
+  "routinesDone": "روتينات مكتملة",
+  "gamesPlayed": "ألعاب ملعوبة",
+  "thisWeek": "هذا الأسبوع",
+  "seeProgress": "عرض التقدّم",
+  "quickActions": "إجراءات سريعة",
+  "addPictogram": "إضافة صورة توضيحية",
+  "createRoutine": "إنشاء روتين",
+  "inviteTherapist": "دعوة معالج",
+  "exportPdf": "تصدير الحصيلة PDF",
+  "recentActivity": "النشاط الأخير",
+  "seeAll": "عرض الكل",
+  "noActivity": "لا يوجد نشاط حتى الآن. ستظهر هنا الروتينات والألعاب المكتملة.",
+  "starsOutOf3": "{} نجوم من 3",
+  "more": "خيارات أخرى",
+  "moment": {
+    "matin": "الصباح",
+    "apres-midi": "بعد الظهر",
+    "soir": "المساء"
+  },
+  "routines": {
+    "count": "{} · {} روتينات",
+    "new": "جديد",
+    "all": "الكل",
+    "stepsMinutes": "{} خطوات · {} د",
+    "noReminder": "بدون تذكير",
+    "doneThisWeek": "أُنجز {} مرات هذا الأسبوع",
+    "notDoneThisWeek": "لم يُنجز بعد هذا الأسبوع"
+  },
+  "pictos": {
+    "title": "الصور التوضيحية",
+    "count": "{} · {} صورة",
+    "add": "إضافة",
+    "all": "الكل"
+  },
+  "progress": {
+    "vsLastWeek": "{} مقارنة بالأسبوع الماضي",
+    "totalStars": "مجموع النجوم"
+  },
+  "account": {
+    "children": "الأطفال",
+    "active": "الطفل النشط",
+    "followUp": "المتابعة",
+    "therapistsCount": "{} معالج(ين) لديهم وصول",
+    "preferences": "التفضيلات",
+    "app": "التطبيق",
+    "childSpaceHint": "العودة إلى شاشة الطفل"
+  }
+}

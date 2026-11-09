@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';
 
 import '../../core/pictogram_image.dart';
+import '../../core/reminder_service.dart';
 import '../../data/models/pictogram.dart';
 import '../../data/models/routine.dart';
 import '../../data/repositories/child_repository.dart';
@@ -49,6 +50,26 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
   ];
   int _nextKey = 0;
   bool _loading = false;
+
+  /// Heure du rappel (`HH:mm`), ou `null` pour aucun rappel.
+  late String? _reminder = widget.routine?.reminder;
+
+  Future<void> _pickReminder() async {
+    final current = ReminderService.parseTime(_reminder);
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: current?.hour ?? 7,
+        minute: current?.minute ?? 30,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _reminder = ReminderService.formatTime(picked.hour, picked.minute);
+    });
+    final allowed = await ReminderService.instance.requestPermission();
+    if (!allowed && mounted) _showMessage('reminders.permissionDenied'.tr());
+  }
 
   @override
   void dispose() {
@@ -117,6 +138,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
                 durationMinutes: step.minutes,
               ),
           ],
+          reminder: _reminder,
         ),
       );
       if (mounted) context.pop();
@@ -182,6 +204,27 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
                             setState(() => _moment = moment.key),
                       ),
                   ],
+                ),
+                const SizedBox(height: 16),
+                Card(
+                  margin: EdgeInsets.zero,
+                  child: ListTile(
+                    leading: const Icon(Icons.alarm),
+                    title: Text('reminders.field'.tr()),
+                    subtitle: Text(
+                      _reminder == null
+                          ? 'reminders.none'.tr()
+                          : 'reminders.everyDayAt'.tr(args: [_reminder!]),
+                    ),
+                    onTap: _pickReminder,
+                    trailing: _reminder == null
+                        ? const Icon(Icons.add_alarm)
+                        : IconButton(
+                            tooltip: 'reminders.clear'.tr(),
+                            icon: const Icon(Icons.alarm_off),
+                            onPressed: () => setState(() => _reminder = null),
+                          ),
+                  ),
                 ),
                 const SizedBox(height: 24),
                 Text(

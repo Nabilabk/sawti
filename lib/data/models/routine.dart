@@ -39,6 +39,7 @@ class Routine {
     required this.name,
     required this.moment,
     required this.steps,
+    this.reminder,
   });
 
   /// Vide pour une routine pas encore enregistrée.
@@ -51,6 +52,10 @@ class Routine {
   /// Les étapes, dans l'ordre.
   final List<RoutineStep> steps;
 
+  /// Heure du rappel au parent, `HH:mm` (par exemple `07:30`), ou `null`
+  /// pour aucun rappel. Champ `rappel` dans Firestore.
+  final String? reminder;
+
   /// Durée totale, en minutes.
   int get totalMinutes =>
       steps.fold(0, (total, step) => total + step.durationMinutes);
@@ -61,6 +66,7 @@ class Routine {
       'name': name,
       'moment': moment,
       'steps': [for (final step in steps) step.toMap()],
+      if (reminder != null) 'rappel': reminder,
     };
   }
 
@@ -74,6 +80,7 @@ class Routine {
         for (final step in steps)
           RoutineStep.fromMap(Map<String, dynamic>.from(step as Map)),
       ],
+      reminder: map['rappel'] as String?,
     );
   }
 }

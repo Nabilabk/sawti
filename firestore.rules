@@ -1,8 +1,79 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Le thérapeute fait partie du champ `therapeutes` de l'enfant.
+    function isTherapistOf(parentId, childId) {
+      return signedIn() && request.auth.uid in
+        get(/databases/$(database)/documents/parents/$(parentId)/children/$(childId))
+          .data.get('therapeutes', []);
+    }
+
+    // Un thérapeute s'ajoute lui-même à l'enfant, avec un code d'invitation
+    // valable (bon parent, bon enfant, pas expiré). Rien d'autre ne change.
+    function therapistJoins(parentId, childId) {
+      let before = resource.data.get('therapeutes', []);
+      let after = request.resource.data.get('therapeutes', []);
+      let invitation = get(/databases/$(database)/documents/invitations/$(request.resource.data.invitation)).data;
+      return request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['therapeutes', 'invitation'])
+        && after.hasAll(before)
+        && after.hasOnly(before.concat([request.auth.uid]))
+        && invitation.parentId == parentId
+        && invitation.childId == childId
+        && invitation.expiresAt > request.time;
+    }
+
+    // Le parent : tout ce qui est sous parents/{son uid}.
     match /parents/{parentId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == parentId;
+      allow read, write: if signedIn() && request.auth.uid == parentId;
+    }
+
+    // L'enfant : lu par ses thérapeutes ; un thérapeute peut seulement
+    // s'ajouter avec un code.
+    match /parents/{parentId}/children/{childId} {
+      allow read: if signedIn()
+        && request.auth.uid in resource.data.get('therapeutes', []);
+      allow update: if signedIn() && therapistJoins(parentId, childId);
+    }
+
+    // Progrès, routines et pictogrammes : lecture seule pour le thérapeute
+    // (il ne peut rien créer, modifier ni supprimer).
+    match /parents/{parentId}/children/{childId}/{collection}/{docId} {
+      allow read: if collection in ['progress', 'routines', 'pictograms']
+        && isTherapistOf(parentId, childId);
+    }
+
+    // Liste des enfants du thérapeute (requête sur tous les parents, avec
+    // where('therapeutes', arrayContains: uid)). Forme simple, sans .get(),
+    // pour que Firestore puisse vérifier la requête à l'avance.
+    match /{path=**}/children/{childId} {
+      allow read: if signedIn()
+        && request.auth.uid in resource.data.therapeutes;
+    }
+
+    // Profils des thérapeutes : lus par les parents connectés.
+    match /therapists/{uid} {
+      allow read: if signedIn();
+      allow create, update, delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Codes d'invitation (6 chiffres, 48 h).
+    match /invitations/{code} {
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.parentId == request.auth.uid;
+      allow create: if signedIn()
+        && code.matches('^[0-9]{6}$')
+        && request.resource.data.parentId == request.auth.uid
+        && exists(/databases/$(database)/documents/parents/$(request.auth.uid)/children/$(request.resource.data.childId));
+      allow update: if false;
+      allow delete: if signedIn()
+        && (resource.data.parentId == request.auth.uid
+          || isTherapistOf(resource.data.parentId, resource.data.childId));
     }
   }
 }

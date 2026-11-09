@@ -4,9 +4,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/monitoring.dart';
 import '../../features/parent/auth_service.dart';
+import '../local/local_cache.dart';
 import '../models/pictogram.dart';
 import '../pictograms_data.dart';
+import '../sync/sync_service.dart';
 import 'child_repository.dart';
 
 /// Les pictogrammes d'un enfant, dans
@@ -15,11 +18,16 @@ import 'child_repository.dart';
 /// Les photos du parent sont rangées dans le document lui-même, sous forme
 /// de texte (`data:image/jpeg;base64,...`) : pas besoin de Firebase Storage,
 /// qui demande le forfait payant Blaze.
+///
+/// Une copie est gardée dans le cache Hive (clé = id de l'enfant), et les
+/// écritures passent par [SyncService] pour marcher sans Internet.
 class PictogramRepository {
-  PictogramRepository(this._firestore, this.parentId);
+  PictogramRepository(this._firestore, this.parentId, this._cache, this._sync);
 
   final FirebaseFirestore _firestore;
   final String parentId;
+  final LocalCache _cache;
+  final SyncService _sync;
 
   /// Taille maximale d'une photo. Un document Firestore ne peut pas
   /// dépasser 1 Mo, et le texte base64 est un tiers plus long que la photo.
@@ -35,15 +43,20 @@ class PictogramRepository {
   }
 
   /// Les pictogrammes de l'enfant : ceux de base dans l'ordre du tableau,
-  /// puis ceux ajoutés par le parent.
+  /// puis ceux ajoutés par le parent. D'abord ceux du cache Hive, puis
+  /// ceux de Firestore à chaque changement.
   Stream<List<Pictogram>> watchPictograms(String childId) {
-    return _pictograms(childId).snapshots().map((snapshot) {
-      final list = snapshot.docs
-          .map((doc) => Pictogram.fromMap(doc.id, doc.data()))
-          .toList();
-      list.sort((a, b) => _rank(a).compareTo(_rank(b)));
-      return list;
-    });
+    return cacheThenRemote(
+      cached: _cache.read<Pictogram>(LocalCache.pictogramsBox, childId),
+      remote: _pictograms(childId).snapshots().map((snapshot) {
+        final list = snapshot.docs
+            .map((doc) => Pictogram.fromMap(doc.id, doc.data()))
+            .toList();
+        list.sort((a, b) => _rank(a).compareTo(_rank(b)));
+        return (items: list, fromCache: snapshot.metadata.isFromCache);
+      }),
+      save: (list) => _cache.write(LocalCache.pictogramsBox, childId, list),
+    );
   }
 
   /// Position dans le tableau de base ; les ajouts du parent vont à la fin.
@@ -73,13 +86,16 @@ class PictogramRepository {
       image: 'data:$mimeType;base64,${base64Encode(photo)}',
       category: category,
     );
-    await doc.set(pictogram.toMap());
+    await _sync.write([WriteOp.set(doc.path, pictogram.toMap())]);
+    await Monitoring.pictoAjoute(source: 'photo');
   }
 
   /// Retire le pictogramme du tableau de l'enfant (avec sa photo, qui est
   /// dans le document).
   Future<void> deletePictogram(String childId, String pictogramId) {
-    return _pictograms(childId).doc(pictogramId).delete();
+    return _sync.write([
+      WriteOp.delete(_pictograms(childId).doc(pictogramId).path),
+    ]);
   }
 }
 
@@ -87,7 +103,12 @@ class PictogramRepository {
 final pictogramRepositoryProvider = Provider<PictogramRepository?>((ref) {
   final user = ref.watch(authStateProvider).value;
   if (user == null) return null;
-  return PictogramRepository(FirebaseFirestore.instance, user.uid);
+  return PictogramRepository(
+    FirebaseFirestore.instance,
+    user.uid,
+    ref.watch(localCacheProvider),
+    ref.watch(syncServiceProvider),
+  );
 });
 
 /// Les pictogrammes de l'enfant actif (liste vide s'il n'y en a pas).
