@@ -75,5 +75,6 @@
   "deleteAccountWarning": "Votre compte, vos enfants, leurs pictogrammes, routines, progrès et voix enregistrées seront supprimés définitivement. Cette action est irréversible.",
   "deleteAccountPassword": "Mot de passe (pour confirmer)",
   "deleteAccountConfirm": "Tout supprimer",
-  "deleteAccountOffline": "Connectez-vous à Internet pour supprimer votre compte."
+  "deleteAccountOffline": "Connectez-vous à Internet pour supprimer votre compte.",
+  "childTherapists": "Thérapeutes de {}"
 }

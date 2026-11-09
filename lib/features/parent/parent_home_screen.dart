@@ -198,6 +198,14 @@ class ParentHomeScreen extends ConsumerWidget {
                   'parent.childProgress'.tr(args: [selectedChild.firstName]),
                 ),
               ),
+              const SizedBox(height: 12),
+              FilledButton.tonalIcon(
+                onPressed: () => context.go(AppRoutes.therapists),
+                icon: const Icon(Icons.medical_services_outlined),
+                label: Text(
+                  'parent.childTherapists'.tr(args: [selectedChild.firstName]),
+                ),
+              ),
             ],
           ],
         ),

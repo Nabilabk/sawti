@@ -15,6 +15,7 @@ class ModuleAssetLoader extends AssetLoader {
     'parent',
     'my_day',
     'progress',
+    'therapist',
   ];
 
   @override

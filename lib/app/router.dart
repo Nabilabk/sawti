@@ -11,6 +11,7 @@ import '../features/parent/parent_screen.dart';
 import '../features/parent/routine_editor_screen.dart';
 import '../features/parent/routines_screen.dart';
 import '../features/parent/signup_screen.dart';
+import '../features/parent/therapists_screen.dart';
 import '../features/progress/progress_screen.dart';
 import '../features/schedule/schedule_screen.dart';
 
@@ -48,6 +49,9 @@ class AppRoutes {
 
   /// Progrès de l'enfant actif (graphiques et indicateurs).
   static const String progress = '/parent/progress';
+
+  /// Thérapeutes de l'enfant actif (invitation par code, retrait).
+  static const String therapists = '/parent/therapists';
 }
 
 /// Les écrans sont des sous-routes de l'accueil : le bouton retour
@@ -89,6 +93,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                         const OfflineBanner(child: AddPictogramScreen()),
                   ),
                 ],
+              ),
+              GoRoute(
+                path: 'therapists',
+                builder: (context, state) =>
+                    const OfflineBanner(child: TherapistsScreen()),
               ),
               GoRoute(
                 path: 'progress',

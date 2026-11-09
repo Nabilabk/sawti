@@ -75,5 +75,6 @@
   "deleteAccountWarning": "سيتم حذف حسابك وأطفالك وصورهم التوضيحية وروتيناتهم وتقدّمهم والأصوات المسجّلة نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
   "deleteAccountPassword": "كلمة المرور (للتأكيد)",
   "deleteAccountConfirm": "حذف الكل",
-  "deleteAccountOffline": "اتصل بالإنترنت لحذف حسابك."
+  "deleteAccountOffline": "اتصل بالإنترنت لحذف حسابك.",
+  "childTherapists": "معالجو {}"
 }

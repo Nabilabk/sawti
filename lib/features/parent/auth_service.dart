@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/local/local_cache.dart';
 import '../../data/models/parent.dart';
@@ -17,15 +18,26 @@ class AuthService {
 
   Stream<User?> authStateChanges() => _auth.authStateChanges();
 
-  Future<void> signUp(String email, String password, String name) async {
+  /// Crée le compte. Le profil va dans `parents/{uid}`, ou dans
+  /// `therapists/{uid}` si [therapist] est vrai.
+  Future<void> signUp(
+    String email,
+    String password,
+    String name, {
+    bool therapist = false,
+  }) async {
     final credential = await _auth.createUserWithEmailAndPassword(
       email: email,
       password: password,
     );
 
-    final parent = Parent(id: credential.user!.uid, name: name, email: email);
+    final profile = Parent(id: credential.user!.uid, name: name, email: email);
+    final collection = therapist ? 'therapists' : 'parents';
 
-    await _firestore.collection('parents').doc(parent.id).set(parent.toMap());
+    await _firestore
+        .collection(collection)
+        .doc(profile.id)
+        .set(profile.toMap());
   }
 
   Future<void> signIn(String email, String password) async {
@@ -77,6 +89,11 @@ class AuthService {
           .get();
       await _deleteAll(invitations.docs.map((doc) => doc.reference).toList());
     });
+
+    // Profil thérapeute, si le compte en est un.
+    await _tryDelete(
+      () => _firestore.collection('therapists').doc(uid).delete(),
+    );
 
     // 2. Storage : les fichiers du parent (voix enregistrées...).
     await _tryDelete(
@@ -148,6 +165,35 @@ final currentParentProvider = FutureProvider<Parent?>((ref) async {
   if (user == null) return null;
 
   return ref.watch(authServiceProvider).getParent(user.uid);
+});
+
+/// Le type de compte connecté.
+enum UserRole { parent, therapist }
+
+/// Le rôle de l'utilisateur connecté (`null` si personne n'est connecté) :
+/// thérapeute s'il a un document `therapists/{uid}`, parent sinon. Gardé
+/// sur l'appareil pour le retrouver sans Internet.
+final userRoleProvider = FutureProvider<UserRole?>((ref) async {
+  final user = ref.watch(authStateProvider).value;
+  if (user == null) return null;
+  final prefs = SharedPreferencesAsync();
+  final key = 'role_${user.uid}';
+  try {
+    final doc = await FirebaseFirestore.instance
+        .collection('therapists')
+        .doc(user.uid)
+        .get()
+        .timeout(const Duration(seconds: 10));
+    final role = doc.exists ? UserRole.therapist : UserRole.parent;
+    await prefs.setString(key, role.name);
+    return role;
+  } catch (error) {
+    debugPrint('Rôle lu sur l\'appareil : $error');
+    final saved = await prefs.getString(key);
+    return saved == UserRole.therapist.name
+        ? UserRole.therapist
+        : UserRole.parent;
+  }
 });
 
 /// Retourne la clé de traduction correspondant à une erreur Firebase.
