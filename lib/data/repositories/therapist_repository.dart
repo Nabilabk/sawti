@@ -39,7 +39,8 @@ class TherapistProfile {
 
 /// Pourquoi un code n'a pas marché : `invalidCode` (pas 6 chiffres),
 /// `notFound` (code inconnu ou déjà utilisé), `expired` (plus de 48 h),
-/// `network` (pas d'Internet).
+/// `network` (pas d'Internet), `denied` (refusé par les règles Firestore,
+/// par exemple si elles ne sont pas encore déployées).
 class InvitationException implements Exception {
   const InvitationException(this.reason);
 
@@ -74,6 +75,7 @@ class TherapistRepository {
   /// Crée un code à 6 chiffres valable 48 h pour [child]. Il faut Internet
   /// (le code doit exister sur le serveur pour que le thérapeute le lise).
   Future<Invitation> createInvitation(Child child, {Random? random}) async {
+    FirebaseException? lastError;
     for (var attempt = 0; attempt < 5; attempt++) {
       final code = Invitation.generateCode(random);
       final doc = _invitations.doc(code);
@@ -95,9 +97,17 @@ class TherapistRepository {
         if (error.code == 'unavailable') {
           throw const InvitationException('network');
         }
-        // `permission-denied` : le code a été pris entre-temps, on réessaie.
+        // `permission-denied` : le code a pu être pris entre-temps, on
+        // réessaie avec un autre.
         debugPrint('Création du code $code impossible : $error');
+        lastError = error;
       }
+    }
+    // Cinq refus de suite : ce n'est pas un code déjà pris, c'est le
+    // serveur qui refuse (règles Firestore pas déployées, par exemple).
+    if (lastError?.code == 'permission-denied') {
+      debugPrint('Invitation refusée par les règles Firestore : $lastError');
+      throw const InvitationException('denied');
     }
     throw const InvitationException('network');
   }
@@ -176,9 +186,11 @@ class TherapistRepository {
     } on TimeoutException {
       throw const InvitationException('network');
     } on FirebaseException catch (error) {
-      throw InvitationException(
-        error.code == 'unavailable' ? 'network' : 'notFound',
-      );
+      throw InvitationException(switch (error.code) {
+        'unavailable' => 'network',
+        'permission-denied' => 'denied',
+        _ => 'notFound',
+      });
     }
   }
 }
