@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../settings/settings_provider.dart';
 
 import '../../app/theme.dart';
 import '../../core/tts_service.dart';
@@ -25,6 +26,7 @@ class PictoTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final label = language == 'ar' ? pictogram.labelAr : pictogram.labelFr;
+    final size = ref.watch(settingsProvider).tailleImages.pixels;
 
     return Semantics(
       button: true,
@@ -40,7 +42,9 @@ class PictoTile extends ConsumerWidget {
             padding: const EdgeInsets.all(8),
             child: Column(
               children: [
-                Expanded(
+                SizedBox(
+                  width: size,
+                  height: size,
                   child: Image.asset(
                     pictogram.image,
                     fit: BoxFit.contain,

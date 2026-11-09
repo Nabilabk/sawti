@@ -1,9 +1,9 @@
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/pictograms_data.dart';
+import '../../core/widgets/pictogram_grid.dart';
 import 'picto_tile.dart';
 
 /// Tableau de communication : une grille de 3 colonnes avec les
@@ -44,22 +44,12 @@ class _CommunicationScreenState
         ],
       ),
       body: SafeArea(
-        child: GridView.builder(
-          padding: const EdgeInsets.all(16),
-          gridDelegate:
-              const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 0.85,
-          ),
+        child: PictogramGrid(
           itemCount: pictograms.length,
-          itemBuilder: (context, index) {
-            return PictoTile(
-              pictogram: pictograms[index],
-              language: _language,
-            );
-          },
+          itemBuilder: (context, index) => PictoTile(
+            pictogram: pictograms[index],
+            language: _language,
+          ),
         ),
       ),
     );
