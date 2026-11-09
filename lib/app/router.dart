@@ -11,6 +11,7 @@ import '../features/parent/parent_screen.dart';
 import '../features/parent/routine_editor_screen.dart';
 import '../features/parent/routines_screen.dart';
 import '../features/parent/signup_screen.dart';
+import '../features/progress/progress_screen.dart';
 import '../features/schedule/schedule_screen.dart';
 
 /// Chemins de navigation de l'application.
@@ -44,6 +45,9 @@ class AppRoutes {
   /// Création d'une routine, ou modification si une [Routine] est passée
   /// dans `extra`.
   static const String editRoutine = '/parent/routines/edit';
+
+  /// Progrès de l'enfant actif (graphiques et indicateurs).
+  static const String progress = '/parent/progress';
 }
 
 /// Les écrans sont des sous-routes de l'accueil : le bouton retour
@@ -85,6 +89,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                         const OfflineBanner(child: AddPictogramScreen()),
                   ),
                 ],
+              ),
+              GoRoute(
+                path: 'progress',
+                builder: (context, state) =>
+                    const OfflineBanner(child: ProgressScreen()),
               ),
               GoRoute(
                 path: 'routines',

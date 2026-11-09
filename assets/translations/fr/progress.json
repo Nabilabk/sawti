@@ -1,0 +1,27 @@
+{
+  "title": "Progrès de {}",
+  "noChild": "Ajoutez d'abord un enfant.",
+  "loadError": "Impossible de charger les progrès.",
+  "previousWeek": "Semaine précédente",
+  "nextWeek": "Semaine suivante",
+  "weekRange": "Du {} au {}",
+  "totalStars": "{} étoiles au total",
+  "weekStars": "{} cette semaine",
+  "starsPerDay": "Étoiles par jour",
+  "routinesDone": "Routines terminées",
+  "gamesPlayed": "Jeux joués",
+  "averageRoutineTime": "Temps moyen par routine",
+  "starsThisWeek": "Étoiles cette semaine",
+  "bestScores": "Meilleur score par jeu",
+  "noGames": "Aucun jeu joué cette semaine.",
+  "scoreOutOf10": "{}/10",
+  "lastActivities": "10 dernières activités",
+  "noActivities": "Aucune activité pour l'instant.",
+  "minutesSeconds": "{} min {} s",
+  "games": {
+    "emotions": "Émotions",
+    "memoire": "Mémoire",
+    "image_mot": "Image–mot",
+    "tri": "Tri couleurs et formes"
+  }
+}

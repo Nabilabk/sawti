@@ -1,6 +1,7 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/local/local_cache.dart';
@@ -22,23 +23,13 @@ class AuthService {
       password: password,
     );
 
-    final parent = Parent(
-      id: credential.user!.uid,
-      name: name,
-      email: email,
-    );
+    final parent = Parent(id: credential.user!.uid, name: name, email: email);
 
-    await _firestore
-        .collection('parents')
-        .doc(parent.id)
-        .set(parent.toMap());
+    await _firestore.collection('parents').doc(parent.id).set(parent.toMap());
   }
 
   Future<void> signIn(String email, String password) async {
-    await _auth.signInWithEmailAndPassword(
-      email: email,
-      password: password,
-    );
+    await _auth.signInWithEmailAndPassword(email: email, password: password);
   }
 
   /// Déconnecte le parent puis vide le cache Hive : le prochain parent
@@ -46,6 +37,85 @@ class AuthService {
   Future<void> signOut() async {
     await _auth.signOut();
     await _cache.clear();
+  }
+
+  /// Supprime le compte du parent et toutes ses données : ses enfants
+  /// avec leurs pictogrammes, routines et progrès (Firestore), ses fichiers
+  /// (Storage), puis le compte lui-même (Authentication).
+  ///
+  /// Firebase demande une connexion récente pour supprimer un compte : le
+  /// mot de passe est donc redemandé. Il faut Internet.
+  Future<void> deleteAccount(String password) async {
+    final user = _auth.currentUser;
+    if (user == null || user.email == null) {
+      throw FirebaseAuthException(code: 'user-not-found');
+    }
+    await user.reauthenticateWithCredential(
+      EmailAuthProvider.credential(email: user.email!, password: password),
+    );
+    final uid = user.uid;
+    final parentDoc = _firestore.collection('parents').doc(uid);
+
+    // 1. Firestore : tout ce qui est sous parents/{uid}.
+    final refs = <DocumentReference>[];
+    final children = await parentDoc.collection('children').get();
+    for (final child in children.docs) {
+      for (final name in const ['pictograms', 'routines', 'progress']) {
+        final docs = await child.reference.collection(name).get();
+        refs.addAll(docs.docs.map((doc) => doc.reference));
+      }
+      refs.add(child.reference);
+    }
+    refs.add(parentDoc);
+    await _deleteAll(refs);
+
+    // Invitations de thérapeute créées par le parent.
+    await _tryDelete(() async {
+      final invitations = await _firestore
+          .collection('invitations')
+          .where('parentId', isEqualTo: uid)
+          .get();
+      await _deleteAll(invitations.docs.map((doc) => doc.reference).toList());
+    });
+
+    // 2. Storage : les fichiers du parent (voix enregistrées...).
+    await _tryDelete(
+      () => _deleteFolder(FirebaseStorage.instance.ref('parents/$uid')),
+    );
+
+    // 3. Authentication, puis le cache de l'appareil.
+    await user.delete();
+    await _cache.clear();
+  }
+
+  /// Supprime par lots de 450 (Firestore refuse plus de 500 par lot).
+  Future<void> _deleteAll(List<DocumentReference> refs) async {
+    for (var start = 0; start < refs.length; start += 450) {
+      final batch = _firestore.batch();
+      for (final ref in refs.skip(start).take(450)) {
+        batch.delete(ref);
+      }
+      await batch.commit();
+    }
+  }
+
+  Future<void> _deleteFolder(Reference folder) async {
+    final content = await folder.listAll();
+    for (final file in content.items) {
+      await file.delete();
+    }
+    for (final subfolder in content.prefixes) {
+      await _deleteFolder(subfolder);
+    }
+  }
+
+  /// Une étape facultative : son échec n'empêche pas la suppression.
+  Future<void> _tryDelete(Future<void> Function() step) async {
+    try {
+      await step();
+    } catch (error) {
+      debugPrint('Suppression partielle : $error');
+    }
   }
 
   Future<void> resetPassword(String email) {

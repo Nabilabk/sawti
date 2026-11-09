@@ -15,6 +15,7 @@ class Progress {
     required this.score,
     required this.stars,
     required this.date,
+    this.durationSeconds = 0,
   });
 
   /// Vide pour une activité pas encore enregistrée.
@@ -34,6 +35,12 @@ class Progress {
 
   final DateTime date;
 
+  /// Temps passé sur l'activité, en secondes (0 si inconnu).
+  final int durationSeconds;
+
+  bool get isRoutine => type == progressTypeRoutine;
+  bool get isGame => type == progressTypeGame;
+
   /// L'id n'est pas stocké dans le document : c'est le nom du document.
   Map<String, dynamic> toMap() {
     return {
@@ -42,6 +49,7 @@ class Progress {
       'score': score,
       'etoiles': stars,
       'date': Timestamp.fromDate(date),
+      'duree': durationSeconds,
     };
   }
 
@@ -53,6 +61,7 @@ class Progress {
       name: map['nom'] as String? ?? '',
       score: (map['score'] as num?)?.toInt() ?? 0,
       stars: (map['etoiles'] as num?)?.toInt() ?? 0,
+      durationSeconds: (map['duree'] as num?)?.toInt() ?? 0,
       date: date is Timestamp
           ? date.toDate()
           : date is DateTime

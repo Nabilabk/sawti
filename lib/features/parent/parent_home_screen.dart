@@ -1,14 +1,15 @@
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
+import '../../core/widgets/child_avatar.dart';
 import '../../data/models/child.dart';
 import '../../data/repositories/child_repository.dart';
 import 'auth_service.dart';
 import 'child_form_dialog.dart';
+import 'delete_account_dialog.dart';
 
 /// Accueil du parent connecté : la liste de ses enfants et le bouton
 /// « Ajouter un enfant ». Toucher un enfant le rend actif.
@@ -30,6 +31,7 @@ class ParentHomeScreen extends ConsumerWidget {
         firstName: result.firstName,
         age: result.age,
         language: result.language,
+        photo: result.photo,
       );
       ref.read(selectedChildIdProvider.notifier).select(childId);
     } catch (_) {
@@ -48,12 +50,14 @@ class ParentHomeScreen extends ConsumerWidget {
     final repository = ref.read(childRepositoryProvider);
     if (result == null || repository == null) return;
     try {
-      await repository.updateChild(Child(
-        id: child.id,
-        firstName: result.firstName,
-        age: result.age,
-        language: result.language,
-      ));
+      await repository.updateProfile(
+        child.copyWith(
+          firstName: result.firstName,
+          age: result.age,
+          language: result.language,
+          photo: result.photo,
+        ),
+      );
     } catch (_) {
       if (context.mounted) {
         _showMessage(context, 'parent.editChildError'.tr());
@@ -69,9 +73,7 @@ class ParentHomeScreen extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(
-          'parent.deleteChildTitle'.tr(args: [child.firstName]),
-        ),
+        title: Text('parent.deleteChildTitle'.tr(args: [child.firstName])),
         content: Text('parent.deleteChildConfirmation'.tr()),
         actions: [
           TextButton(
@@ -112,6 +114,17 @@ class ParentHomeScreen extends ConsumerWidget {
             icon: const Icon(Icons.logout),
             onPressed: () => ref.read(authServiceProvider).signOut(),
           ),
+          PopupMenuButton<String>(
+            onSelected: (value) {
+              if (value == 'deleteAccount') showDeleteAccountDialog(context);
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'deleteAccount',
+                child: Text('parent.deleteAccount'.tr()),
+              ),
+            ],
+          ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -133,9 +146,7 @@ class ParentHomeScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 24),
             ...children.when(
-              loading: () => const [
-                Center(child: CircularProgressIndicator()),
-              ],
+              loading: () => const [Center(child: CircularProgressIndicator())],
               error: (_, _) => [
                 Text(
                   'parent.loadChildrenError'.tr(),
@@ -168,9 +179,7 @@ class ParentHomeScreen extends ConsumerWidget {
                 onPressed: () => context.go(AppRoutes.pictograms),
                 icon: const Icon(Icons.grid_view),
                 label: Text(
-                  'parent.childPictograms'.tr(
-                    args: [selectedChild.firstName],
-                  ),
+                  'parent.childPictograms'.tr(args: [selectedChild.firstName]),
                 ),
               ),
               const SizedBox(height: 12),
@@ -178,9 +187,15 @@ class ParentHomeScreen extends ConsumerWidget {
                 onPressed: () => context.go(AppRoutes.routines),
                 icon: const Icon(Icons.schedule),
                 label: Text(
-                  'parent.childRoutines'.tr(
-                    args: [selectedChild.firstName],
-                  ),
+                  'parent.childRoutines'.tr(args: [selectedChild.firstName]),
+                ),
+              ),
+              const SizedBox(height: 12),
+              FilledButton.tonalIcon(
+                onPressed: () => context.go(AppRoutes.progress),
+                icon: const Icon(Icons.insights),
+                label: Text(
+                  'parent.childProgress'.tr(args: [selectedChild.firstName]),
                 ),
               ),
             ],
@@ -220,16 +235,25 @@ class _ChildCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: Icon(
-          selected ? Icons.check_circle : Icons.child_care,
-          color: colorScheme.primary,
-          size: 36,
+        leading: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            ChildAvatar(firstName: child.firstName, photo: child.photo),
+            if (selected)
+              PositionedDirectional(
+                end: -4,
+                bottom: -4,
+                child: Icon(
+                  Icons.check_circle,
+                  color: colorScheme.primary,
+                  size: 20,
+                ),
+              ),
+          ],
         ),
         title: Text(child.firstName),
         subtitle: Text(
-          'parent.childAgeLanguage'.tr(
-            args: [child.age.toString(), language],
-          ),
+          'parent.childAgeLanguage'.tr(args: [child.age.toString(), language]),
         ),
         selected: selected,
         onTap: onTap,

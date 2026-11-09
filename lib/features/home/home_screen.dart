@@ -1,17 +1,26 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
 import '../../app/theme.dart';
+import '../../core/widgets/child_avatar.dart';
+import '../../data/models/child.dart';
+import '../../data/repositories/child_repository.dart';
 import '../parent/parent_lock_dialog.dart';
 
-/// Accueil enfant : deux grandes cartes et un petit bouton parent.
-class HomeScreen extends StatelessWidget {
+/// Accueil enfant : deux grandes cartes et un petit bouton parent. Si le
+/// parent a plusieurs enfants, leurs photos en haut permettent de choisir
+/// l'enfant actif.
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final children = ref.watch(childrenProvider).value ?? const <Child>[];
+    final selected = ref.watch(selectedChildProvider);
+
     final cards = [
       _HomeCard(
         label: 'common.communicate'.tr(),
@@ -65,6 +74,16 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ],
               ),
+              if (children.length > 1) ...[
+                const SizedBox(height: 8),
+                _ChildSelector(
+                  children: children,
+                  selectedId: selected?.id,
+                  onSelect: (child) => ref
+                      .read(selectedChildIdProvider.notifier)
+                      .select(child.id),
+                ),
+              ],
               const SizedBox(height: 8),
               Expanded(
                 child: OrientationBuilder(
@@ -86,6 +105,79 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Les enfants du parent, en photos : toucher une photo rend l'enfant
+/// actif (ses pictogrammes et ses routines s'affichent).
+class _ChildSelector extends StatelessWidget {
+  const _ChildSelector({
+    required this.children,
+    required this.selectedId,
+    required this.onSelect,
+  });
+
+  final List<Child> children;
+  final String? selectedId;
+  final ValueChanged<Child> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: 96,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: children.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 16),
+        itemBuilder: (context, index) {
+          final child = children[index];
+          final isSelected = child.id == selectedId;
+          return Semantics(
+            button: true,
+            selected: isSelected,
+            label: 'common.chooseChild'.tr(args: [child.firstName]),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppTheme.radius),
+              onTap: () => onSelect(child),
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: isSelected
+                              ? colorScheme.primary
+                              : Colors.transparent,
+                          width: 3,
+                        ),
+                      ),
+                      child: ChildAvatar(
+                        firstName: child.firstName,
+                        photo: child.photo,
+                        radius: 26,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      child.firstName,
+                      style: TextStyle(
+                        fontWeight: isSelected
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

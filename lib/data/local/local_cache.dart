@@ -24,6 +24,12 @@ class LocalCache {
   /// Écritures pas encore envoyées à Firestore (voir `SyncService`).
   static const String pendingBox = 'pending';
 
+  /// À augmenter à chaque changement d'un adaptateur Hive.
+  static const int schemaVersion = 2;
+
+  /// Petite boîte qui garde [schemaVersion].
+  static const String _metaBox = 'meta';
+
   static const List<String> boxNames = [
     childrenBox,
     pictogramsBox,
@@ -42,6 +48,7 @@ class LocalCache {
   /// Ouvre les boîtes. Une boîte illisible (par exemple après un changement
   /// d'adaptateur) est effacée : ce n'est qu'un cache, Firestore la remplira.
   static Future<void> openBoxes() async {
+    await _dropOutdatedCache();
     for (final name in boxNames) {
       try {
         await Hive.openBox<dynamic>(name);
@@ -50,6 +57,24 @@ class LocalCache {
         await Hive.deleteBoxFromDisk(name);
         await Hive.openBox<dynamic>(name);
       }
+    }
+  }
+
+  /// Si les adaptateurs ont changé depuis la dernière ouverture, efface
+  /// les anciennes boîtes (sauf `pending` : les écritures en attente ne
+  /// passent pas par les adaptateurs et ne doivent pas être perdues).
+  static Future<void> _dropOutdatedCache() async {
+    try {
+      final meta = await Hive.openBox<dynamic>(_metaBox);
+      if (meta.get('version') == schemaVersion) return;
+      for (final name in boxNames) {
+        if (name == pendingBox) continue;
+        if (Hive.isBoxOpen(name)) await Hive.box<dynamic>(name).close();
+        await Hive.deleteBoxFromDisk(name);
+      }
+      await meta.put('version', schemaVersion);
+    } catch (error) {
+      debugPrint('Vérification de la version du cache impossible : $error');
     }
   }
 

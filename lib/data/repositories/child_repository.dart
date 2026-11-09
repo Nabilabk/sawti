@@ -40,7 +40,10 @@ class ChildRepository {
           .map(
             (snapshot) => (
               items: snapshot.docs
-                  .map((doc) => Child.fromMap(doc.id, doc.data()))
+                  .map(
+                    (doc) =>
+                        Child.fromMap(doc.id, doc.data(), parentId: parentId),
+                  )
                   .toList(),
               fromCache: snapshot.metadata.isFromCache,
             ),
@@ -60,6 +63,7 @@ class ChildRepository {
     required String firstName,
     required int age,
     required String language,
+    String photo = '',
   }) async {
     // L'id est créé sur l'appareil : pas besoin du serveur.
     final childId = _children.doc().id;
@@ -69,6 +73,7 @@ class ChildRepository {
       firstName: firstName,
       age: age,
       language: language,
+      photo: photo,
     );
     final path = _childPath(childId);
     await _sync.write([
@@ -80,8 +85,17 @@ class ChildRepository {
     return childId;
   }
 
-  Future<void> updateChild(Child child) {
-    return _sync.write([WriteOp.update(_childPath(child.id), child.toMap())]);
+  /// Modifie le prénom, l'âge, la langue et la photo. Les autres champs
+  /// (comme la liste des thérapeutes) ne sont pas touchés.
+  Future<void> updateProfile(Child child) {
+    return _sync.write([
+      WriteOp.update(_childPath(child.id), {
+        'firstName': child.firstName,
+        'age': child.age,
+        'language': child.language,
+        'photo': child.photo,
+      }),
+    ]);
   }
 
   /// Supprime l'enfant, ses pictogrammes, ses routines et ses progrès

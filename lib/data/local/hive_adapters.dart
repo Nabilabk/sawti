@@ -8,9 +8,9 @@ import '../models/routine.dart';
 // Adaptateurs Hive écrits à la main (pas de build_runner).
 //
 // Chaque adaptateur a un `typeId` unique qui ne doit JAMAIS changer, et les
-// champs sont lus dans le même ordre qu'ils sont écrits. Pour ajouter un
-// champ : l'écrire à la fin, et le lire seulement s'il reste des octets
-// (`reader.availableBytes > 0`), sinon les anciens caches deviennent illisibles.
+// champs sont lus dans le même ordre qu'ils sont écrits. Après un ajout ou
+// un retrait de champ : augmenter `LocalCache.schemaVersion`. L'ancien
+// cache est alors vidé au démarrage et Firestore le remplit à nouveau.
 
 class ChildAdapter extends TypeAdapter<Child> {
   @override
@@ -23,6 +23,9 @@ class ChildAdapter extends TypeAdapter<Child> {
       firstName: reader.readString(),
       age: reader.readInt(),
       language: reader.readString(),
+      photo: reader.readString(),
+      therapists: reader.readStringList(),
+      parentId: reader.readString(),
     );
   }
 
@@ -32,7 +35,10 @@ class ChildAdapter extends TypeAdapter<Child> {
       ..writeString(obj.id)
       ..writeString(obj.firstName)
       ..writeInt(obj.age)
-      ..writeString(obj.language);
+      ..writeString(obj.language)
+      ..writeString(obj.photo)
+      ..writeStringList(obj.therapists)
+      ..writeString(obj.parentId);
   }
 }
 
@@ -119,6 +125,7 @@ class ProgressAdapter extends TypeAdapter<Progress> {
       score: reader.readInt(),
       stars: reader.readInt(),
       date: DateTime.fromMillisecondsSinceEpoch(reader.readInt()),
+      durationSeconds: reader.readInt(),
     );
   }
 
@@ -130,7 +137,8 @@ class ProgressAdapter extends TypeAdapter<Progress> {
       ..writeString(obj.name)
       ..writeInt(obj.score)
       ..writeInt(obj.stars)
-      ..writeInt(obj.date.millisecondsSinceEpoch);
+      ..writeInt(obj.date.millisecondsSinceEpoch)
+      ..writeInt(obj.durationSeconds);
   }
 }
 
