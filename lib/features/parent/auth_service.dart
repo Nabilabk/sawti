@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/reminder_service.dart';
 import '../../data/local/local_cache.dart';
 import '../../data/models/parent.dart';
 
@@ -49,6 +50,7 @@ class AuthService {
   Future<void> signOut() async {
     await _auth.signOut();
     await _cache.clear();
+    await ReminderService.instance.cancelAll();
   }
 
   /// Supprime le compte du parent et toutes ses données : ses enfants
@@ -103,6 +105,7 @@ class AuthService {
     // 3. Authentication, puis le cache de l'appareil.
     await user.delete();
     await _cache.clear();
+    await ReminderService.instance.cancelAll();
   }
 
   /// Supprime par lots de 450 (Firestore refuse plus de 500 par lot).

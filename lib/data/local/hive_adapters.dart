@@ -99,6 +99,7 @@ class RoutineAdapter extends TypeAdapter<Routine> {
       name: reader.readString(),
       moment: reader.readString(),
       steps: reader.readList().cast<RoutineStep>(),
+      reminder: reader.read() as String?,
     );
   }
 
@@ -108,7 +109,8 @@ class RoutineAdapter extends TypeAdapter<Routine> {
       ..writeString(obj.id)
       ..writeString(obj.name)
       ..writeString(obj.moment)
-      ..writeList(obj.steps);
+      ..writeList(obj.steps)
+      ..write(obj.reminder);
   }
 }
 

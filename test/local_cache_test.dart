@@ -60,6 +60,7 @@ void main() {
             RoutineStep(pictogramId: 'manger', durationMinutes: 10),
             RoutineStep(pictogramId: 'dents', durationMinutes: 3),
           ],
+          reminder: '07:30',
         ),
       ]);
       await cache.write(LocalCache.progressBox, 'lina', [
@@ -92,6 +93,7 @@ void main() {
       expect(routine.name, 'Matin');
       expect(routine.steps.map((s) => s.pictogramId), ['manger', 'dents']);
       expect(routine.totalMinutes, 13);
+      expect(routine.reminder, '07:30');
 
       final progress = cache
           .read<Progress>(LocalCache.progressBox, 'lina')
