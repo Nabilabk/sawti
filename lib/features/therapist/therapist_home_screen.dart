@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -82,9 +83,31 @@ class TherapistHomeScreen extends ConsumerWidget {
             const SizedBox(height: 24),
             ...children.when(
               loading: () => const [Center(child: CircularProgressIndicator())],
-              error: (_, _) => [
-                Text('therapist.loadError'.tr(), textAlign: TextAlign.center),
-              ],
+              error: (error, _) {
+                debugPrint('Liste des enfants du thérapeute : $error');
+                // Juste après le déploiement, l'index Firestore se construit
+                // encore (quelques minutes) : message plus clair.
+                final building =
+                    error is FirebaseException &&
+                    error.code == 'failed-precondition';
+                return [
+                  Text(
+                    building
+                        ? 'therapist.indexBuilding'.tr()
+                        : 'therapist.loadError'.tr(),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: () =>
+                          ref.invalidate(therapistChildrenProvider),
+                      icon: const Icon(Icons.refresh),
+                      label: Text('therapist.retry'.tr()),
+                    ),
+                  ),
+                ];
+              },
               data: (list) => list.isEmpty
                   ? [
                       Text(

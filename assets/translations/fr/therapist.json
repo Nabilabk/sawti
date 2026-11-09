@@ -7,6 +7,8 @@
   "joined": "Vous suivez maintenant {}.",
   "noChildren": "Aucun enfant pour l'instant.\nAppuyez sur « Saisir un code ».",
   "loadError": "Impossible de charger les enfants.",
+  "indexBuilding": "La liste se prépare (quelques minutes après une mise à jour du serveur). Réessayez dans un instant.",
+  "retry": "Réessayer",
   "childAge": "{} ans",
   "readOnly": "Lecture seule : vous voyez les progrès et les routines, sans pouvoir les modifier.",
   "routines": "Routines",

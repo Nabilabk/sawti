@@ -142,11 +142,15 @@ class AuthService {
     return _auth.sendPasswordResetEmail(email: email);
   }
 
+  /// Le profil (nom, e-mail) de l'utilisateur : dans `parents/{id}`, ou
+  /// dans `therapists/{id}` pour un thérapeute.
   Future<Parent?> getParent(String id) async {
-    final doc = await _firestore.collection('parents').doc(id).get();
-    final data = doc.data();
-
-    return data == null ? null : Parent.fromMap(doc.id, data);
+    for (final collection in const ['parents', 'therapists']) {
+      final doc = await _firestore.collection(collection).doc(id).get();
+      final data = doc.data();
+      if (data != null) return Parent.fromMap(doc.id, data);
+    }
+    return null;
   }
 }
 
