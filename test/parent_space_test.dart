@@ -229,7 +229,10 @@ void main() {
     await pumpSpace(tester, size: tall);
     expect(find.text('Bonjour Nabila'), findsOneWidget);
     expect(find.text('Actions rapides'), findsOneWidget);
-    expect(find.text('3/${morning.steps.length}'), findsWidgets);
+    // La routine affichée dépend de l'heure (matin, après-midi, soir).
+    final current = routineForNow(const [morning, evening], DateTime.now())!;
+    final done = 3.clamp(0, current.steps.length);
+    expect(find.text('$done/${current.steps.length}'), findsWidgets);
 
     // Tablette : barre latérale au lieu de la barre du bas.
     await pumpSpace(tester, size: const Size(1024, 900));
