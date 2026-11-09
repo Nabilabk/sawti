@@ -3,37 +3,51 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 
 /// Suivi des erreurs (Firebase Crashlytics) et des événements (Firebase
-/// Analytics). Seulement sur téléphone et tablette (Android, iOS) : ni
-/// Crashlytics ni la configuration web actuelle ne marchent dans le
-/// navigateur. Ailleurs (web, tests), tout est sans effet.
+/// Analytics).
+/// - Crashlytics : seulement sur téléphone et tablette (Android, iOS), il
+///   ne marche pas dans le navigateur.
+/// - Analytics : sur téléphone, tablette et web.
+/// Rien n'est envoyé en mode debug, ni pendant les tests.
 class Monitoring {
   Monitoring._();
 
-  static bool get _supported =>
+  static bool get _mobile =>
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
 
+  /// Crashlytics prêt (téléphone seulement).
   static bool _ready = false;
+
+  /// Analytics prêt (téléphone et web).
+  static bool _analyticsReady = false;
 
   /// À appeler dans `main.dart`, après `Firebase.initializeApp`.
   static Future<void> init() async {
-    if (!_supported) return;
-    try {
-      final crashlytics = FirebaseCrashlytics.instance;
-      // Pas d'envoi pendant le développement.
-      await crashlytics.setCrashlyticsCollectionEnabled(!kDebugMode);
-      FlutterError.onError = crashlytics.recordFlutterFatalError;
-      PlatformDispatcher.instance.onError = (error, stack) {
-        crashlytics.recordError(error, stack, fatal: true);
-        return true;
-      };
-      await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(
-        !kDebugMode,
-      );
-      _ready = true;
-    } catch (error) {
-      debugPrint('Crashlytics / Analytics indisponibles : $error');
+    if (_mobile) {
+      try {
+        final crashlytics = FirebaseCrashlytics.instance;
+        // Pas d'envoi pendant le développement.
+        await crashlytics.setCrashlyticsCollectionEnabled(!kDebugMode);
+        FlutterError.onError = crashlytics.recordFlutterFatalError;
+        PlatformDispatcher.instance.onError = (error, stack) {
+          crashlytics.recordError(error, stack, fatal: true);
+          return true;
+        };
+        _ready = true;
+      } catch (error) {
+        debugPrint('Crashlytics indisponible : $error');
+      }
+    }
+    if (_mobile || kIsWeb) {
+      try {
+        await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(
+          !kDebugMode,
+        );
+        _analyticsReady = true;
+      } catch (error) {
+        debugPrint('Analytics indisponible : $error');
+      }
     }
   }
 
@@ -74,7 +88,7 @@ class Monitoring {
       _log('picto_ajoute', {'source': source});
 
   static Future<void> _log(String name, Map<String, Object> parameters) async {
-    if (!_ready) return;
+    if (!_analyticsReady || kDebugMode) return;
     try {
       await FirebaseAnalytics.instance.logEvent(
         name: name,

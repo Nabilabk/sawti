@@ -56,6 +56,8 @@ class DefaultFirebaseOptions {
     projectId: 'sawti-29bc1',
     authDomain: 'sawti-29bc1.firebaseapp.com',
     storageBucket: 'sawti-29bc1.firebasestorage.app',
+    // Identifiant Google Analytics du site (firebase apps:sdkconfig WEB).
+    measurementId: 'G-8LLVG75MET',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
