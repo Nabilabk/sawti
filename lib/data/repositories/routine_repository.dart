@@ -4,17 +4,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../features/parent/auth_service.dart';
 import '../local/local_cache.dart';
 import '../models/routine.dart';
+import '../sync/sync_service.dart';
 import 'child_repository.dart';
 
 /// Les routines d'un enfant, dans
 /// `parents/{parentId}/children/{childId}/routines`.
-/// Une copie est gardée dans le cache Hive (clé = id de l'enfant).
+/// Une copie est gardée dans le cache Hive (clé = id de l'enfant), et les
+/// écritures passent par [SyncService] pour marcher sans Internet.
 class RoutineRepository {
-  RoutineRepository(this._firestore, this.parentId, this._cache);
+  RoutineRepository(this._firestore, this.parentId, this._cache, this._sync);
 
   final FirebaseFirestore _firestore;
   final String parentId;
   final LocalCache _cache;
+  final SyncService _sync;
 
   CollectionReference<Map<String, dynamic>> _routines(String childId) {
     return _firestore
@@ -36,8 +39,9 @@ class RoutineRepository {
             .map((doc) => Routine.fromMap(doc.id, doc.data()))
             .toList();
         list.sort((a, b) {
-          final byMoment =
-              moments.indexOf(a.moment).compareTo(moments.indexOf(b.moment));
+          final byMoment = moments
+              .indexOf(a.moment)
+              .compareTo(moments.indexOf(b.moment));
           return byMoment != 0 ? byMoment : a.name.compareTo(b.name);
         });
         return (items: list, fromCache: snapshot.metadata.isFromCache);
@@ -49,13 +53,16 @@ class RoutineRepository {
   /// Crée la routine si son id est vide, sinon la remplace.
   Future<void> saveRoutine(String childId, Routine routine) {
     final collection = _routines(childId);
-    final doc =
-        routine.id.isEmpty ? collection.doc() : collection.doc(routine.id);
-    return doc.set(routine.toMap());
+    final doc = routine.id.isEmpty
+        ? collection.doc()
+        : collection.doc(routine.id);
+    return _sync.write([WriteOp.set(doc.path, routine.toMap())]);
   }
 
   Future<void> deleteRoutine(String childId, String routineId) {
-    return _routines(childId).doc(routineId).delete();
+    return _sync.write([
+      WriteOp.delete(_routines(childId).doc(routineId).path),
+    ]);
   }
 }
 
@@ -67,6 +74,7 @@ final routineRepositoryProvider = Provider<RoutineRepository?>((ref) {
     FirebaseFirestore.instance,
     user.uid,
     ref.watch(localCacheProvider),
+    ref.watch(syncServiceProvider),
   );
 });
 

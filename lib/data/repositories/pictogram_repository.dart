@@ -8,6 +8,7 @@ import '../../features/parent/auth_service.dart';
 import '../local/local_cache.dart';
 import '../models/pictogram.dart';
 import '../pictograms_data.dart';
+import '../sync/sync_service.dart';
 import 'child_repository.dart';
 
 /// Les pictogrammes d'un enfant, dans
@@ -17,13 +18,15 @@ import 'child_repository.dart';
 /// de texte (`data:image/jpeg;base64,...`) : pas besoin de Firebase Storage,
 /// qui demande le forfait payant Blaze.
 ///
-/// Une copie est gardée dans le cache Hive (clé = id de l'enfant).
+/// Une copie est gardée dans le cache Hive (clé = id de l'enfant), et les
+/// écritures passent par [SyncService] pour marcher sans Internet.
 class PictogramRepository {
-  PictogramRepository(this._firestore, this.parentId, this._cache);
+  PictogramRepository(this._firestore, this.parentId, this._cache, this._sync);
 
   final FirebaseFirestore _firestore;
   final String parentId;
   final LocalCache _cache;
+  final SyncService _sync;
 
   /// Taille maximale d'une photo. Un document Firestore ne peut pas
   /// dépasser 1 Mo, et le texte base64 est un tiers plus long que la photo.
@@ -82,13 +85,15 @@ class PictogramRepository {
       image: 'data:$mimeType;base64,${base64Encode(photo)}',
       category: category,
     );
-    await doc.set(pictogram.toMap());
+    await _sync.write([WriteOp.set(doc.path, pictogram.toMap())]);
   }
 
   /// Retire le pictogramme du tableau de l'enfant (avec sa photo, qui est
   /// dans le document).
   Future<void> deletePictogram(String childId, String pictogramId) {
-    return _pictograms(childId).doc(pictogramId).delete();
+    return _sync.write([
+      WriteOp.delete(_pictograms(childId).doc(pictogramId).path),
+    ]);
   }
 }
 
@@ -100,6 +105,7 @@ final pictogramRepositoryProvider = Provider<PictogramRepository?>((ref) {
     FirebaseFirestore.instance,
     user.uid,
     ref.watch(localCacheProvider),
+    ref.watch(syncServiceProvider),
   );
 });
 

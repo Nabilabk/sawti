@@ -11,7 +11,8 @@ import 'hive_adapters.dart';
 ///
 /// Chaque boîte range des listes sous une clé :
 /// - `children` : clé = id du parent ;
-/// - `pictograms`, `routines`, `progress` : clé = id de l'enfant.
+/// - `pictograms`, `routines`, `progress` : clé = id de l'enfant ;
+/// - `pending` : les écritures en attente d'envoi.
 class LocalCache {
   const LocalCache();
 
@@ -20,11 +21,15 @@ class LocalCache {
   static const String routinesBox = 'routines';
   static const String progressBox = 'progress';
 
+  /// Écritures pas encore envoyées à Firestore (voir `SyncService`).
+  static const String pendingBox = 'pending';
+
   static const List<String> boxNames = [
     childrenBox,
     pictogramsBox,
     routinesBox,
     progressBox,
+    pendingBox,
   ];
 
   /// À appeler une fois dans `main.dart`, avant `runApp`.
@@ -74,7 +79,9 @@ class LocalCache {
     }
   }
 
-  /// Vide tout le cache (à la déconnexion du parent).
+  /// Vide tout le cache (à la déconnexion du parent), y compris les
+  /// écritures en attente : sans le parent connecté, Firestore les
+  /// refuserait de toute façon.
   Future<void> clear() async {
     for (final box in boxNames) {
       if (Hive.isBoxOpen(box)) await Hive.box<dynamic>(box).clear();

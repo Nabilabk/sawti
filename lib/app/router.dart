@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/widgets/offline_banner.dart';
 import '../data/models/routine.dart';
 import '../features/communication/communication_screen.dart';
 import '../features/home/home_screen.dart';
@@ -65,30 +66,37 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: 'parent',
-            builder: (context, state) => const ParentScreen(),
+            builder: (context, state) =>
+                const OfflineBanner(child: ParentScreen()),
             routes: [
               GoRoute(
                 path: 'signup',
-                builder: (context, state) => const SignupScreen(),
+                builder: (context, state) =>
+                    const OfflineBanner(child: SignupScreen()),
               ),
               GoRoute(
                 path: 'pictograms',
-                builder: (context, state) => const ChildPictogramsScreen(),
+                builder: (context, state) =>
+                    const OfflineBanner(child: ChildPictogramsScreen()),
                 routes: [
                   GoRoute(
                     path: 'add',
-                    builder: (context, state) => const AddPictogramScreen(),
+                    builder: (context, state) =>
+                        const OfflineBanner(child: AddPictogramScreen()),
                   ),
                 ],
               ),
               GoRoute(
                 path: 'routines',
-                builder: (context, state) => const RoutinesScreen(),
+                builder: (context, state) =>
+                    const OfflineBanner(child: RoutinesScreen()),
                 routes: [
                   GoRoute(
                     path: 'edit',
-                    builder: (context, state) => RoutineEditorScreen(
-                      routine: state.extra as Routine?,
+                    builder: (context, state) => OfflineBanner(
+                      child: RoutineEditorScreen(
+                        routine: state.extra as Routine?,
+                      ),
                     ),
                   ),
                 ],

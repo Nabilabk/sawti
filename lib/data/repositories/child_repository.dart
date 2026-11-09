@@ -6,27 +6,38 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/parent/auth_service.dart';
 import '../local/local_cache.dart';
 import '../models/child.dart';
+import '../models/pictogram.dart';
+import '../models/progress.dart';
+import '../models/routine.dart';
 import '../pictograms_data.dart';
 import '../routines_data.dart';
+import '../sync/sync_service.dart';
 
 /// Les enfants d'un parent, dans `parents/{parentId}/children`.
-/// Une copie est gardée dans le cache Hive (clé = id du parent).
+/// Une copie est gardée dans le cache Hive (clé = id du parent), et les
+/// écritures passent par [SyncService] pour marcher sans Internet.
 class ChildRepository {
-  ChildRepository(this._firestore, this.parentId, this._cache);
+  ChildRepository(this._firestore, this.parentId, this._cache, this._sync);
 
   final FirebaseFirestore _firestore;
   final String parentId;
   final LocalCache _cache;
+  final SyncService _sync;
 
   CollectionReference<Map<String, dynamic>> get _children =>
       _firestore.collection('parents').doc(parentId).collection('children');
+
+  String _childPath(String childId) => 'parents/$parentId/children/$childId';
 
   /// La liste des enfants : d'abord celle du cache Hive, puis celle de
   /// Firestore à chaque changement.
   Stream<List<Child>> watchChildren() {
     return cacheThenRemote(
       cached: _cache.read<Child>(LocalCache.childrenBox, parentId),
-      remote: _children.orderBy('firstName').snapshots().map(
+      remote: _children
+          .orderBy('firstName')
+          .snapshots()
+          .map(
             (snapshot) => (
               items: snapshot.docs
                   .map((doc) => Child.fromMap(doc.id, doc.data()))
@@ -42,50 +53,80 @@ class ChildRepository {
   /// Crée l'enfant, copie les pictogrammes de base dans
   /// `children/{childId}/pictograms` et ajoute la routine d'exemple
   /// « Matin ». Renvoie l'id du nouvel enfant.
+  ///
+  /// Tout est écrit en une fois (soit tout réussit, soit rien), et marche
+  /// aussi sans Internet : l'envoi se fera au retour du réseau.
   Future<String> addChild({
     required String firstName,
     required int age,
     required String language,
   }) async {
-    final childDoc = _children.doc();
+    // L'id est créé sur l'appareil : pas besoin du serveur.
+    final childId = _children.doc().id;
+    final routineId = _children.doc(childId).collection('routines').doc().id;
     final child = Child(
-      id: childDoc.id,
+      id: childId,
       firstName: firstName,
       age: age,
       language: language,
     );
-
-    // Tout est écrit en une fois : soit tout réussit, soit rien.
-    final batch = _firestore.batch();
-    batch.set(childDoc, child.toMap());
-    for (final pictogram in pictograms) {
-      batch.set(
-        childDoc.collection('pictograms').doc(pictogram.id),
-        pictogram.toMap(),
-      );
-    }
-    batch.set(childDoc.collection('routines').doc(), morningRoutine.toMap());
-    await batch.commit();
-    return child.id;
+    final path = _childPath(childId);
+    await _sync.write([
+      WriteOp.set(path, child.toMap()),
+      for (final pictogram in pictograms)
+        WriteOp.set('$path/pictograms/${pictogram.id}', pictogram.toMap()),
+      WriteOp.set('$path/routines/$routineId', morningRoutine.toMap()),
+    ]);
+    return childId;
   }
 
   Future<void> updateChild(Child child) {
-    return _children.doc(child.id).update(child.toMap());
+    return _sync.write([WriteOp.update(_childPath(child.id), child.toMap())]);
   }
 
-  /// Supprime l'enfant, ses pictogrammes et ses routines (Firestore ne
-  /// supprime pas les sous-collections tout seul).
+  /// Supprime l'enfant, ses pictogrammes, ses routines et ses progrès
+  /// (Firestore ne supprime pas les sous-collections tout seul).
   Future<void> deleteChild(String childId) async {
-    final childDoc = _children.doc(childId);
-    final pictos = await childDoc.collection('pictograms').get();
-    final routines = await childDoc.collection('routines').get();
-    final batch = _firestore.batch();
-    for (final doc in [...pictos.docs, ...routines.docs]) {
-      batch.delete(doc.reference);
+    final path = _childPath(childId);
+    final subcollections = {
+      'pictograms': _cache
+          .read<Pictogram>(LocalCache.pictogramsBox, childId)
+          .map((p) => p.id),
+      'routines': _cache
+          .read<Routine>(LocalCache.routinesBox, childId)
+          .map((r) => r.id),
+      'progress': _cache
+          .read<Progress>(LocalCache.progressBox, childId)
+          .map((p) => p.id),
+    };
+    final ops = <WriteOp>[];
+    for (final MapEntry(key: name, value: cachedIds)
+        in subcollections.entries) {
+      final ids = await _documentIds('$path/$name', cachedIds);
+      ops.addAll([for (final id in ids) WriteOp.delete('$path/$name/$id')]);
     }
-    batch.delete(childDoc);
-    await batch.commit();
+    ops.add(WriteOp.delete(path));
+    await _sync.write(ops);
     await _cache.removeChild(childId);
+  }
+
+  /// Les ids des documents de [collectionPath] : ceux de Firestore (serveur
+  /// ou son cache), ou à défaut ceux du cache Hive.
+  Future<Set<String>> _documentIds(
+    String collectionPath,
+    Iterable<String> cachedIds,
+  ) async {
+    final ids = {...cachedIds};
+    try {
+      final snapshot = await _firestore
+          .collection(collectionPath)
+          .get()
+          .timeout(const Duration(seconds: 5));
+      ids.addAll(snapshot.docs.map((doc) => doc.id));
+    } catch (error) {
+      debugPrint('Lecture de $collectionPath impossible : $error');
+    }
+    return ids;
   }
 }
 
@@ -97,6 +138,7 @@ final childRepositoryProvider = Provider<ChildRepository?>((ref) {
     FirebaseFirestore.instance,
     user.uid,
     ref.watch(localCacheProvider),
+    ref.watch(syncServiceProvider),
   );
 });
 
@@ -146,8 +188,9 @@ class SelectedChildId extends Notifier<String?> {
   }
 }
 
-final selectedChildIdProvider =
-    NotifierProvider<SelectedChildId, String?>(SelectedChildId.new);
+final selectedChildIdProvider = NotifierProvider<SelectedChildId, String?>(
+  SelectedChildId.new,
+);
 
 /// L'enfant actif : celui choisi par le parent, sinon le premier de la
 /// liste, ou `null` s'il n'y a aucun enfant.

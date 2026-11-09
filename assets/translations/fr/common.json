@@ -12,5 +12,7 @@
   "communicate": "Communiquer",
   "myDay": "Ma journée",
   "parentSpace": "Espace parent",
-  "comingSoon": "Bientôt disponible"
+  "comingSoon": "Bientôt disponible",
+  "offline": "Hors ligne : vos changements seront envoyés au retour d'Internet.",
+  "offlinePending": "Hors ligne · {} changement(s) en attente d'envoi."
 }
