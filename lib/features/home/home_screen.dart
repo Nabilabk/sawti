@@ -126,58 +126,62 @@ class _ChildSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return SizedBox(
-      height: 96,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: children.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 16),
-        itemBuilder: (context, index) {
-          final child = children[index];
-          final isSelected = child.id == selectedId;
-          return Semantics(
-            button: true,
-            selected: isSelected,
-            label: 'common.chooseChild'.tr(args: [child.firstName]),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(AppTheme.radius),
-              onTap: () => onSelect(child),
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: Column(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: isSelected
-                              ? colorScheme.primary
-                              : Colors.transparent,
-                          width: 3,
-                        ),
-                      ),
-                      child: ChildAvatar(
-                        firstName: child.firstName,
-                        photo: child.photo,
-                        radius: 26,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      child.firstName,
-                      style: TextStyle(
-                        fontWeight: isSelected
-                            ? FontWeight.bold
-                            : FontWeight.normal,
-                      ),
-                    ),
-                  ],
+    // Pas de hauteur fixe : la ligne prend la hauteur de la photo et du
+    // prénom, quelle que soit la taille du texte (sinon elle déborde).
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (index, child) in children.indexed) ...[
+            if (index > 0) const SizedBox(width: 16),
+            _option(colorScheme, child, child.id == selectedId),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _option(ColorScheme colorScheme, Child child, bool isSelected) {
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: 'common.chooseChild'.tr(args: [child.firstName]),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppTheme.radius),
+        onTap: () => onSelect(child),
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isSelected
+                        ? colorScheme.primary
+                        : Colors.transparent,
+                    width: 3,
+                  ),
+                ),
+                child: ChildAvatar(
+                  firstName: child.firstName,
+                  photo: child.photo,
+                  radius: 26,
                 ),
               ),
-            ),
-          );
-        },
+              const SizedBox(height: 2),
+              Text(
+                child.firstName,
+                maxLines: 1,
+                style: TextStyle(
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
