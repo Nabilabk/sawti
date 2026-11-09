@@ -73,6 +73,11 @@
     "therapistsCount": "{} معالج(ين) لديهم وصول",
     "preferences": "التفضيلات",
     "app": "التطبيق",
-    "childSpaceHint": "العودة إلى شاشة الطفل"
+    "childSpaceHint": "العودة إلى شاشة الطفل",
+    "testCrashTitle": "اختبار Crashlytics",
+    "testCrashText": "إرسال خطأ تجريبي إلى Firebase Crashlytics؟ سيستمر التطبيق في العمل بشكل عادي.",
+    "testCrashSend": "إرسال",
+    "testCrashSent": "تم إرسال الخطأ التجريبي. سيظهر في وحدة تحكم Firebase خلال بضع دقائق (أعد فتح التطبيق إذا لزم الأمر).",
+    "testCrashReleaseOnly": "يعمل Crashlytics فقط على هاتف، باستخدام flutter run --release."
   }
 }

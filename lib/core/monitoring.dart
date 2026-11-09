@@ -37,6 +37,18 @@ class Monitoring {
     }
   }
 
+  /// `true` si les erreurs partent vraiment vers Crashlytics : sur
+  /// téléphone, en mode release (`flutter run --release`).
+  static bool get isActive => _ready && !kDebugMode;
+
+  /// Lance une erreur de test, non attrapée, pour vérifier que Crashlytics
+  /// la reçoit (étape 3 de la configuration Firebase). L'app continue.
+  static void throwTestException() {
+    Future<void>.microtask(
+      () => throw StateError('Sawti : erreur de test Crashlytics'),
+    );
+  }
+
   /// Signale une erreur non bloquante (elle n'arrête pas l'app).
   static void reportError(Object error, StackTrace? stack, {String? reason}) {
     debugPrint('${reason ?? 'Erreur'} : $error');
