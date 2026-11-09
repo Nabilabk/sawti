@@ -30,6 +30,11 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Crashlytics sans le plugin Gradle : les erreurs Dart sont
+             envoyées quand même (pas besoin de l'identifiant de build). -->
+        <meta-data
+            android:name="com.crashlytics.RequireBuildId"
+            android:value="false" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

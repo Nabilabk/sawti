@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/monitoring.dart';
 import '../../features/parent/auth_service.dart';
 import '../local/local_cache.dart';
 import '../models/pictogram.dart';
@@ -86,6 +87,7 @@ class PictogramRepository {
       category: category,
     );
     await _sync.write([WriteOp.set(doc.path, pictogram.toMap())]);
+    await Monitoring.pictoAjoute(source: 'photo');
   }
 
   /// Retire le pictogramme du tableau de l'enfant (avec sa photo, qui est

@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/monitoring.dart';
 import '../../features/parent/auth_service.dart';
 import '../local/local_cache.dart';
 import '../models/progress.dart';
@@ -58,6 +59,15 @@ class ProgressRepository {
       durationSeconds: duration.inSeconds,
     );
     await _sync.write([WriteOp.set(doc.path, progress.toMap())]);
+    if (progress.isRoutine) {
+      await Monitoring.routineTerminee(name: name, stars: progress.stars);
+    } else {
+      await Monitoring.jeuTermine(
+        name: name,
+        score: score,
+        stars: progress.stars,
+      );
+    }
     return progress;
   }
 

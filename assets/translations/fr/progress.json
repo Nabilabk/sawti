@@ -23,5 +23,15 @@
     "memoire": "Mémoire",
     "image_mot": "Image–mot",
     "tri": "Tri couleurs et formes"
-  }
+  },
+  "exportPdf": "Exporter en PDF",
+  "exportError": "Export impossible. Réessayez.",
+  "pdfTitle": "Bilan de la semaine de {}",
+  "pdfIndicators": "Indicateurs",
+  "pdfActivities": "Activités de la semaine",
+  "pdfDate": "Date",
+  "pdfActivity": "Activité",
+  "pdfScore": "Score",
+  "pdfStars": "Étoiles",
+  "pdfFooter": "Sawti · bilan créé le {}"
 }

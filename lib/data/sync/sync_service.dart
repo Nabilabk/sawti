@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import '../../core/monitoring.dart';
 import '../../features/parent/auth_service.dart';
 import '../local/local_cache.dart';
 
@@ -205,7 +205,11 @@ class SyncService {
   }
 
   static void _logError(Object error) {
-    debugPrint('Écriture Firestore abandonnée : $error');
+    Monitoring.reportError(
+      error,
+      null,
+      reason: 'Écriture Firestore abandonnée',
+    );
   }
 
   void dispose() {

@@ -5,10 +5,12 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/monitoring.dart';
 import '../../data/models/progress.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/progress_repository.dart';
 import 'progress_labels.dart';
+import 'progress_pdf.dart';
 
 /// Écran « Progrès » : étoiles par jour sur 7 jours (graphique en barres),
 /// indicateurs de la semaine, navigation semaine précédente / suivante et
@@ -32,6 +34,34 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
 
   bool get _isCurrentWeek => !_week.isBefore(weekStart(DateTime.now()));
 
+  bool _exporting = false;
+
+  /// « Exporter en PDF » : bilan de la semaine affichée, puis partage
+  /// (WhatsApp, e-mail...).
+  Future<void> _export(ChildKey key, String name) async {
+    final all = ref.read(childProgressProvider(key)).value;
+    if (all == null) return;
+    final locale = context.locale.toString();
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _exporting = true);
+    try {
+      final bytes = await buildProgressPdf(
+        childName: name,
+        all: all,
+        week: _week,
+        locale: locale,
+      );
+      await shareProgressPdf(bytes, name);
+    } catch (error, stack) {
+      Monitoring.reportError(error, stack, reason: 'Export PDF');
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('progress.exportError'.tr())));
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
   void _moveWeek(int weeks) {
     setState(() {
       // DateTime(...) plutôt qu'add(7 jours) : reste juste au changement
@@ -51,7 +81,22 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
     final name = widget.childName ?? selected?.firstName ?? '';
 
     return Scaffold(
-      appBar: AppBar(title: Text('progress.title'.tr(args: [name]))),
+      appBar: AppBar(
+        title: Text('progress.title'.tr(args: [name])),
+        actions: [
+          if (key != null)
+            IconButton(
+              tooltip: 'progress.exportPdf'.tr(),
+              onPressed: _exporting ? null : () => _export(key, name),
+              icon: _exporting
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.picture_as_pdf_outlined),
+            ),
+        ],
+      ),
       body: SafeArea(
         child: key == null
             ? Center(child: Text('progress.noChild'.tr()))

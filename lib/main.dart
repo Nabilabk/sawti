@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app/router.dart';
 import 'app/theme.dart';
 import 'core/localization/module_asset_loader.dart';
+import 'core/monitoring.dart';
 import 'data/local/local_cache.dart';
 import 'firebase_options.dart';
 
@@ -18,6 +19,9 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  // Crashlytics (erreurs) et Analytics (événements), sur téléphone.
+  await Monitoring.init();
 
   // Ouvre le cache local (Hive) avant le premier écran.
   await LocalCache.init();
