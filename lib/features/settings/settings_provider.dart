@@ -61,6 +61,10 @@ class SettingsNotifier extends Notifier<SensorySettings> {
     state = state.copyWith(contrasteEleve: value);
     _save();
   }
+    void setModeSombre(bool value) {
+    state = state.copyWith(modeSombre: value);
+    _save();
+  }
 }
 
 /// Le provider que tout le reste de l'app va lire.

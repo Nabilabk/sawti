@@ -9,12 +9,14 @@ enum TailleImages {
 }
 
 /// La "fiche" des réglages sensoriels choisis par le parent.
+/// La "fiche" des réglages sensoriels choisis par le parent.
 class SensorySettings {
   final bool sonActive;
   final double volume; // entre 0.0 et 1.0
   final bool animationsActives;
   final TailleImages tailleImages;
   final bool contrasteEleve;
+  final bool modeSombre;
 
   const SensorySettings({
     this.sonActive = true,
@@ -22,6 +24,7 @@ class SensorySettings {
     this.animationsActives = true,
     this.tailleImages = TailleImages.moyenne,
     this.contrasteEleve = false,
+    this.modeSombre = false,
   });
 
   /// Copie la fiche en changeant seulement certaines valeurs.
@@ -31,6 +34,7 @@ class SensorySettings {
     bool? animationsActives,
     TailleImages? tailleImages,
     bool? contrasteEleve,
+    bool? modeSombre,
   }) {
     return SensorySettings(
       sonActive: sonActive ?? this.sonActive,
@@ -38,8 +42,13 @@ class SensorySettings {
       animationsActives: animationsActives ?? this.animationsActives,
       tailleImages: tailleImages ?? this.tailleImages,
       contrasteEleve: contrasteEleve ?? this.contrasteEleve,
+      modeSombre: modeSombre ?? this.modeSombre,
     );
   }
+
+  /// Durée à utiliser pour une animation : zéro si le parent les a coupées.
+  Duration duration(Duration normal) =>
+      animationsActives ? normal : Duration.zero;
 
   Map<String, dynamic> toMap() => {
         'sonActive': sonActive,
@@ -47,6 +56,7 @@ class SensorySettings {
         'animationsActives': animationsActives,
         'tailleImages': tailleImages.name,
         'contrasteEleve': contrasteEleve,
+        'modeSombre': modeSombre,
       };
 
   factory SensorySettings.fromMap(Map<String, dynamic> map) {
@@ -59,6 +69,7 @@ class SensorySettings {
         orElse: () => TailleImages.moyenne,
       ),
       contrasteEleve: map['contrasteEleve'] as bool? ?? false,
+      modeSombre: map['modeSombre'] as bool? ?? false,
     );
   }
 }

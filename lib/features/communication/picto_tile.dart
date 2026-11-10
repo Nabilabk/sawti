@@ -32,6 +32,7 @@ class PictoTile extends ConsumerWidget {
       button: true,
       label: label,
       child: Card(
+        color: Colors.white,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () {
@@ -61,7 +62,11 @@ class PictoTile extends ConsumerWidget {
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? AppTheme.text
+                            : null,
+                      ),
                 ),
               ],
             ),

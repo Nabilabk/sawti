@@ -72,6 +72,11 @@ class SettingsScreen extends ConsumerWidget {
               value: settings.contrasteEleve,
               onChanged: notifier.setContrasteEleve,
             ),
+            SwitchListTile(
+              title: Text('settings.dark_mode'.tr()),
+              value: settings.modeSombre,
+              onChanged: notifier.setModeSombre,
+            ),
             const SizedBox(height: 24),
             Text(
               'settings.preview'.tr(),
@@ -82,11 +87,13 @@ class SettingsScreen extends ConsumerWidget {
             Center(
               child: AnimatedContainer(
                 // Si les animations sont coupées, le changement est instantané.
-                duration: settings.animationsActives
-                    ? const Duration(milliseconds: 300)
-                    : Duration.zero,
+                duration: settings.duration(const Duration(milliseconds: 300)),
                 width: settings.tailleImages.pixels,
                 height: settings.tailleImages.pixels,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                ),
                 child: const PictogramImage(_previewImage),
               ),
             ),

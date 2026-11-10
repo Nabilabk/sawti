@@ -42,20 +42,28 @@ Future<void> main() async {
   );
 }
 
-class AutismApp extends StatelessWidget {
+class AutismApp extends ConsumerWidget {
   const AutismApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sombre = ref.watch(settingsProvider.select((s) => s.modeSombre));
+    final contraste =
+        ref.watch(settingsProvider.select((s) => s.contrasteEleve));
+    final animations =
+        ref.watch(settingsProvider.select((s) => s.animationsActives));
+
     return MaterialApp.router(
       title: 'AutiConnect',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
+      theme: AppTheme.forSettings(sombre: sombre, contraste: contraste),
+      // Animations coupées : le changement de thème est instantané.
+      themeAnimationDuration:
+          animations ? kThemeAnimationDuration : Duration.zero,
       locale: context.locale,
       supportedLocales: context.supportedLocales,
       localizationsDelegates: context.localizationDelegates,
-      routerConfig: ProviderScope.containerOf(context)
-          .read(routerProvider),
+      routerConfig: ref.read(routerProvider),
     );
   }
 }
