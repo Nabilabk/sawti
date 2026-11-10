@@ -1,13 +1,17 @@
-import 'package:shared_preferences/shared_preferences.dart';
-import 'features/settings/settings_provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/router.dart';
 import 'app/theme.dart';
 import 'core/localization/module_asset_loader.dart';
+import 'core/monitoring.dart';
+import 'core/reminder_service.dart';
+import 'core/reminder_sync.dart';
+import 'data/local/local_cache.dart';
+import 'features/settings/settings_provider.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -15,17 +19,23 @@ Future<void> main() async {
 
   await EasyLocalization.ensureInitialized();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  // Crashlytics (erreurs) et Analytics (événements), sur téléphone.
+  await Monitoring.init();
+
+  // Rappels de routine (notifications locales).
+  await ReminderService.instance.init();
+
+  // Ouvre le cache local (Hive) avant le premier écran.
+  await LocalCache.init();
+
+  // Réglages sensoriels, chargés une fois avant le premier écran.
   final prefs = await SharedPreferences.getInstance();
 
   runApp(
     EasyLocalization(
-      supportedLocales: const [
-        Locale('fr'),
-        Locale('ar'),
-      ],
+      supportedLocales: const [Locale('fr'), Locale('ar')],
       path: 'assets/translations',
       fallbackLocale: const Locale('fr'),
       startLocale: const Locale('fr'),
@@ -63,6 +73,8 @@ class AutismApp extends ConsumerWidget {
       locale: context.locale,
       supportedLocales: context.supportedLocales,
       localizationsDelegates: context.localizationDelegates,
+      builder: (context, child) =>
+          ReminderSyncHost(child: child ?? const SizedBox.shrink()),
       routerConfig: ref.read(routerProvider),
     );
   }

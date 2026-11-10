@@ -1,260 +1,122 @@
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../app/router.dart';
-import '../../data/models/child.dart';
-import '../../data/repositories/child_repository.dart';
-import 'auth_service.dart';
-import 'child_form_dialog.dart';
+import '../../app/parent_theme.dart';
+import '../progress/progress_screen.dart';
+import 'child_pictograms_screen.dart';
+import 'routines_screen.dart';
+import 'space/account_tab.dart';
+import 'space/dashboard_tab.dart';
+import 'space/parent_space_widgets.dart';
 
-/// Accueil du parent connecté : la liste de ses enfants et le bouton
-/// « Ajouter un enfant ». Toucher un enfant le rend actif.
+/// Espace du parent connecté : cinq onglets (Accueil, Routines, Pictos,
+/// Progrès, Compte). Barre en bas sur téléphone, barre latérale sur
+/// tablette. Chaque onglet garde sa position quand on change d'onglet.
 class ParentHomeScreen extends ConsumerWidget {
   const ParentHomeScreen({super.key});
 
-  void _showMessage(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
+  /// Largeur à partir de laquelle la barre passe sur le côté (tablette).
+  static const double railBreakpoint = 720;
 
-  Future<void> _addChild(BuildContext context, WidgetRef ref) async {
-    final result = await showChildFormDialog(context);
-    final repository = ref.read(childRepositoryProvider);
-    if (result == null || repository == null) return;
-    try {
-      final childId = await repository.addChild(
-        firstName: result.firstName,
-        age: result.age,
-        language: result.language,
-      );
-      ref.read(selectedChildIdProvider.notifier).select(childId);
-    } catch (_) {
-      if (context.mounted) {
-        _showMessage(context, 'parent.addChildError'.tr());
-      }
-    }
-  }
+  static const List<Widget> _tabs = [
+    DashboardTab(),
+    RoutinesScreen(),
+    ChildPictogramsScreen(),
+    ProgressScreen(),
+    AccountTab(),
+  ];
 
-  Future<void> _editChild(
-    BuildContext context,
-    WidgetRef ref,
-    Child child,
-  ) async {
-    final result = await showChildFormDialog(context, child: child);
-    final repository = ref.read(childRepositoryProvider);
-    if (result == null || repository == null) return;
-    try {
-      await repository.updateChild(Child(
-        id: child.id,
-        firstName: result.firstName,
-        age: result.age,
-        language: result.language,
-      ));
-    } catch (_) {
-      if (context.mounted) {
-        _showMessage(context, 'parent.editChildError'.tr());
-      }
-    }
-  }
-
-  Future<void> _deleteChild(
-    BuildContext context,
-    WidgetRef ref,
-    Child child,
-  ) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(
-          'parent.deleteChildTitle'.tr(args: [child.firstName]),
-        ),
-        content: Text('parent.deleteChildConfirmation'.tr()),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text('common.cancel'.tr()),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text('common.delete'.tr()),
-          ),
-        ],
-      ),
-    );
-    final repository = ref.read(childRepositoryProvider);
-    if (confirmed != true || repository == null) return;
-    try {
-      await repository.deleteChild(child.id);
-    } catch (_) {
-      if (context.mounted) {
-        _showMessage(context, 'parent.deleteChildError'.tr());
-      }
-    }
-  }
+  static List<({IconData icon, IconData selected, String label})>
+  _destinations() => [
+    (
+      icon: Icons.home_outlined,
+      selected: Icons.home_rounded,
+      label: 'space.nav.home'.tr(),
+    ),
+    (
+      icon: Icons.schedule_outlined,
+      selected: Icons.schedule,
+      label: 'space.nav.routines'.tr(),
+    ),
+    (
+      icon: Icons.grid_view_outlined,
+      selected: Icons.grid_view_rounded,
+      label: 'space.nav.pictograms'.tr(),
+    ),
+    (
+      icon: Icons.insights_outlined,
+      selected: Icons.insights,
+      label: 'space.nav.progress'.tr(),
+    ),
+    (
+      icon: Icons.person_outline,
+      selected: Icons.person,
+      label: 'space.nav.account'.tr(),
+    ),
+  ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final parent = ref.watch(currentParentProvider).value;
-    final children = ref.watch(childrenProvider);
-    final selectedChild = ref.watch(selectedChildProvider);
-    final textTheme = Theme.of(context).textTheme;
+    final tab = ref.watch(parentTabProvider);
+    final destinations = _destinations();
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('parent.title'.tr()),
-        actions: [
-          IconButton(
-            tooltip: 'parent.logout'.tr(),
-            icon: const Icon(Icons.logout),
-            onPressed: () => ref.read(authServiceProvider).signOut(),
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _addChild(context, ref),
-        icon: const Icon(Icons.add),
-        label: Text('parent.addChild'.tr()),
-      ),
-      body: SafeArea(
-        child: ListView(
-          // Laisse la place au bouton « Ajouter un enfant ».
-          padding: const EdgeInsets.fromLTRB(16, 24, 16, 96),
-          children: [
-            Text(
-              parent == null
-                  ? 'parent.greeting'.tr()
-                  : 'parent.greetingWithName'.tr(args: [parent.name]),
-              textAlign: TextAlign.center,
-              style: textTheme.headlineMedium,
-            ),
-            const SizedBox(height: 24),
-            ...children.when(
-              loading: () => const [
-                Center(child: CircularProgressIndicator()),
-              ],
-              error: (_, _) => [
-                Text(
-                  'parent.loadChildrenError'.tr(),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-              data: (list) => list.isEmpty
-                  ? [
-                      Text(
-                        'parent.noChildren'.tr(),
-                        textAlign: TextAlign.center,
+    void select(int index) {
+      final next = ParentTab.values[index];
+      // Revenir à l'accueil relit l'avancement de la routine du jour.
+      if (next == ParentTab.home) ref.invalidate(routineStepsDoneProvider);
+      ref.read(parentTabProvider.notifier).show(next);
+    }
+
+    final body = IndexedStack(index: tab.index, children: _tabs);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= railBreakpoint) {
+          return Scaffold(
+            body: Row(
+              children: [
+                NavigationRail(
+                  selectedIndex: tab.index,
+                  onDestinationSelected: select,
+                  labelType: NavigationRailLabelType.all,
+                  groupAlignment: -0.9,
+                  destinations: [
+                    for (final d in destinations)
+                      NavigationRailDestination(
+                        icon: Icon(d.icon),
+                        selectedIcon: Icon(d.selected),
+                        label: Text(d.label),
                       ),
-                    ]
-                  : [
-                      for (final child in list)
-                        _ChildCard(
-                          child: child,
-                          selected: child.id == selectedChild?.id,
-                          onTap: () => ref
-                              .read(selectedChildIdProvider.notifier)
-                              .select(child.id),
-                          onEdit: () => _editChild(context, ref, child),
-                          onDelete: () => _deleteChild(context, ref, child),
-                        ),
-                    ],
-            ),
-            if (selectedChild != null) ...[
-              const SizedBox(height: 16),
-              FilledButton.tonalIcon(
-                onPressed: () => context.go(AppRoutes.pictograms),
-                icon: const Icon(Icons.grid_view),
-                label: Text(
-                  'parent.childPictograms'.tr(
-                    args: [selectedChild.firstName],
-                  ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 12),
-              FilledButton.tonalIcon(
-                onPressed: () => context.go(AppRoutes.routines),
-                icon: const Icon(Icons.schedule),
-                label: Text(
-                  'parent.childRoutines'.tr(
-                    args: [selectedChild.firstName],
-                  ),
-                ),
-              ),
-            ],
-           const SizedBox(height: 12),
-            FilledButton.tonalIcon(
-              onPressed: () => context.go(AppRoutes.settings),
-              icon: const Icon(Icons.tune),
-              label: Text('settings.title'.tr()),
+                const VerticalDivider(width: 1, color: ParentColors.border),
+                Expanded(child: body),
+              ],
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ChildCard extends StatelessWidget {
-  const _ChildCard({
-    required this.child,
-    required this.selected,
-    required this.onTap,
-    required this.onEdit,
-    required this.onDelete,
-  });
-
-  final Child child;
-
-  /// `true` si c'est l'enfant actif.
-  final bool selected;
-  final VoidCallback onTap;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final language = child.language == 'ar'
-        ? 'common.arabic'.tr()
-        : 'common.french'.tr();
-
-    return Card(
-      color: selected ? colorScheme.primaryContainer : null,
-      margin: const EdgeInsets.only(bottom: 12),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: Icon(
-          selected ? Icons.check_circle : Icons.child_care,
-          color: colorScheme.primary,
-          size: 36,
-        ),
-        title: Text(child.firstName),
-        subtitle: Text(
-          'parent.childAgeLanguage'.tr(
-            args: [child.age.toString(), language],
+          );
+        }
+        return Scaffold(
+          body: body,
+          bottomNavigationBar: DecoratedBox(
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: ParentColors.border)),
+            ),
+            child: NavigationBar(
+              selectedIndex: tab.index,
+              onDestinationSelected: select,
+              destinations: [
+                for (final d in destinations)
+                  NavigationDestination(
+                    icon: Icon(d.icon),
+                    selectedIcon: Icon(d.selected),
+                    label: d.label,
+                  ),
+              ],
+            ),
           ),
-        ),
-        selected: selected,
-        onTap: onTap,
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              tooltip: 'common.edit'.tr(),
-              icon: const Icon(Icons.edit_outlined),
-              onPressed: onEdit,
-            ),
-            IconButton(
-              tooltip: 'common.delete'.tr(),
-              icon: const Icon(Icons.delete_outline),
-              onPressed: onDelete,
-            ),
-          ],
-        ),
-      ),
+        );
+      },
     );
   }
 }

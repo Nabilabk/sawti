@@ -1,0 +1,11 @@
+{
+  "field": "Heure de rappel",
+  "none": "Aucun rappel",
+  "everyDayAt": "Tous les jours à {}",
+  "clear": "Retirer le rappel",
+  "permissionDenied": "Notifications refusées : autorisez-les dans les réglages du téléphone pour recevoir le rappel.",
+  "title": "Sawti · rappel de routine",
+  "body": "C'est l'heure de la routine « {} » de {}.",
+  "channelName": "Rappels de routine",
+  "channelDescription": "Un rappel doux à l'heure de chaque routine."
+}

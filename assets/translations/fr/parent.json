@@ -8,7 +8,7 @@
   "addChildError": "Impossible d'ajouter l'enfant. Réessayez.",
   "editChildError": "Impossible de modifier le profil. Réessayez.",
   "deleteChildTitle": "Supprimer {} ?",
-  "deleteChildConfirmation": "Son profil et ses pictogrammes seront supprimés définitivement.",
+  "deleteChildConfirmation": "Son profil, ses pictogrammes, ses routines et ses progrès seront supprimés définitivement.",
   "deleteChildError": "Impossible de supprimer l'enfant. Réessayez.",
   "loadChildrenError": "Impossible de charger les enfants.",
   "noChildren": "Aucun enfant pour l'instant.\nAppuyez sur « Ajouter un enfant ».",
@@ -66,5 +66,15 @@
 "deleteRoutineError": "Impossible de supprimer la routine. Réessayez.",
 "loadRoutinesError": "Impossible de charger les routines.",
 "noRoutines": "Aucune routine pour l'instant.\nAppuyez sur « Créer une routine ».",
-"minutes": "min"
+"minutes": "min",
+  "camera": "Appareil photo",
+  "removePhoto": "Retirer la photo",
+  "childProgress": "Progrès de {}",
+  "deleteAccount": "Supprimer mon compte et mes données",
+  "deleteAccountTitle": "Supprimer mon compte ?",
+  "deleteAccountWarning": "Votre compte, vos enfants, leurs pictogrammes, routines, progrès et voix enregistrées seront supprimés définitivement. Cette action est irréversible.",
+  "deleteAccountPassword": "Mot de passe (pour confirmer)",
+  "deleteAccountConfirm": "Tout supprimer",
+  "deleteAccountOffline": "Connectez-vous à Internet pour supprimer votre compte.",
+  "childTherapists": "Thérapeutes de {}"
 }

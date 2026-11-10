@@ -1,0 +1,23 @@
+import 'package:easy_localization/easy_localization.dart';
+
+import '../../data/models/progress.dart';
+
+/// Nom affiché d'un jeu : la traduction de `progress.games.<nom>` si elle
+/// existe (`emotions`, `memoire`, `image_mot`, `tri`), sinon le nom brut.
+String gameLabel(String name) {
+  final key = 'progress.games.$name';
+  final translated = key.tr();
+  return translated == key ? name : translated;
+}
+
+/// Nom affiché d'une activité : le nom de la routine, ou celui du jeu.
+String activityLabel(Progress progress) =>
+    progress.isGame ? gameLabel(progress.name) : progress.name;
+
+/// Une durée en « 4 min 30 s ».
+String durationLabel(Duration duration) {
+  final minutes = duration.inMinutes;
+  final seconds = duration.inSeconds % 60;
+  if (seconds == 0) return 'progress.minutesOnly'.tr(args: ['$minutes']);
+  return 'progress.minutesSeconds'.tr(args: ['$minutes', '$seconds']);
+}

@@ -8,7 +8,7 @@
   "addChildError": "تعذرت إضافة الطفل. حاول مرة أخرى.",
   "editChildError": "تعذر تعديل الملف الشخصي. حاول مرة أخرى.",
   "deleteChildTitle": "هل تريد حذف {}؟",
-  "deleteChildConfirmation": "سيتم حذف ملفه الشخصي وصوره التوضيحية نهائيًا.",
+  "deleteChildConfirmation": "سيتم حذف ملفه وصوره التوضيحية وروتيناته وتقدّمه نهائيًا.",
   "deleteChildError": "تعذر حذف الطفل. حاول مرة أخرى.",
   "loadChildrenError": "تعذر تحميل الأطفال.",
   "noChildren": "لا يوجد أطفال حاليًا.\nاضغط على «إضافة طفل».",
@@ -66,6 +66,15 @@
 "deleteRoutineError": "تعذر حذف الروتين. حاول مرة أخرى.",
 "loadRoutinesError": "تعذر تحميل الروتينات.",
 "noRoutines": "لا توجد روتينات حاليًا.\nاضغط على «إنشاء روتين».",
-"minutes": "دقيقة"
-
+"minutes": "دقيقة",
+  "camera": "الكاميرا",
+  "removePhoto": "إزالة الصورة",
+  "childProgress": "تقدّم {}",
+  "deleteAccount": "حذف حسابي وبياناتي",
+  "deleteAccountTitle": "حذف حسابي؟",
+  "deleteAccountWarning": "سيتم حذف حسابك وأطفالك وصورهم التوضيحية وروتيناتهم وتقدّمهم والأصوات المسجّلة نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
+  "deleteAccountPassword": "كلمة المرور (للتأكيد)",
+  "deleteAccountConfirm": "حذف الكل",
+  "deleteAccountOffline": "اتصل بالإنترنت لحذف حسابك.",
+  "childTherapists": "معالجو {}"
 }

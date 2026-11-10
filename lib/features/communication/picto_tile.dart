@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../settings/settings_provider.dart';
 
 import '../../app/theme.dart';
+import '../../core/pictogram_image.dart';
 import '../../core/tts_service.dart';
 import '../../data/models/pictogram.dart';
+import '../settings/settings_provider.dart';
 
 /// Une case du tableau : l'image et le mot. Un appui fait lire le mot.
 class PictoTile extends ConsumerWidget {
@@ -46,15 +47,9 @@ class PictoTile extends ConsumerWidget {
                 SizedBox(
                   width: size,
                   height: size,
-                  child: Image.asset(
-                    pictogram.image,
-                    fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) => const Icon(
-                      Icons.image_not_supported_outlined,
-                      size: 48,
-                      color: AppTheme.primary,
-                    ),
-                  ),
+                  // Gère à la fois les assets/ (pictogrammes de base) et
+                  // les photos du parent (data:...;base64,...).
+                  child: PictogramImage(pictogram.image),
                 ),
                 const SizedBox(height: 4),
                 Text(

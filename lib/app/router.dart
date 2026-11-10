@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/widgets/offline_banner.dart';
 import '../data/models/routine.dart';
 import '../features/communication/communication_screen.dart';
 import '../features/home/home_screen.dart';
@@ -11,6 +12,9 @@ import '../features/parent/parent_screen.dart';
 import '../features/parent/routine_editor_screen.dart';
 import '../features/parent/routines_screen.dart';
 import '../features/parent/signup_screen.dart';
+import '../features/parent/therapists_screen.dart';
+import '../features/progress/progress_screen.dart';
+import '../features/schedule/schedule_screen.dart';
 
 /// Chemins de navigation de l'application.
 class AppRoutes {
@@ -24,6 +28,9 @@ class AppRoutes {
 
   /// Espace parent.
   static const String parent = '/parent';
+
+  /// Espace de planification.
+  static const String schedule = '/schedule';
 
   /// Inscription d'un parent.
   static const String signup = '/parent/signup';
@@ -41,8 +48,14 @@ class AppRoutes {
   /// dans `extra`.
   static const String editRoutine = '/parent/routines/edit';
 
-    /// Réglages sensoriels.
+  /// Réglages sensoriels.
   static const String settings = '/parent/settings';
+
+  /// Progrès de l'enfant actif (graphiques et indicateurs).
+  static const String progress = '/parent/progress';
+
+  /// Thérapeutes de l'enfant actif (invitation par code, retrait).
+  static const String therapists = '/parent/therapists';
 }
 
 /// Les écrans sont des sous-routes de l'accueil : le bouton retour
@@ -60,38 +73,60 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const CommunicationScreen(),
           ),
           GoRoute(
+            path: 'schedule',
+            builder: (context, state) => const ScheduleScreen(),
+          ),
+          GoRoute(
             path: 'parent',
-            builder: (context, state) => const ParentScreen(),
+            builder: (context, state) =>
+                const ParentSpace(child: ParentScreen()),
             routes: [
               GoRoute(
                 path: 'signup',
-                builder: (context, state) => const SignupScreen(),
+                builder: (context, state) =>
+                    const ParentSpace(child: SignupScreen()),
               ),
               GoRoute(
                 path: 'pictograms',
-                builder: (context, state) => const ChildPictogramsScreen(),
+                builder: (context, state) =>
+                    const ParentSpace(child: ChildPictogramsScreen()),
                 routes: [
                   GoRoute(
                     path: 'add',
-                    builder: (context, state) => const AddPictogramScreen(),
+                    builder: (context, state) =>
+                        const ParentSpace(child: AddPictogramScreen()),
                   ),
                 ],
               ),
               GoRoute(
+                path: 'therapists',
+                builder: (context, state) =>
+                    const ParentSpace(child: TherapistsScreen()),
+              ),
+              GoRoute(
+                path: 'progress',
+                builder: (context, state) =>
+                    const ParentSpace(child: ProgressScreen()),
+              ),
+              GoRoute(
                 path: 'routines',
-                builder: (context, state) => const RoutinesScreen(),
+                builder: (context, state) =>
+                    const ParentSpace(child: RoutinesScreen()),
                 routes: [
                   GoRoute(
                     path: 'edit',
-                    builder: (context, state) => RoutineEditorScreen(
-                      routine: state.extra as Routine?,
+                    builder: (context, state) => ParentSpace(
+                      child: RoutineEditorScreen(
+                        routine: state.extra as Routine?,
+                      ),
                     ),
                   ),
                 ],
               ),
               GoRoute(
                 path: 'settings',
-                builder: (context, state) => const SettingsScreen(),
+                builder: (context, state) =>
+                    const ParentSpace(child: SettingsScreen()),
               ),
             ],
           ),
