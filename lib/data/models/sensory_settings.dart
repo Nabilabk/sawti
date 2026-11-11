@@ -9,7 +9,7 @@ enum TailleImages {
 }
 /// Vitesse de la voix. `rate` est la valeur envoyée à la synthèse vocale.
 enum VitesseVoix {
-  lente(0.3),
+  lente(0.2),
   normale(0.5);
 
   const VitesseVoix(this.rate);

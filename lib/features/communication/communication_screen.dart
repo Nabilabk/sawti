@@ -21,7 +21,7 @@ class CommunicationScreen extends ConsumerStatefulWidget {
 class _CommunicationScreenState
     extends ConsumerState<CommunicationScreen> {
   /// Langue des mots et de la voix des pictogrammes : fr ou ar.
-  String _language = 'fr';
+  late String _language = context.locale.languageCode;
 
   void _toggleLanguage() {
     setState(() {
@@ -98,6 +98,9 @@ class _CommunicationScreenState
 }
 
 String _categoryLabel(String category) {
+  final key = 'communication.categories.$category';
+  final label = key.tr();
+  if (label != key) return label;
   if (category.isEmpty) return category;
   return category[0].toUpperCase() + category.substring(1);
 }

@@ -8,5 +8,10 @@
   "noActivities": "Aucune activité pour le moment",
   "completed": "Terminé",
   "inProgress": "En cours",
-  "upcoming": "À venir"
+  "upcoming": "À venir",
+    "load_error": "Impossible de charger la routine pour l'instant.",
+  "no_routine": "Pas encore de routine, demande à papa ou maman.",
+  "bravo": "Bravo !",
+  "restart": "Recommencer",
+  "done": "Fini !"
 }
