@@ -1,5 +1,7 @@
 import 'package:autism_app/features/rewards/rewards_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'dart:io';
+import 'package:autism_app/data/seed/stickers.dart';
 
 void main() {
   const service = RewardsService();
@@ -26,5 +28,14 @@ void main() {
   test('autocollants gagnés entre deux totaux', () {
     final won = service.newlyUnlocked(before: 3, after: 11);
     expect(won.map((s) => s.id), ['etoile', 'soleil']);
+  });
+    test('chaque autocollant a son image', () {
+    for (final sticker in stickers) {
+      expect(
+        File(sticker.image).existsSync(),
+        isTrue,
+        reason: 'Image manquante : ${sticker.image}',
+      );
+    }
   });
 }
