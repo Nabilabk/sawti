@@ -88,6 +88,7 @@ flutter:
     - assets/pictograms/
     - assets/translations/fr/
     - assets/translations/ar/
+    - assets/stickers/
 
   # Polices de l'espace parent (licence OFL, voir assets/fonts/OFL-*.txt).
   fonts:
