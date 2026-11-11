@@ -7,6 +7,14 @@ enum TailleImages {
   const TailleImages(this.pixels);
   final double pixels;
 }
+/// Vitesse de la voix. `rate` est la valeur envoyée à la synthèse vocale.
+enum VitesseVoix {
+  lente(0.3),
+  normale(0.5);
+
+  const VitesseVoix(this.rate);
+  final double rate;
+}
 
 /// La "fiche" des réglages sensoriels choisis par le parent.
 /// La "fiche" des réglages sensoriels choisis par le parent.
@@ -17,7 +25,7 @@ class SensorySettings {
   final TailleImages tailleImages;
   final bool contrasteEleve;
   final bool modeSombre;
-
+  final VitesseVoix vitesseVoix;
   const SensorySettings({
     this.sonActive = true,
     this.volume = 1.0,
@@ -25,6 +33,7 @@ class SensorySettings {
     this.tailleImages = TailleImages.moyenne,
     this.contrasteEleve = false,
     this.modeSombre = false,
+    this.vitesseVoix = VitesseVoix.normale,
   });
 
   /// Copie la fiche en changeant seulement certaines valeurs.
@@ -35,6 +44,7 @@ class SensorySettings {
     TailleImages? tailleImages,
     bool? contrasteEleve,
     bool? modeSombre,
+    VitesseVoix? vitesseVoix,
   }) {
     return SensorySettings(
       sonActive: sonActive ?? this.sonActive,
@@ -43,6 +53,7 @@ class SensorySettings {
       tailleImages: tailleImages ?? this.tailleImages,
       contrasteEleve: contrasteEleve ?? this.contrasteEleve,
       modeSombre: modeSombre ?? this.modeSombre,
+      vitesseVoix: vitesseVoix ?? this.vitesseVoix,
     );
   }
 
@@ -57,6 +68,7 @@ class SensorySettings {
         'tailleImages': tailleImages.name,
         'contrasteEleve': contrasteEleve,
         'modeSombre': modeSombre,
+        'vitesseVoix': vitesseVoix.name,
       };
 
   factory SensorySettings.fromMap(Map<String, dynamic> map) {
@@ -70,6 +82,10 @@ class SensorySettings {
       ),
       contrasteEleve: map['contrasteEleve'] as bool? ?? false,
       modeSombre: map['modeSombre'] as bool? ?? false,
+      vitesseVoix: VitesseVoix.values.firstWhere(
+        (v) => v.name == map['vitesseVoix'],
+        orElse: () => VitesseVoix.normale,
+      ),
     );
   }
 }

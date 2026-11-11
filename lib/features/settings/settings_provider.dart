@@ -65,6 +65,10 @@ class SettingsNotifier extends Notifier<SensorySettings> {
     state = state.copyWith(modeSombre: value);
     _save();
   }
+    void setVitesseVoix(VitesseVoix value) {
+    state = state.copyWith(vitesseVoix: value);
+    _save();
+  }
 }
 
 /// Le provider que tout le reste de l'app va lire.

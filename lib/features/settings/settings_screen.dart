@@ -43,6 +43,32 @@ class SettingsScreen extends ConsumerWidget {
                 onChanged: settings.sonActive ? notifier.setVolume : null,
               ),
             ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                'settings.voice_speed'.tr(),
+                style: textTheme.titleMedium,
+              ),
+            ),
+            const SizedBox(height: 8),
+            SegmentedButton<VitesseVoix>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: VitesseVoix.lente,
+                  label: Text('settings.speed_slow'.tr()),
+                ),
+                ButtonSegment(
+                  value: VitesseVoix.normale,
+                  label: Text('settings.speed_normal'.tr()),
+                ),
+              ],
+              selected: {settings.vitesseVoix},
+              onSelectionChanged: (selection) =>
+                  notifier.setVitesseVoix(selection.first),
+            ),
+            const SizedBox(height: 8),
             SwitchListTile(
               title: Text('settings.animations'.tr()),
               value: settings.animationsActives,
