@@ -8,10 +8,10 @@ import 'package:easy_localization/easy_localization.dart';
 import '../../data/pictograms_data.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/pictogram_repository.dart';
-
+import 'arasaac_search_tab.dart';
 
 /// Ajout d'un pictogramme pour l'enfant actif : une photo (appareil ou
-/// galerie), le mot en français, le mot en arabe et la catégorie.
+/// galerie) ou une recherche dans la banque ARASAAC.
 class AddPictogramScreen extends ConsumerStatefulWidget {
   const AddPictogramScreen({super.key});
 
@@ -45,6 +45,13 @@ class _AddPictogramScreenState extends ConsumerState<AddPictogramScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  /// Nom traduit de la catégorie (clés du module communication).
+  String _categoryLabel(String category) {
+    final key = 'communication.categories.$category';
+    final label = key.tr();
+    return label == key ? category : label;
+  }
+
   /// La photo est réduite et compressée dès qu'elle est choisie.
   Future<void> _pickPhoto(ImageSource source) async {
     try {
@@ -58,7 +65,7 @@ class _AddPictogramScreenState extends ConsumerState<AddPictogramScreen> {
       final bytes = await file.readAsBytes();
       if (!mounted) return;
       if (bytes.length > PictogramRepository.maxPhotoBytes) {
-       _showMessage('parent.photoTooLarge'.tr());
+        _showMessage('parent.photoTooLarge'.tr());
         return;
       }
       setState(() {
@@ -101,134 +108,135 @@ class _AddPictogramScreenState extends ConsumerState<AddPictogramScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
+  /// Onglet « Photo » : le formulaire d'origine.
+  Widget _photoTab() {
     final photo = _photo;
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(
-  title: Text('parent.addPictogramTitle'.tr()),
-),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    AspectRatio(
-                      aspectRatio: 1,
-                      child: Card(
-                        clipBehavior: Clip.antiAlias,
-                        child: photo == null
-                            ? Icon(
-                                Icons.add_a_photo_outlined,
-                                size: 64,
-                                color: colorScheme.primary,
-                              )
-                            : Image.memory(photo, fit: BoxFit.contain),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: _loading
-                                ? null
-                                : () => _pickPhoto(ImageSource.camera),
-                            icon: const Icon(Icons.photo_camera_outlined),
-                            label: Text('parent.photo'.tr()),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: _loading
-                                ? null
-                                : () => _pickPhoto(ImageSource.gallery),
-                            icon: const Icon(Icons.photo_library_outlined),
-                            label: Text('parent.gallery'.tr()),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-                    TextFormField(
-                      controller: _labelFr,
-                      decoration:
-                          InputDecoration(labelText: 'parent.wordFrench'.tr()),
-                      textInputAction: TextInputAction.next,
-                      validator: (value) => (value?.trim() ?? '').isEmpty
-                          ? 'parent.wordFrenchRequired'.tr()
-                          : null,
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _labelAr,
-                      decoration:
-                          InputDecoration(labelText: 'parent.wordArabic'.tr()),
-                      textDirection: ui.TextDirection.rtl,
-                      textInputAction: TextInputAction.next,
-                      validator: (value) => (value?.trim() ?? '').isEmpty
-                          ? 'parent.wordArabicRequired'.tr()
-                          : null,
-                    ),
-                    const SizedBox(height: 16),
-                    DropdownButtonFormField<String>(
-                      initialValue: _category,
-                      isExpanded: true,
-                     decoration: InputDecoration(
-  labelText: 'parent.category'.tr(),
-),
-                      items: [
-  for (final category in pictogramCategories)
-    DropdownMenuItem(
-      value: category,
-      child: Text(
-        context.locale.languageCode == 'ar'
-            ? {
-                'besoins': 'الاحتياجات',
-                'réponses': 'الإجابات',
-                'personnes': 'الأشخاص',
-                'lieux': 'الأماكن',
-                'émotions': 'المشاعر',
-                'routine': 'الروتين',
-              }[category] ?? category
-            : {
-                'besoins': 'Besoins',
-                'réponses': 'Réponses',
-                'personnes': 'Personnes',
-                'lieux': 'Lieux',
-                'émotions': 'Émotions',
-                'routine': 'Routine',
-              }[category] ?? category,
-      ),
-    ),
-],
-                      onChanged: (value) =>
-                          setState(() => _category = value ?? _category),
-                    ),
-                    const SizedBox(height: 32),
-                    FilledButton(
-                      onPressed: _loading ? null : _submit,
-                      child: _loading
-                          ? const SizedBox.square(
-                              dimension: 24,
-                              child: CircularProgressIndicator(strokeWidth: 3),
+    return SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AspectRatio(
+                    aspectRatio: 1,
+                    child: Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: photo == null
+                          ? Icon(
+                              Icons.add_a_photo_outlined,
+                              size: 64,
+                              color: colorScheme.primary,
                             )
-                          : Text('parent.save'.tr()),
+                          : Image.memory(photo, fit: BoxFit.contain),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _loading
+                              ? null
+                              : () => _pickPhoto(ImageSource.camera),
+                          icon: const Icon(Icons.photo_camera_outlined),
+                          label: Text('parent.photo'.tr()),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _loading
+                              ? null
+                              : () => _pickPhoto(ImageSource.gallery),
+                          icon: const Icon(Icons.photo_library_outlined),
+                          label: Text('parent.gallery'.tr()),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  TextFormField(
+                    controller: _labelFr,
+                    decoration:
+                        InputDecoration(labelText: 'parent.wordFrench'.tr()),
+                    textInputAction: TextInputAction.next,
+                    validator: (value) => (value?.trim() ?? '').isEmpty
+                        ? 'parent.wordFrenchRequired'.tr()
+                        : null,
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _labelAr,
+                    decoration:
+                        InputDecoration(labelText: 'parent.wordArabic'.tr()),
+                    textDirection: ui.TextDirection.rtl,
+                    textInputAction: TextInputAction.next,
+                    validator: (value) => (value?.trim() ?? '').isEmpty
+                        ? 'parent.wordArabicRequired'.tr()
+                        : null,
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    initialValue: _category,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: 'parent.category'.tr(),
+                    ),
+                    items: [
+                      for (final category in pictogramCategories)
+                        DropdownMenuItem(
+                          value: category,
+                          child: Text(_categoryLabel(category)),
+                        ),
+                    ],
+                    onChanged: (value) =>
+                        setState(() => _category = value ?? _category),
+                  ),
+                  const SizedBox(height: 32),
+                  FilledButton(
+                    onPressed: _loading ? null : _submit,
+                    child: _loading
+                        ? const SizedBox.square(
+                            dimension: 24,
+                            child: CircularProgressIndicator(strokeWidth: 3),
+                          )
+                        : Text('parent.save'.tr()),
+                  ),
+                ],
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text('parent.addPictogramTitle'.tr()),
+          bottom: TabBar(
+            tabs: [
+              Tab(text: 'parent.tabPhoto'.tr()),
+              Tab(text: 'parent.tabSearch'.tr()),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            _photoTab(),
+            const ArasaacSearchTab(),
+          ],
         ),
       ),
     );

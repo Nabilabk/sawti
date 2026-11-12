@@ -109,7 +109,7 @@ class _ChildPictogramsScreenState extends ConsumerState<ChildPictogramsScreen> {
                         label: Text(
                           category == null
                               ? 'space.pictos.all'.tr()
-                              : _capitalize(category),
+                              : _categoryLabel(category),
                         ),
                         selected: _category == category,
                         onSelected: (_) => setState(() => _category = category),
@@ -166,8 +166,15 @@ class _ChildPictogramsScreenState extends ConsumerState<ChildPictogramsScreen> {
     );
   }
 
-  static String _capitalize(String text) =>
-      text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
+    /// Nom traduit de la catégorie (clés du module communication).
+  static String _categoryLabel(String category) {
+    final key = 'communication.categories.$category';
+    final label = key.tr();
+    if (label != key) return label;
+    return category.isEmpty
+        ? category
+        : category[0].toUpperCase() + category.substring(1);
+  }
 }
 
 class _PictogramCard extends StatelessWidget {

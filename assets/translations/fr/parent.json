@@ -76,5 +76,13 @@
   "deleteAccountPassword": "Mot de passe (pour confirmer)",
   "deleteAccountConfirm": "Tout supprimer",
   "deleteAccountOffline": "Connectez-vous à Internet pour supprimer votre compte.",
-  "childTherapists": "Thérapeutes de {}"
+  "childTherapists": "Thérapeutes de {}",
+    "tabPhoto": "Photo",
+  "tabSearch": "Chercher",
+  "searchLabel": "Rechercher un mot",
+  "searchHint": "Tape un mot pour trouver un pictogramme.",
+  "searchNoResults": "Aucun résultat pour ce mot.",
+  "searchOffline": "Pas d'Internet. La recherche a besoin d'une connexion.",
+  "searchError": "La recherche a échoué. Réessaie plus tard.",
+  "searchAdded": "Pictogramme ajouté."
 }

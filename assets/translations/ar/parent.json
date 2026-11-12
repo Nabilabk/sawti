@@ -76,5 +76,13 @@
   "deleteAccountPassword": "كلمة المرور (للتأكيد)",
   "deleteAccountConfirm": "حذف الكل",
   "deleteAccountOffline": "اتصل بالإنترنت لحذف حسابك.",
-  "childTherapists": "معالجو {}"
+  "childTherapists": "معالجو {}",
+  "tabPhoto": "صورة",
+  "tabSearch": "بحث",
+  "searchLabel": "ابحث عن كلمة",
+  "searchHint": "اكتب كلمة للعثور على رمز.",
+  "searchNoResults": "لا توجد نتائج لهذه الكلمة.",
+  "searchOffline": "لا يوجد اتصال بالإنترنت. البحث يحتاج إلى اتصال.",
+  "searchError": "فشل البحث. حاول مرة أخرى لاحقًا.",
+  "searchAdded": "تمت إضافة الرمز."
 }

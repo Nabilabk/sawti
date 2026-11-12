@@ -89,6 +89,26 @@ class PictogramRepository {
     await _sync.write([WriteOp.set(doc.path, pictogram.toMap())]);
     await Monitoring.pictoAjoute(source: 'photo');
   }
+    /// Ajoute un pictogramme ARASAAC : l'image reste une adresse https
+  /// (mise en cache sur l'appareil par PictogramImage).
+  Future<void> addPictogramFromUrl({
+    required String childId,
+    required String labelFr,
+    required String labelAr,
+    required String category,
+    required String imageUrl,
+  }) async {
+    final doc = _pictograms(childId).doc();
+    final pictogram = Pictogram(
+      id: doc.id,
+      labelFr: labelFr,
+      labelAr: labelAr,
+      image: imageUrl,
+      category: category,
+    );
+    await _sync.write([WriteOp.set(doc.path, pictogram.toMap())]);
+    await Monitoring.pictoAjoute(source: 'arasaac');
+  }
 
   /// Retire le pictogramme du tableau de l'enfant (avec sa photo, qui est
   /// dans le document).
