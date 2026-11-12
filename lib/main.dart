@@ -64,7 +64,7 @@ class AutismApp extends ConsumerWidget {
         ref.watch(settingsProvider.select((s) => s.animationsActives));
 
     return MaterialApp.router(
-      title: 'AutiConnect',
+      title: 'Sawti',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.forSettings(sombre: sombre, contraste: contraste),
       // Animations coupées : le changement de thème est instantané.

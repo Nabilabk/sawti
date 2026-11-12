@@ -16,6 +16,10 @@ import '../features/parent/therapists_screen.dart';
 import '../features/progress/progress_screen.dart';
 import '../features/schedule/schedule_screen.dart';
 import '../features/rewards/stars_screen.dart';
+import '../features/about/about_screen.dart';
+import '../features/about/privacy_screen.dart';
+import '../features/onboarding/onboarding_screen.dart';
+import '../features/settings/settings_provider.dart';
 
 /// Chemins de navigation de l'application.
 class AppRoutes {
@@ -35,6 +39,13 @@ class AppRoutes {
   
   /// Mes étoiles (autocollants).
   static const String stars = '/stars';
+
+    /// À propos et confidentialité.
+  static const String about = '/about';
+  static const String privacy = '/about/privacy';
+
+    /// Accueil guidé de la première ouverture.
+  static const String onboarding = '/onboarding';
 
   /// Inscription d'un parent.
   static const String signup = '/parent/signup';
@@ -67,7 +78,21 @@ class AppRoutes {
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: AppRoutes.home,
+    redirect: (context, state) {
+      final done = ref
+              .read(sharedPreferencesProvider)
+              .getBool(onboardingDoneKey) ??
+          false;
+      if (!done && state.matchedLocation != AppRoutes.onboarding) {
+        return AppRoutes.onboarding;
+      }
+      return null;
+    },
     routes: [
+      GoRoute(
+        path: AppRoutes.onboarding,
+        builder: (context, state) => const OnboardingScreen(),
+      ),
       GoRoute(
         path: AppRoutes.home,
         builder: (context, state) => const HomeScreen(),
@@ -83,6 +108,16 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'stars',
             builder: (context, state) => const StarsScreen(),
+          ),
+          GoRoute(
+            path: 'about',
+            builder: (context, state) => const AboutScreen(),
+            routes: [
+              GoRoute(
+                path: 'privacy',
+                builder: (context, state) => const PrivacyScreen(),
+              ),
+            ],
           ),
           GoRoute(
             path: 'parent',

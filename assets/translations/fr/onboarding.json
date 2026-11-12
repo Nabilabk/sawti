@@ -1,0 +1,16 @@
+{
+  "p1_title": "Bienvenue sur Sawti",
+  "p1_body": "Sawti aide les enfants autistes à communiquer avec des pictogrammes, à suivre leur journée et à gagner des étoiles.",
+  "p2_title": "Choisis la langue",
+  "p2_body": "Tu pourras la changer plus tard.",
+  "p3_title": "Le profil de l'enfant",
+  "p3_body_logged": "Ajoute ton enfant pour commencer.",
+  "p3_body_guest": "Pour créer le profil de l'enfant, un parent doit d'abord avoir un compte.",
+  "create_child": "Créer le profil",
+  "create_account": "Créer mon compte",
+  "have_account": "J'ai déjà un compte",
+  "skip": "Passer",
+  "next": "Suivant",
+  "done": "Terminer",
+  "error": "Impossible de créer le profil. Réessaie."
+}

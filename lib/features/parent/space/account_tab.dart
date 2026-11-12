@@ -177,6 +177,17 @@ class AccountTab extends ConsumerWidget {
             onTap: () => context.push(AppRoutes.settings),
           ),
         ),
+        const SizedBox(height: 12),
+        ParentCard(
+          padding: EdgeInsets.zero,
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+            leading: const IconBadge(icon: Icons.info_outline),
+            title: Text('about.title'.tr()),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(AppRoutes.about),
+          ),
+        ),
         const SizedBox(height: 24),
         Overline('space.account.app'.tr()),
         const SizedBox(height: 8),

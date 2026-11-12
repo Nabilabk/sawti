@@ -61,6 +61,8 @@ dependencies:
   timezone: ^0.11.2
   flutter_timezone: ^5.1.1
   http: ^1.6.0
+  package_info_plus: ^10.2.2
+  introduction_screen: ^5.0.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

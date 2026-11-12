@@ -1,0 +1,26 @@
+{
+  "title": "À propos",
+  "version": "Version",
+  "team": "Équipe",
+  "team_names": "Aicha, Nabila et Maryam",
+  "arasaac_title": "Pictogrammes",
+  "arasaac_text": "Les pictogrammes proviennent d'ARASAAC (arasaac.org). Auteur : Sergio Palao. Origine : gouvernement d'Aragon. Licence : CC BY-NC-SA.",
+  "privacy_button": "Politique de confidentialité",
+  "privacy": {
+    "title": "Politique de confidentialité",
+    "s1_title": "Données collectées",
+    "s1_body": "Pour le parent : adresse e-mail et mot de passe (compte). Pour l'enfant : prénom, âge, langue, photo de profil facultative. L'app garde aussi les pictogrammes et photos ajoutés par le parent, les routines, et les résultats des activités (étoiles, scores).",
+    "s2_title": "Pourquoi ces données",
+    "s2_body": "Elles servent uniquement à adapter l'app à l'enfant, à afficher ses progrès et à synchroniser ses données entre appareils.",
+    "s3_title": "Où elles sont stockées",
+    "s3_body": "Sur l'appareil (cache local) et sur les serveurs Firebase de Google (authentification et base de données). Les données de chaque famille sont séparées de celles des autres.",
+    "s4_title": "Mesures d'audience et d'erreurs",
+    "s4_body": "L'app utilise Firebase Analytics et Crashlytics pour compter des événements (routine terminée, jeu terminé, pictogramme ajouté) et corriger les plantages. Aucun nom d'enfant n'est envoyé dans ces mesures.",
+    "s5_title": "Partage",
+    "s5_body": "Les données ne sont ni vendues ni utilisées pour de la publicité. Un thérapeute n'y accède que si le parent l'invite avec un code ; il peut lire les progrès et les routines, sans rien supprimer. Le parent peut retirer cet accès à tout moment.",
+    "s6_title": "Vos droits",
+    "s6_body": "Le parent peut modifier ou supprimer le profil d'un enfant, et supprimer son compte avec toutes ses données depuis l'espace parent.",
+    "s7_title": "Contact",
+    "s7_body": "Pour toute question : à compléter avec l'adresse e-mail de l'équipe."
+  }
+}

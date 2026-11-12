@@ -20,6 +20,8 @@ class ModuleAssetLoader extends AssetLoader {
     'reminders',
     'space',
     'rewards',
+    'about',
+    'onboarding',
   ];
 
   @override
