@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/pictogram_image.dart';
+import '../../core/tts_service.dart';
 import '../../data/models/sensory_settings.dart';
+import '../../data/pictograms_data.dart';
 import 'settings_provider.dart';
 
 /// Écran où le parent adapte l'app à la sensibilité de son enfant.
@@ -12,6 +14,18 @@ class SettingsScreen extends ConsumerWidget {
 
   /// Pictogramme utilisé pour l'aperçu en direct.
   static const String _previewImage = 'assets/pictograms/manger.png';
+
+  /// Fait entendre le mot de l'aperçu avec la vitesse et le volume choisis.
+  void _speakPreview(BuildContext context, WidgetRef ref) {
+    final language = context.locale.languageCode;
+    final pictogram = pictograms.firstWhere((p) => p.image == _previewImage);
+    ref
+        .read(ttsServiceProvider)
+        .speak(
+          language == 'ar' ? pictogram.labelAr : pictogram.labelFr,
+          language,
+        );
+  }
 
   String _sizeLabel(TailleImages taille) => switch (taille) {
         TailleImages.petite => 'settings.size_small'.tr(),
@@ -111,7 +125,12 @@ class SettingsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             Center(
-              child: AnimatedContainer(
+              child: Semantics(
+                button: true,
+                label: 'settings.preview_hint'.tr(),
+                child: GestureDetector(
+                  onTap: () => _speakPreview(context, ref),
+                  child: AnimatedContainer(
                 // Si les animations sont coupées, le changement est instantané.
                 duration: settings.duration(const Duration(milliseconds: 300)),
                 width: settings.tailleImages.pixels,
@@ -121,7 +140,15 @@ class SettingsScreen extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: const PictogramImage(_previewImage),
+                  ),
+                ),
               ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'settings.preview_hint'.tr(),
+              textAlign: TextAlign.center,
+              style: textTheme.bodyMedium,
             ),
           ],
         ),

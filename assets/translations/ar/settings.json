@@ -12,5 +12,6 @@
   "preview": "معاينة",
   "voice_speed": "سرعة الصوت",
   "speed_slow": "بطيئة",
-  "speed_normal": "عادية"
+  "speed_normal": "عادية",
+  "preview_hint": "المس الصورة لسماع الصوت."
 }

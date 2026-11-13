@@ -12,5 +12,6 @@
   "preview": "Aperçu",
   "voice_speed": "Vitesse de la voix",
   "speed_slow": "Lente",
-  "speed_normal": "Normale"
+  "speed_normal": "Normale",
+  "preview_hint": "Touchez l'image pour écouter la voix."
 }
