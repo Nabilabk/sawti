@@ -25,4 +25,21 @@ void main() {
       expect(baseIds, contains(step.pictogramId));
     }
   });
+
+  test("l'avancement du jour est relu, celui d'un autre jour ignoré", () {
+    final today = DateTime(2026, 11, 13, 9);
+    final routine = Routine.fromMap('r', {
+      'name': 'Matin',
+      'moment': 'matin',
+      'steps': [
+        {'pictogramId': 'a', 'durationMinutes': 5},
+        {'pictogramId': 'b', 'durationMinutes': 5},
+        {'pictogramId': 'c', 'durationMinutes': 5},
+      ],
+      'avancement': {'date': '2026-11-13', 'etapes': 2},
+    });
+    expect(routine.stepsDoneOn(today), 2);
+    expect(routine.stepsDoneOn(DateTime(2026, 11, 14)), 0);
+    expect(routine.toMap()['avancement'], {'date': '2026-11-13', 'etapes': 2});
+  });
 }

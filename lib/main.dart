@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/router.dart';
 import 'app/theme.dart';
+import 'core/language_sync.dart';
 import 'core/localization/module_asset_loader.dart';
 import 'core/monitoring.dart';
 import 'core/reminder_service.dart';
@@ -43,9 +44,7 @@ Future<void> main() async {
       useOnlyLangCode: true,
       assetLoader: const ModuleAssetLoader(),
       child: ProviderScope(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-        ],
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
         child: const AutismApp(),
       ),
     ),
@@ -58,23 +57,32 @@ class AutismApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sombre = ref.watch(settingsProvider.select((s) => s.modeSombre));
-    final contraste =
-        ref.watch(settingsProvider.select((s) => s.contrasteEleve));
-    final animations =
-        ref.watch(settingsProvider.select((s) => s.animationsActives));
+    final contraste = ref.watch(
+      settingsProvider.select((s) => s.contrasteEleve),
+    );
+    final animations = ref.watch(
+      settingsProvider.select((s) => s.animationsActives),
+    );
 
     return MaterialApp.router(
       title: 'Sawti',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.forSettings(sombre: sombre, contraste: contraste),
       // Animations coupées : le changement de thème est instantané.
-      themeAnimationDuration:
-          animations ? kThemeAnimationDuration : Duration.zero,
+      themeAnimationDuration: animations
+          ? kThemeAnimationDuration
+          : Duration.zero,
       locale: context.locale,
       supportedLocales: context.supportedLocales,
       localizationsDelegates: context.localizationDelegates,
-      builder: (context, child) =>
-          ReminderSyncHost(child: child ?? const SizedBox.shrink()),
+      // Espace enfant dans la langue de l'enfant actif, espace parent
+      // dans celle du parent (voir LanguageSync).
+      builder: (context, child) => ReminderSyncHost(
+        child: LanguageSync(
+          router: ref.read(routerProvider),
+          child: child ?? const SizedBox.shrink(),
+        ),
+      ),
       routerConfig: ref.read(routerProvider),
     );
   }

@@ -215,7 +215,9 @@ final childProgressProvider = StreamProvider.family<List<Progress>, ChildKey>((
   if (user == null) return Stream.value(const []);
   return ProgressRepository(
     FirebaseFirestore.instance,
-    key.parentId,
+    // Les enfants du parent n'ont pas `parentId` (c'est le chemin) : vide,
+    // c'est un enfant du parent connecté.
+    key.parentId.isEmpty ? user.uid : key.parentId,
     ref.watch(localCacheProvider),
     ref.watch(syncServiceProvider),
   ).watchAll(key.childId);

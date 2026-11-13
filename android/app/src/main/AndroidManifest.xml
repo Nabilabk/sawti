@@ -3,6 +3,8 @@
          redémarrage du téléphone. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Voix enregistrées par le parent pour les pictogrammes. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
         android:label="autism_app"
         android:name="${applicationName}"

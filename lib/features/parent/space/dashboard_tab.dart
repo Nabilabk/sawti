@@ -263,10 +263,10 @@ class _TodayCard extends ConsumerWidget {
 
     final done = routine == null
         ? 0
-        : (ref.watch(routineStepsDoneProvider(routine.id)).value ?? 0).clamp(
-            0,
-            routine.steps.length,
-          );
+        : [
+            ref.watch(routineStepsDoneProvider(routine.id)).value ?? 0,
+            routine.stepsDoneOn(now),
+          ].reduce((a, b) => a > b ? a : b).clamp(0, routine.steps.length);
     final total = routine?.steps.length ?? 0;
     final finished = total > 0 && done >= total;
     final nextStep = routine == null || finished

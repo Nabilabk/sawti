@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 import '../core/widgets/offline_banner.dart';
 import '../data/models/routine.dart';
 import '../features/communication/communication_screen.dart';
+import '../features/games/game_play_screen.dart';
+import '../features/games/game_type.dart';
+import '../features/games/games_menu_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/parent/add_pictogram_screen.dart';
 import '../features/settings/settings_screen.dart';
@@ -36,15 +39,22 @@ class AppRoutes {
 
   /// Espace de planification.
   static const String schedule = '/schedule';
-  
+
+  /// Choix du jeu.
+  static const String games = '/games';
+
+  /// Une partie de [game] au [level] donné.
+  static String playGame(GameType game, int level) =>
+      '/games/${game.id}?level=$level';
+
   /// Mes étoiles (autocollants).
   static const String stars = '/stars';
 
-    /// À propos et confidentialité.
+  /// À propos et confidentialité.
   static const String about = '/about';
   static const String privacy = '/about/privacy';
 
-    /// Accueil guidé de la première ouverture.
+  /// Accueil guidé de la première ouverture.
   static const String onboarding = '/onboarding';
 
   /// Inscription d'un parent.
@@ -79,9 +89,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: AppRoutes.home,
     redirect: (context, state) {
-      final done = ref
-              .read(sharedPreferencesProvider)
-              .getBool(onboardingDoneKey) ??
+      final done =
+          ref.read(sharedPreferencesProvider).getBool(onboardingDoneKey) ??
           false;
       if (!done && state.matchedLocation != AppRoutes.onboarding) {
         return AppRoutes.onboarding;
@@ -104,6 +113,25 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'schedule',
             builder: (context, state) => const ScheduleScreen(),
+          ),
+          GoRoute(
+            path: 'games',
+            builder: (context, state) => const GamesMenuScreen(),
+            routes: [
+              GoRoute(
+                path: ':game',
+                redirect: (context, state) =>
+                    GameType.fromId(state.pathParameters['game'] ?? '') == null
+                    ? AppRoutes.games
+                    : null,
+                builder: (context, state) => GamePlayScreen(
+                  game: GameType.fromId(state.pathParameters['game']!)!,
+                  level:
+                      int.tryParse(state.uri.queryParameters['level'] ?? '') ??
+                      1,
+                ),
+              ),
+            ],
           ),
           GoRoute(
             path: 'stars',

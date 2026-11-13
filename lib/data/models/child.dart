@@ -9,6 +9,7 @@ class Child {
     this.photo = '',
     this.therapists = const [],
     this.parentId = '',
+    this.gameLevels = const {},
   });
 
   final String id;
@@ -31,12 +32,18 @@ class Child {
   /// parents.
   final String parentId;
 
+  /// Plus haut niveau débloqué dans chaque jeu (id du jeu → 1 à 3), champ
+  /// `niveauxJeux`. Gardé dans Firestore pour ne pas être perdu quand
+  /// l'app est réinstallée ou ouverte sur un autre appareil.
+  final Map<String, int> gameLevels;
+
   Child copyWith({
     String? firstName,
     int? age,
     String? language,
     String? photo,
     List<String>? therapists,
+    Map<String, int>? gameLevels,
   }) {
     return Child(
       id: id,
@@ -46,6 +53,7 @@ class Child {
       photo: photo ?? this.photo,
       therapists: therapists ?? this.therapists,
       parentId: parentId,
+      gameLevels: gameLevels ?? this.gameLevels,
     );
   }
 
@@ -57,6 +65,7 @@ class Child {
       'language': language,
       'photo': photo,
       'therapeutes': therapists,
+      'niveauxJeux': gameLevels,
     };
   }
 
@@ -66,6 +75,7 @@ class Child {
     String parentId = '',
   }) {
     final therapists = map['therapeutes'] as List<dynamic>? ?? const [];
+    final levels = map['niveauxJeux'];
     return Child(
       id: id,
       firstName: map['firstName'] as String? ?? '',
@@ -74,6 +84,12 @@ class Child {
       photo: map['photo'] as String? ?? '',
       therapists: therapists.whereType<String>().toList(),
       parentId: parentId,
+      gameLevels: {
+        if (levels is Map)
+          for (final entry in levels.entries)
+            if (entry.key is String && entry.value is num)
+              entry.key as String: (entry.value as num).toInt(),
+      },
     );
   }
 }

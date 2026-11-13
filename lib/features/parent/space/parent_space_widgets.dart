@@ -114,7 +114,7 @@ class ChildSwitcherButton extends ConsumerWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => showChildSwitcher(context),
+          onTap: () => showChildSwitcher(context, ref),
           child: Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(6, 6, 12, 6),
             child: Row(
@@ -172,12 +172,18 @@ class ChildSwitcherButton extends ConsumerWidget {
 
 /// La liste des enfants en bas de l'écran : toucher un enfant le rend
 /// actif ; « Ajouter un enfant » ouvre le formulaire.
-Future<void> showChildSwitcher(BuildContext context) {
-  return showModalBottomSheet<void>(
+///
+/// Le formulaire d'ajout s'ouvre APRÈS la fermeture de la liste, avec le
+/// [context] et le [ref] de l'écran : ceux de la liste n'existent plus.
+Future<void> showChildSwitcher(BuildContext context, WidgetRef ref) async {
+  final wantsNewChild = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     builder: (context) => const _ChildSwitcherSheet(),
   );
+  if (wantsNewChild == true && context.mounted) {
+    await addChild(context, ref);
+  }
 }
 
 class _ChildSwitcherSheet extends ConsumerWidget {
@@ -223,10 +229,7 @@ class _ChildSwitcherSheet extends ConsumerWidget {
                 child: Icon(Icons.add, color: ParentColors.ink),
               ),
               title: Text('space.addChild'.tr()),
-              onTap: () {
-                Navigator.of(context).pop();
-                addChild(context, ref);
-              },
+              onTap: () => Navigator.of(context).pop(true),
             ),
           ],
         ),

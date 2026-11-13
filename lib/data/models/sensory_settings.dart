@@ -7,9 +7,12 @@ enum TailleImages {
   const TailleImages(this.pixels);
   final double pixels;
 }
+
 /// Vitesse de la voix. `rate` est la valeur envoyée à la synthèse vocale.
 enum VitesseVoix {
-  lente(0.2),
+  // 0.35 : environ 70 % de la vitesse normale (0.2 donnait un effet de
+  // ralenti difficile à comprendre).
+  lente(0.35),
   normale(0.5);
 
   const VitesseVoix(this.rate);
@@ -62,14 +65,14 @@ class SensorySettings {
       animationsActives ? normal : Duration.zero;
 
   Map<String, dynamic> toMap() => {
-        'sonActive': sonActive,
-        'volume': volume,
-        'animationsActives': animationsActives,
-        'tailleImages': tailleImages.name,
-        'contrasteEleve': contrasteEleve,
-        'modeSombre': modeSombre,
-        'vitesseVoix': vitesseVoix.name,
-      };
+    'sonActive': sonActive,
+    'volume': volume,
+    'animationsActives': animationsActives,
+    'tailleImages': tailleImages.name,
+    'contrasteEleve': contrasteEleve,
+    'modeSombre': modeSombre,
+    'vitesseVoix': vitesseVoix.name,
+  };
 
   factory SensorySettings.fromMap(Map<String, dynamic> map) {
     return SensorySettings(

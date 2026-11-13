@@ -5,8 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../parent/parent_lock_dialog.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../settings/settings_provider.dart';
+import '../../core/language_sync.dart';
+import '../../data/repositories/child_repository.dart';
 
 /// Accueil enfant : deux grandes cartes et un petit bouton parent.
 class HomeScreen extends StatelessWidget {
@@ -25,6 +29,11 @@ class HomeScreen extends StatelessWidget {
         icon: Icons.wb_sunny_rounded,
         onTap: () => context.go(AppRoutes.schedule),
       ),
+      _HomeCard(
+        label: 'games.title'.tr(),
+        icon: Icons.extension_rounded,
+        onTap: () => context.go(AppRoutes.games),
+      ),
     ];
 
     return Scaffold(
@@ -36,25 +45,7 @@ class HomeScreen extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  DropdownButton<Locale>(
-                    value: context.locale,
-                    underline: const SizedBox.shrink(),
-                    items: [
-                      DropdownMenuItem(
-                        value: const Locale('fr'),
-                        child: Text('common.french'.tr()),
-                      ),
-                      DropdownMenuItem(
-                        value: const Locale('ar'),
-                        child: Text('common.arabic'.tr()),
-                      ),
-                    ],
-                    onChanged: (locale) async {
-                      if (locale != null) {
-                        await context.setLocale(locale);
-                      }
-                    },
-                  ),
+                  const _ChildLanguageButton(),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -84,9 +75,10 @@ class HomeScreen extends StatelessWidget {
                       direction: isPortrait ? Axis.vertical : Axis.horizontal,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(child: cards[0]),
-                        const SizedBox(width: 24, height: 24),
-                        Expanded(child: cards[1]),
+                        for (var i = 0; i < cards.length; i++) ...[
+                          if (i > 0) const SizedBox(width: 24, height: 24),
+                          Expanded(child: cards[i]),
+                        ],
                       ],
                     );
                   },
@@ -118,25 +110,30 @@ class _HomeCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 96, color: AppTheme.primary),
-              const SizedBox(height: 16),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineLarge,
-              ),
-            ],
+          padding: const EdgeInsets.all(16),
+          // Trois cartes : sur un petit écran, le contenu rétrécit au
+          // lieu de déborder.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 96, color: AppTheme.primary),
+                const SizedBox(height: 16),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineLarge,
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
-  
 }
+
 /// Petit bouton étoile : apparition douce, sans son. Animations coupées :
 /// il est visible tout de suite.
 class _StarButton extends ConsumerWidget {
@@ -149,14 +146,45 @@ class _StarButton extends ConsumerWidget {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: settings.duration(const Duration(milliseconds: 600)),
-      builder: (context, value, child) =>
-          Opacity(opacity: value, child: child),
+      builder: (context, value, child) => Opacity(opacity: value, child: child),
       child: IconButton(
         tooltip: 'rewards.title'.tr(),
         icon: const Icon(Icons.star_rounded),
         color: Colors.amber,
         onPressed: () => context.go(AppRoutes.stars),
       ),
+    );
+  }
+}
+
+/// Langue de l'espace enfant : c'est celle du profil de l'enfant actif.
+/// La changer ici modifie son profil (et la voix des pictogrammes). Sans
+/// enfant, elle change la langue du parent.
+class _ChildLanguageButton extends ConsumerWidget {
+  const _ChildLanguageButton();
+
+  Future<void> _change(WidgetRef ref, String language) async {
+    final child = ref.read(selectedChildProvider);
+    final repository = ref.read(childRepositoryProvider);
+    if (child != null && repository != null) {
+      await repository.updateProfile(child.copyWith(language: language));
+    } else {
+      await ref.read(parentLanguageProvider.notifier).set(language);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return DropdownButton<String>(
+      value: context.locale.languageCode,
+      underline: const SizedBox.shrink(),
+      items: [
+        DropdownMenuItem(value: 'fr', child: Text('common.french'.tr())),
+        DropdownMenuItem(value: 'ar', child: Text('common.arabic'.tr())),
+      ],
+      onChanged: (language) {
+        if (language != null) _change(ref, language);
+      },
     );
   }
 }

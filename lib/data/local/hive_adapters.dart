@@ -26,6 +26,10 @@ class ChildAdapter extends TypeAdapter<Child> {
       photo: reader.readString(),
       therapists: reader.readStringList(),
       parentId: reader.readString(),
+      gameLevels: {
+        for (final entry in reader.readMap().entries)
+          entry.key as String: entry.value as int,
+      },
     );
   }
 
@@ -38,7 +42,8 @@ class ChildAdapter extends TypeAdapter<Child> {
       ..writeString(obj.language)
       ..writeString(obj.photo)
       ..writeStringList(obj.therapists)
-      ..writeString(obj.parentId);
+      ..writeString(obj.parentId)
+      ..writeMap(obj.gameLevels);
   }
 }
 
@@ -54,6 +59,7 @@ class PictogramAdapter extends TypeAdapter<Pictogram> {
       labelAr: reader.readString(),
       image: reader.readString(),
       category: reader.readString(),
+      audioUrl: reader.readString(),
     );
   }
 
@@ -64,7 +70,8 @@ class PictogramAdapter extends TypeAdapter<Pictogram> {
       ..writeString(obj.labelFr)
       ..writeString(obj.labelAr)
       ..writeString(obj.image)
-      ..writeString(obj.category);
+      ..writeString(obj.category)
+      ..writeString(obj.audioUrl);
   }
 }
 
@@ -100,6 +107,8 @@ class RoutineAdapter extends TypeAdapter<Routine> {
       moment: reader.readString(),
       steps: reader.readList().cast<RoutineStep>(),
       reminder: reader.read() as String?,
+      progressDate: reader.readString(),
+      progressSteps: reader.readInt(),
     );
   }
 
@@ -110,7 +119,9 @@ class RoutineAdapter extends TypeAdapter<Routine> {
       ..writeString(obj.name)
       ..writeString(obj.moment)
       ..writeList(obj.steps)
-      ..write(obj.reminder);
+      ..write(obj.reminder)
+      ..writeString(obj.progressDate)
+      ..writeInt(obj.progressSteps);
   }
 }
 

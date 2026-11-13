@@ -228,12 +228,13 @@ final childRoutinesProvider = StreamProvider.family<List<Routine>, ChildKey>((
   ref,
   key,
 ) {
-  if (ref.watch(authStateProvider).value == null) {
-    return Stream.value(const []);
-  }
+  final user = ref.watch(authStateProvider).value;
+  if (user == null) return Stream.value(const []);
   return RoutineRepository(
     FirebaseFirestore.instance,
-    key.parentId,
+    // Les enfants du parent n'ont pas `parentId` (c'est le chemin) : vide,
+    // c'est un enfant du parent connecté.
+    key.parentId.isEmpty ? user.uid : key.parentId,
     ref.watch(localCacheProvider),
     ref.watch(syncServiceProvider),
   ).watchRoutines(key.childId);

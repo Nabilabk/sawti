@@ -1,6 +1,9 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/language_sync.dart';
+
 import 'package:go_router/go_router.dart';
 
 import '../../../app/parent_theme.dart';
@@ -160,13 +163,15 @@ class AccountTab extends ConsumerWidget {
                   ButtonSegment(value: 'ar', label: Text('common.arabic'.tr())),
                 ],
                 selected: {context.locale.languageCode},
+                // Langue de l'espace parent ; l'espace enfant suit la
+                // langue du profil de l'enfant.
                 onSelectionChanged: (value) =>
-                    context.setLocale(Locale(value.first)),
+                    ref.read(parentLanguageProvider.notifier).set(value.first),
               ),
             ],
           ),
         ),
-                const SizedBox(height: 12),
+        const SizedBox(height: 12),
         ParentCard(
           padding: EdgeInsets.zero,
           child: ListTile(

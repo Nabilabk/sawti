@@ -85,6 +85,14 @@ class ChildRepository {
     return childId;
   }
 
+  /// Enregistre le plus haut niveau débloqué par l'enfant dans [game]
+  /// (seul ce champ change ; marche sans Internet).
+  Future<void> saveGameLevel(String childId, String game, int level) {
+    return _sync.write([
+      WriteOp.update(_childPath(childId), {'niveauxJeux.$game': level}),
+    ]);
+  }
+
   /// Modifie le prénom, l'âge, la langue et la photo. Les autres champs
   /// (comme la liste des thérapeutes) ne sont pas touchés.
   Future<void> updateProfile(Child child) {

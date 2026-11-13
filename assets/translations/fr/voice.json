@@ -1,0 +1,16 @@
+{
+  "has_voice": "Votre voix est enregistrée pour ce pictogramme.",
+  "no_voice": "Enregistrez votre voix (darija, voix de maman…) : elle remplacera la voix de synthèse.",
+  "record": "Enregistrer ma voix",
+  "recording": "Parlez… encore {seconds} s",
+  "stop": "Arrêter",
+  "listen": "Réécouter",
+  "retry": "Recommencer",
+  "validate": "Valider",
+  "play_current": "Écouter ma voix",
+  "remove": "Supprimer ma voix",
+  "saved": "Voix enregistrée.",
+  "permission": "Autorisez le micro dans les réglages du téléphone pour enregistrer votre voix.",
+  "record_error": "Impossible d'enregistrer. Réessayez.",
+  "save_error": "La voix n'a pas pu être enregistrée. Réessayez."
+}

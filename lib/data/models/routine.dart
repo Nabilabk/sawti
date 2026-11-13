@@ -7,20 +7,14 @@ const Map<String, String> routineMoments = {
 
 /// Une étape d'une routine : un pictogramme de l'enfant et sa durée.
 class RoutineStep {
-  const RoutineStep({
-    required this.pictogramId,
-    required this.durationMinutes,
-  });
+  const RoutineStep({required this.pictogramId, required this.durationMinutes});
 
   /// Id d'un document de `children/{childId}/pictograms`.
   final String pictogramId;
   final int durationMinutes;
 
   Map<String, dynamic> toMap() {
-    return {
-      'pictogramId': pictogramId,
-      'durationMinutes': durationMinutes,
-    };
+    return {'pictogramId': pictogramId, 'durationMinutes': durationMinutes};
   }
 
   factory RoutineStep.fromMap(Map<String, dynamic> map) {
@@ -40,6 +34,8 @@ class Routine {
     required this.moment,
     required this.steps,
     this.reminder,
+    this.progressDate = '',
+    this.progressSteps = 0,
   });
 
   /// Vide pour une routine pas encore enregistrée.
@@ -56,6 +52,17 @@ class Routine {
   /// pour aucun rappel. Champ `rappel` dans Firestore.
   final String? reminder;
 
+  /// Jour (`AAAA-MM-JJ`) et nombre d'étapes faites ce jour-là : champ
+  /// `avancement` dans Firestore. Gardé en ligne pour ne pas repartir de
+  /// zéro quand l'app est fermée puis rouverte (ou sur un autre appareil).
+  final String progressDate;
+  final int progressSteps;
+
+  /// Étapes faites aujourd'hui (0 si l'avancement date d'un autre jour).
+  int stepsDoneOn(DateTime day) => progressDate == routineDay(day)
+      ? progressSteps.clamp(0, steps.length)
+      : 0;
+
   /// Durée totale, en minutes.
   int get totalMinutes =>
       steps.fold(0, (total, step) => total + step.durationMinutes);
@@ -67,11 +74,14 @@ class Routine {
       'moment': moment,
       'steps': [for (final step in steps) step.toMap()],
       if (reminder != null) 'rappel': reminder,
+      if (progressDate.isNotEmpty)
+        'avancement': {'date': progressDate, 'etapes': progressSteps},
     };
   }
 
   factory Routine.fromMap(String id, Map<String, dynamic> map) {
     final steps = map['steps'] as List<dynamic>? ?? const [];
+    final progress = map['avancement'];
     return Routine(
       id: id,
       name: map['name'] as String? ?? '',
@@ -81,6 +91,15 @@ class Routine {
           RoutineStep.fromMap(Map<String, dynamic>.from(step as Map)),
       ],
       reminder: map['rappel'] as String?,
+      progressDate: progress is Map ? progress['date'] as String? ?? '' : '',
+      progressSteps: progress is Map
+          ? (progress['etapes'] as num?)?.toInt() ?? 0
+          : 0,
     );
   }
 }
+
+/// Un jour au format `AAAA-MM-JJ` (clé de l'avancement d'une routine).
+String routineDay(DateTime day) =>
+    '${day.year}-${day.month.toString().padLeft(2, '0')}-'
+    '${day.day.toString().padLeft(2, '0')}';

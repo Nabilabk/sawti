@@ -8,7 +8,7 @@ import 'package:easy_localization/easy_localization.dart';
 class ModuleAssetLoader extends AssetLoader {
   const ModuleAssetLoader();
 
-    static const List<String> modules = [
+  static const List<String> modules = [
     'common',
     'auth',
     'communication',
@@ -22,6 +22,8 @@ class ModuleAssetLoader extends AssetLoader {
     'rewards',
     'about',
     'onboarding',
+    'games',
+    'voice',
   ];
 
   @override

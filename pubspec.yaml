@@ -63,6 +63,9 @@ dependencies:
   http: ^1.6.0
   package_info_plus: ^10.2.2
   introduction_screen: ^5.0.1
+  record: ^7.2.0
+  just_audio: ^0.10.6
+  path_provider: ^2.1.6
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -92,6 +95,7 @@ flutter:
     - assets/translations/fr/
     - assets/translations/ar/
     - assets/stickers/
+    - assets/sounds/
 
   # Polices de l'espace parent (licence OFL, voir assets/fonts/OFL-*.txt).
   fonts:

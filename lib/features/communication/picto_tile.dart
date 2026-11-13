@@ -3,11 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
 import '../../core/pictogram_image.dart';
-import '../../core/tts_service.dart';
+import '../../core/voice_player.dart';
 import '../../data/models/pictogram.dart';
 import '../settings/settings_provider.dart';
 
-/// Une case du tableau : l'image et le mot. Un appui fait lire le mot.
+/// Une case du tableau : l'image et le mot. Un appui fait entendre la voix
+/// enregistrée par le parent si elle existe, sinon la synthèse vocale.
 class PictoTile extends ConsumerWidget {
   const PictoTile({
     super.key,
@@ -37,7 +38,7 @@ class PictoTile extends ConsumerWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () {
-            ref.read(ttsServiceProvider).speak(label, language);
+            ref.read(voicePlayerProvider).speakPictogram(pictogram, language);
             onTap?.call();
           },
           child: Padding(
@@ -58,10 +59,10 @@ class PictoTile extends ConsumerWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? AppTheme.text
-                            : null,
-                      ),
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? AppTheme.text
+                        : null,
+                  ),
                 ),
               ],
             ),

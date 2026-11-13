@@ -1,0 +1,76 @@
+{
+  "title": "Jeux",
+  "titles": {
+    "emotions": "Les émotions",
+    "memoire": "Mémoire",
+    "image_mot": "Image et mot",
+    "tri": "Couleurs et formes"
+  },
+  "level": "Niveau {level}",
+  "level_locked": "Niveau {level} : pas encore débloqué",
+  "pause": "Pause",
+  "pause_title": "Pause",
+  "resume": "Reprendre",
+  "quit": "Quitter la partie",
+  "listen_again": "Réécouter",
+  "end_title": "Bravo !",
+  "score": "{score} bonnes réponses sur 10",
+  "stars_won": "{count} étoiles gagnées",
+  "level_unlocked": "Nouveau niveau débloqué !",
+  "replay": "Rejouer",
+  "back": "Retour",
+  "load_error": "Le jeu n'a pas pu se charger.",
+  "bravo": "Bravo !",
+  "emotions": {
+    "show_me": "Montre-moi : {name}",
+    "how_feels": "Comment il se sent ?",
+    "names": {
+      "content": "content",
+      "triste": "triste",
+      "en_colere": "en colère",
+      "peur": "peur",
+      "surpris": "surpris",
+      "fatigue": "fatigué"
+    },
+    "situations": {
+      "cadeau": "Il reçoit un cadeau.",
+      "glace": "Il mange une bonne glace.",
+      "gateau": "Le gâteau est tombé par terre.",
+      "pluie": "Il pleut, il ne peut pas aller au parc.",
+      "jouet": "Son frère lui prend son jouet.",
+      "bonbon": "On ne lui donne pas de bonbon.",
+      "orage": "Il y a un gros orage.",
+      "monstre": "Il voit un monstre dans un livre.",
+      "anniversaire": "Tout le monde crie : joyeux anniversaire !",
+      "chien": "Un chien arrive tout à coup.",
+      "journee": "Il a joué toute la journée.",
+      "soir": "Il est tard, il met son pyjama."
+    }
+  },
+  "memory": {
+    "instruction": "Trouve les deux images pareilles."
+  },
+  "image_word": {
+    "touch": "Montre-moi : {word}",
+    "which_word": "Quel est le bon mot ?",
+    "choose_category": "Choisis les mots",
+    "empty": "Pas encore de mots dans cette catégorie."
+  },
+  "sorting": {
+    "by_color": "Range chaque objet dans le panier de sa couleur.",
+    "by_shape": "Range chaque objet dans le panier de sa forme.",
+    "colors": {
+      "rouge": "rouge",
+      "bleu": "bleu",
+      "jaune": "jaune",
+      "vert": "vert"
+    },
+    "shapes": {
+      "rond": "rond",
+      "carre": "carré",
+      "triangle": "triangle",
+      "etoile": "étoile"
+    }
+  },
+  "no_child": "Pas encore de jeux, demande à papa ou maman."
+}

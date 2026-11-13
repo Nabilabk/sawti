@@ -1,7 +1,11 @@
 import 'dart:ui' as ui;
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/language_sync.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:introduction_screen/introduction_screen.dart';
 
@@ -53,8 +57,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   Widget _icon(IconData icon) => Center(
-        child: Icon(icon, size: 120, color: Theme.of(context).colorScheme.primary),
-      );
+    child: Icon(icon, size: 120, color: Theme.of(context).colorScheme.primary),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -132,8 +136,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     ),
                   ],
                   selected: {context.locale.languageCode},
-                  onSelectionChanged: (selection) =>
-                      context.setLocale(Locale(selection.first)),
+                  onSelectionChanged: (selection) {
+                    context.setLocale(Locale(selection.first));
+                    ref
+                        .read(parentLanguageProvider.notifier)
+                        .set(selection.first);
+                  },
                 ),
               ],
             ),
@@ -177,7 +185,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         dotsDecorator: DotsDecorator(
           activeColor: Theme.of(context).colorScheme.primary,
         ),
-       
       ),
     );
   }

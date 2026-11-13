@@ -89,7 +89,8 @@ class PictogramRepository {
     await _sync.write([WriteOp.set(doc.path, pictogram.toMap())]);
     await Monitoring.pictoAjoute(source: 'photo');
   }
-    /// Ajoute un pictogramme ARASAAC : l'image reste une adresse https
+
+  /// Ajoute un pictogramme ARASAAC : l'image reste une adresse https
   /// (mise en cache sur l'appareil par PictogramImage).
   Future<void> addPictogramFromUrl({
     required String childId,
@@ -108,6 +109,40 @@ class PictogramRepository {
     );
     await _sync.write([WriteOp.set(doc.path, pictogram.toMap())]);
     await Monitoring.pictoAjoute(source: 'arasaac');
+  }
+
+  /// Taille maximale d'une voix enregistrée (5 s en AAC : environ 30 Ko).
+  static const int maxVoiceBytes = 300 * 1024;
+
+  /// Enregistre la voix du parent sur le pictogramme, dans le champ
+  /// `audioUrl`. Comme les photos, le son est rangé dans le document
+  /// (`data:audio/mp4;base64,...`) : pas besoin de Firebase Storage
+  /// (forfait payant Blaze), et la voix marche hors ligne.
+  /// Lève une [ArgumentError] si le son dépasse [maxVoiceBytes].
+  Future<void> setVoice({
+    required String childId,
+    required String pictogramId,
+    required Uint8List audio,
+    String mimeType = 'audio/mp4',
+  }) async {
+    if (audio.length > maxVoiceBytes) {
+      throw ArgumentError('Voix trop lourde : ${audio.length} octets.');
+    }
+    await _sync.write([
+      WriteOp.update(_pictograms(childId).doc(pictogramId).path, {
+        'audioUrl': 'data:$mimeType;base64,${base64Encode(audio)}',
+      }),
+    ]);
+  }
+
+  /// Retire la voix du parent : le mot est de nouveau lu par la synthèse
+  /// vocale.
+  Future<void> removeVoice(String childId, String pictogramId) {
+    return _sync.write([
+      WriteOp.update(_pictograms(childId).doc(pictogramId).path, {
+        'audioUrl': '',
+      }),
+    ]);
   }
 
   /// Retire le pictogramme du tableau de l'enfant (avec sa photo, qui est

@@ -6,6 +6,7 @@ class Pictogram {
     required this.labelAr,
     required this.image,
     required this.category,
+    this.audioUrl = '',
   });
 
   final String id;
@@ -18,6 +19,12 @@ class Pictogram {
   /// Catégorie, par exemple `besoins`, `émotions` ou `personnes`.
   final String category;
 
+  /// Voix enregistrée par le parent (`data:audio/mp4;base64,...` ou adresse
+  /// `https://...`), vide sinon : la synthèse vocale lit alors le mot.
+  final String audioUrl;
+
+  bool get hasVoice => audioUrl.isNotEmpty;
+
   /// L'id n'est pas stocké dans le document : c'est le nom du document.
   Map<String, dynamic> toMap() {
     return {
@@ -25,6 +32,7 @@ class Pictogram {
       'labelAr': labelAr,
       'image': image,
       'category': category,
+      'audioUrl': audioUrl,
     };
   }
 
@@ -35,6 +43,7 @@ class Pictogram {
       labelAr: map['labelAr'] as String? ?? '',
       image: map['image'] as String? ?? '',
       category: map['category'] as String? ?? '',
+      audioUrl: map['audioUrl'] as String? ?? '',
     );
   }
 }

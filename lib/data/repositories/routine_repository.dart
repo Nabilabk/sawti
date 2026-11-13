@@ -59,6 +59,16 @@ class RoutineRepository {
     return _sync.write([WriteOp.set(doc.path, routine.toMap())]);
   }
 
+  /// Enregistre le nombre d'étapes faites aujourd'hui (marche sans
+  /// Internet, envoyé au retour de la connexion).
+  Future<void> saveProgress(String childId, String routineId, int steps) {
+    return _sync.write([
+      WriteOp.update(_routines(childId).doc(routineId).path, {
+        'avancement': {'date': routineDay(DateTime.now()), 'etapes': steps},
+      }),
+    ]);
+  }
+
   Future<void> deleteRoutine(String childId, String routineId) {
     return _sync.write([
       WriteOp.delete(_routines(childId).doc(routineId).path),

@@ -6,6 +6,26 @@ import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
 
+/// Charge à l'avance les images [images] (pictogrammes `assets/...` ou
+/// adresses `https://...`, gardées en cache sur l'appareil), pour qu'elles
+/// s'affichent sans attendre. Les photos `data:` sont ignorées.
+Future<void> precachePictograms(
+  BuildContext context,
+  Iterable<String> images,
+) async {
+  for (final image in images.toSet()) {
+    if (!context.mounted) return;
+    final ImageProvider? provider = image.startsWith('assets/')
+        ? AssetImage(image)
+        : image.startsWith('http')
+        ? CachedNetworkImageProvider(image)
+        : null;
+    if (provider == null) continue;
+    // Sans Internet, une image en ligne peut manquer : ce n'est pas grave.
+    await precacheImage(provider, context, onError: (_, _) {});
+  }
+}
+
 /// L'image d'un pictogramme : un fichier de `assets/` pour ceux de base,
 /// une photo `data:image/...;base64,...` pour ceux ajoutés par le parent,
 /// ou une adresse `https://...` (ARASAAC), gardée en cache sur l'appareil
