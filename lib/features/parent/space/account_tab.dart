@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/parent_theme.dart';
 import '../../../app/router.dart';
+import '../../../core/monitoring.dart';
 import '../../../core/widgets/child_avatar.dart';
 import '../../../data/repositories/child_repository.dart';
 import '../auth_service.dart';
@@ -21,6 +22,40 @@ import 'parent_space_widgets.dart';
 class AccountTab extends ConsumerWidget {
   const AccountTab({super.key});
 
+  /// Envoie une erreur de test à Crashlytics, après confirmation (étape 3
+  /// de la configuration Firebase, et démonstration).
+  Future<void> _confirmTestCrash(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (!Monitoring.isActive) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('space.account.testCrashReleaseOnly'.tr())),
+      );
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('space.account.testCrashTitle'.tr()),
+        content: Text('space.account.testCrashText'.tr()),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text('common.cancel'.tr()),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text('space.account.testCrashSend'.tr()),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    messenger.showSnackBar(
+      SnackBar(content: Text('space.account.testCrashSent'.tr())),
+    );
+    Monitoring.throwTestException();
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final parent = ref.watch(currentParentProvider).value;
@@ -32,35 +67,39 @@ class AccountTab extends ConsumerWidget {
       children: [
         PageHeader(title: 'space.nav.account'.tr()),
         const SizedBox(height: 16),
-        ParentCard(
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 26,
-                backgroundColor: ParentColors.accentSoft,
-                child: Text(
-                  name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-                  style: ParentTheme.display(20, color: ParentColors.ink),
+        // Appui long sur le profil : test Crashlytics (caché aux parents).
+        GestureDetector(
+          onLongPress: () => _confirmTestCrash(context),
+          child: ParentCard(
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 26,
+                  backgroundColor: ParentColors.accentSoft,
+                  child: Text(
+                    name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+                    style: ParentTheme.display(20, color: ParentColors.ink),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      style: ParentTheme.body(17, weight: FontWeight.w600),
-                    ),
-                    if (parent != null)
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        parent.email,
-                        style: Theme.of(context).textTheme.bodySmall,
+                        name,
+                        style: ParentTheme.body(17, weight: FontWeight.w600),
                       ),
-                  ],
+                      if (parent != null)
+                        Text(
+                          parent.email,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 24),
