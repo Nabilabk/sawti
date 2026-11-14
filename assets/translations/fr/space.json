@@ -73,6 +73,11 @@
     "therapistsCount": "{} thérapeute(s) avec accès",
     "preferences": "Préférences",
     "app": "Application",
-    "childSpaceHint": "Revenir à l'écran de l'enfant"
+    "childSpaceHint": "Revenir à l'écran de l'enfant",
+    "testCrashTitle": "Tester Crashlytics",
+    "testCrashText": "Envoyer une erreur de test à Firebase Crashlytics ? L'app continue de marcher normalement.",
+    "testCrashSend": "Envoyer",
+    "testCrashSent": "Erreur de test envoyée. Elle apparaît dans la console Firebase d'ici quelques minutes (rouvrez l'app si besoin).",
+    "testCrashReleaseOnly": "Crashlytics ne marche que sur un téléphone, avec flutter run --release."
   }
 }
