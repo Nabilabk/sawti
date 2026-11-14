@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/widgets/pictogram_grid.dart';
 import '../../data/models/pictogram.dart';
 import '../../data/pictograms_data.dart' show pictogramCategories;
 import '../../data/repositories/pictogram_repository.dart';
@@ -81,9 +82,12 @@ class _CommunicationScreenState
               : TabBarView(
                   children: [
                     for (final category in categories)
-                      _PictogramGrid(
-                        pictograms: byCategory[category]!,
-                        language: _language,
+                      PictogramGrid(
+                        itemCount: byCategory[category]!.length,
+                        itemBuilder: (context, index) => PictoTile(
+                          pictogram: byCategory[category]![index],
+                          language: _language,
+                        ),
                       ),
                   ],
                 ),
@@ -96,31 +100,4 @@ class _CommunicationScreenState
 String _categoryLabel(String category) {
   if (category.isEmpty) return category;
   return category[0].toUpperCase() + category.substring(1);
-}
-
-class _PictogramGrid extends StatelessWidget {
-  const _PictogramGrid({required this.pictograms, required this.language});
-
-  final List<Pictogram> pictograms;
-  final String language;
-
-  @override
-  Widget build(BuildContext context) {
-    return GridView.builder(
-      padding: const EdgeInsets.all(16),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: 0.85,
-      ),
-      itemCount: pictograms.length,
-      itemBuilder: (context, index) {
-        return PictoTile(
-          pictogram: pictograms[index],
-          language: language,
-        );
-      },
-    );
-  }
 }

@@ -31,6 +31,9 @@ class AppTheme {
       surface: background,
       onSurface: text,
     );
+    
+  
+  
 
     final textTheme = _textTheme();
 
@@ -75,6 +78,90 @@ class AppTheme {
         contentTextStyle: textTheme.bodyMedium?.copyWith(color: Colors.white),
         shape: _roundedShape,
       ),
+    );
+  }
+    /// Thème à contraste élevé : fond blanc, texte noir.
+  static ThemeData get highContrast {
+    final base = light;
+    final textTheme = base.textTheme.apply(
+      bodyColor: Colors.black,
+      displayColor: Colors.black,
+    );
+
+    return base.copyWith(
+      scaffoldBackgroundColor: Colors.white,
+      colorScheme: base.colorScheme.copyWith(
+        primary: const Color(0xFF1F4E79),
+        onPrimary: Colors.white,
+        surface: Colors.white,
+        onSurface: Colors.black,
+      ),
+      textTheme: textTheme,
+      appBarTheme: base.appBarTheme.copyWith(
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black,
+        titleTextStyle: textTheme.titleLarge,
+      ),
+    );
+  }
+    /// Thème sombre : fond gris foncé doux, texte clair.
+  static ThemeData get dark => _dark(
+        background: const Color(0xFF1E2329),
+        card: const Color(0xFF2A313A),
+        foreground: const Color(0xFFE8ECEF),
+        primary: primary,
+        onPrimary: const Color(0xFF10151A),
+      );
+
+  /// Thème sombre à contraste élevé : fond noir, texte blanc.
+  static ThemeData get darkHighContrast => _dark(
+        background: Colors.black,
+        card: const Color(0xFF1A1A1A),
+        foreground: Colors.white,
+        primary: const Color(0xFF9CC8F0),
+        onPrimary: Colors.black,
+      );
+
+  /// Choisit le thème selon les réglages sensoriels.
+  static ThemeData forSettings({
+    required bool sombre,
+    required bool contraste,
+  }) {
+    if (sombre) return contraste ? darkHighContrast : dark;
+    return contraste ? highContrast : light;
+  }
+
+  static ThemeData _dark({
+    required Color background,
+    required Color card,
+    required Color foreground,
+    required Color primary,
+    required Color onPrimary,
+  }) {
+    final base = light;
+    final textTheme = base.textTheme.apply(
+      bodyColor: foreground,
+      displayColor: foreground,
+    );
+
+    return base.copyWith(
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: primary,
+        brightness: Brightness.dark,
+        primary: primary,
+        onPrimary: onPrimary,
+        surface: background,
+        onSurface: foreground,
+      ),
+      scaffoldBackgroundColor: background,
+      textTheme: textTheme,
+      appBarTheme: base.appBarTheme.copyWith(
+        backgroundColor: background,
+        foregroundColor: foreground,
+        titleTextStyle: textTheme.titleLarge,
+      ),
+      cardTheme: base.cardTheme.copyWith(color: card),
+      snackBarTheme: base.snackBarTheme.copyWith(backgroundColor: card),
     );
   }
 

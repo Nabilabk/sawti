@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme.dart';
 import '../../core/pictogram_image.dart';
 import '../../core/tts_service.dart';
 import '../../data/models/pictogram.dart';
+import '../settings/settings_provider.dart';
 
 /// Une case du tableau : l'image et le mot. Un appui fait lire le mot.
 class PictoTile extends ConsumerWidget {
@@ -25,11 +27,13 @@ class PictoTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final label = language == 'ar' ? pictogram.labelAr : pictogram.labelFr;
+    final size = ref.watch(settingsProvider).tailleImages.pixels;
 
     return Semantics(
       button: true,
       label: label,
       child: Card(
+        color: Colors.white,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () {
@@ -40,7 +44,9 @@ class PictoTile extends ConsumerWidget {
             padding: const EdgeInsets.all(8),
             child: Column(
               children: [
-                Expanded(
+                SizedBox(
+                  width: size,
+                  height: size,
                   // Gère à la fois les assets/ (pictogrammes de base) et
                   // les photos du parent (data:...;base64,...).
                   child: PictogramImage(pictogram.image),
@@ -51,7 +57,11 @@ class PictoTile extends ConsumerWidget {
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? AppTheme.text
+                            : null,
+                      ),
                 ),
               ],
             ),
