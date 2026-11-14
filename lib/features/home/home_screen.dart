@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
 import '../../app/theme.dart';
-import '../parent/parent_lock_dialog.dart';
+import '../parent/lock/parent_lock_button.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -50,16 +50,9 @@ class HomeScreen extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const _StarButton(),
-                      IconButton(
-                        tooltip: 'parent.title'.tr(),
-                        icon: const Icon(Icons.lock_outline_rounded),
+                      ParentLockButton(
                         color: AppTheme.text,
-                        onPressed: () async {
-                          if (await showParentLock(context) &&
-                              context.mounted) {
-                            context.go(AppRoutes.parent);
-                          }
-                        },
+                        onUnlocked: () => context.go(AppRoutes.parent),
                       ),
                     ],
                   ),

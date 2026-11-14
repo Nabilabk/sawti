@@ -19,6 +19,22 @@ class AuthService {
 
   Stream<User?> authStateChanges() => _auth.authStateChanges();
 
+  /// L'identifiant du compte connecté sur l'appareil, ou `null`.
+  String? get currentUid => _auth.currentUser?.uid;
+
+  /// Vérifie le mot de passe du compte connecté (il faut Internet).
+  /// Lance une [FirebaseAuthException] s'il est faux.
+  Future<User> reauthenticate(String password) async {
+    final user = _auth.currentUser;
+    if (user == null || user.email == null) {
+      throw FirebaseAuthException(code: 'user-not-found');
+    }
+    await user.reauthenticateWithCredential(
+      EmailAuthProvider.credential(email: user.email!, password: password),
+    );
+    return user;
+  }
+
   /// Crée le compte. Le profil va dans `parents/{uid}`, ou dans
   /// `therapists/{uid}` si [therapist] est vrai.
   Future<void> signUp(
@@ -60,13 +76,7 @@ class AuthService {
   /// Firebase demande une connexion récente pour supprimer un compte : le
   /// mot de passe est donc redemandé. Il faut Internet.
   Future<void> deleteAccount(String password) async {
-    final user = _auth.currentUser;
-    if (user == null || user.email == null) {
-      throw FirebaseAuthException(code: 'user-not-found');
-    }
-    await user.reauthenticateWithCredential(
-      EmailAuthProvider.credential(email: user.email!, password: password),
-    );
+    final user = await reauthenticate(password);
     final uid = user.uid;
     final parentDoc = _firestore.collection('parents').doc(uid);
 

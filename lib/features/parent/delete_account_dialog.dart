@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/sync/sync_service.dart';
 import 'auth_service.dart';
+import 'lock/pin_store.dart';
 
 /// « Supprimer mon compte et mes données » : explique ce qui sera
 /// supprimé, redemande le mot de passe, puis supprime tout.
@@ -48,7 +49,9 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
       _error = null;
     });
     try {
+      final uid = ref.read(authServiceProvider).currentUid;
       await ref.read(authServiceProvider).deleteAccount(_password.text);
+      if (uid != null) await ref.read(pinStoreProvider).clear(uid);
       await ref.read(selectedChildIdProvider.notifier).select(null);
       if (mounted) Navigator.of(context).pop();
     } catch (error) {

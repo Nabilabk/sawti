@@ -13,6 +13,7 @@ import '../../../data/repositories/child_repository.dart';
 import '../auth_service.dart';
 import '../child_actions.dart';
 import '../delete_account_dialog.dart';
+import '../parent_lock_dialog.dart';
 import 'parent_space_widgets.dart';
 
 /// Onglet « Compte » : profil du parent, enfants, thérapeutes, langue,
@@ -180,6 +181,21 @@ class AccountTab extends ConsumerWidget {
             title: Text('settings.title'.tr()),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push(AppRoutes.settings),
+          ),
+        ),
+        const SizedBox(height: 12),
+        ParentCard(
+          padding: EdgeInsets.zero,
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+            leading: const IconBadge(icon: Icons.pin_outlined),
+            title: Text('parent.lockPinTile'.tr()),
+            subtitle: Text('parent.lockPinTileHint'.tr()),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              final uid = ref.read(authServiceProvider).currentUid;
+              if (uid != null) showCreatePinDialog(context, uid: uid);
+            },
           ),
         ),
         const SizedBox(height: 12),
