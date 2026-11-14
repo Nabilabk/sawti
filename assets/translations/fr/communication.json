@@ -12,5 +12,14 @@
   "scared": "Effrayé",
   "calm": "Calme",
   "surprised": "Surpris",
-  "greeting": "Salutations"
+  "greeting": "Salutations",
+  "no_pictograms": "Pas encore de pictogramme, demande à papa ou maman.",
+  "categories": {
+    "routine": "Routine",
+    "émotions": "Émotions",
+    "lieux": "Lieux",
+    "personnes": "Personnes",
+    "réponses": "Réponses",
+    "besoins": "Besoins"
+  }
 }

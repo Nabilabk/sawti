@@ -9,5 +9,8 @@
   "size_large": "كبيرة",
   "high_contrast": "تباين عالٍ",
   "dark_mode": "الوضع الداكن",
-  "preview": "معاينة"
+  "preview": "معاينة",
+  "voice_speed": "سرعة الصوت",
+  "speed_slow": "بطيئة",
+  "speed_normal": "عادية"
 }

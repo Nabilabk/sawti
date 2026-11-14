@@ -9,5 +9,8 @@
   "size_large": "Grande",
   "high_contrast": "Contraste élevé",
   "dark_mode": "Mode sombre",
-  "preview": "Aperçu"
+  "preview": "Aperçu",
+  "voice_speed": "Vitesse de la voix",
+  "speed_slow": "Lente",
+  "speed_normal": "Normale"
 }

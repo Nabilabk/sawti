@@ -11,7 +11,7 @@ class TtsService {
   final FlutterTts _tts = FlutterTts();
 
   /// Vitesse de lecture (lente, pour bien comprendre).
-  static const double speechRate = 0.4;
+  
 
   /// Lit [texte] dans la [langue] demandée : `fr` (français) ou `ar` (arabe).
   /// Ne dit rien si le parent a coupé le son dans les réglages sensoriels.
@@ -21,7 +21,7 @@ class TtsService {
 
     await _tts.stop();
     await _tts.setLanguage(langue == 'ar' ? 'ar-SA' : 'fr-FR');
-    await _tts.setSpeechRate(speechRate);
+    await _tts.setSpeechRate(settings.vitesseVoix.rate);
     await _tts.setVolume(settings.volume);
     await _tts.speak(texte);
   }

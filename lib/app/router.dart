@@ -15,6 +15,7 @@ import '../features/parent/signup_screen.dart';
 import '../features/parent/therapists_screen.dart';
 import '../features/progress/progress_screen.dart';
 import '../features/schedule/schedule_screen.dart';
+import '../features/rewards/stars_screen.dart';
 
 /// Chemins de navigation de l'application.
 class AppRoutes {
@@ -31,6 +32,9 @@ class AppRoutes {
 
   /// Espace de planification.
   static const String schedule = '/schedule';
+  
+  /// Mes étoiles (autocollants).
+  static const String stars = '/stars';
 
   /// Inscription d'un parent.
   static const String signup = '/parent/signup';
@@ -75,6 +79,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'schedule',
             builder: (context, state) => const ScheduleScreen(),
+          ),
+          GoRoute(
+            path: 'stars',
+            builder: (context, state) => const StarsScreen(),
           ),
           GoRoute(
             path: 'parent',

@@ -19,6 +19,7 @@ class ModuleAssetLoader extends AssetLoader {
     'therapist',
     'reminders',
     'space',
+    'rewards',
   ];
 
   @override

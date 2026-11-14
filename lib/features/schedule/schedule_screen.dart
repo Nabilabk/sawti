@@ -12,6 +12,7 @@ import '../../data/models/pictogram.dart';
 import '../../data/models/routine.dart';
 import '../../data/repositories/pictogram_repository.dart';
 import '../../data/repositories/routine_repository.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 /// « Ma journée » : les étapes de la routine de l'enfant actif, lues
 /// depuis Firestore (voir [routinesProvider]).
@@ -43,18 +44,18 @@ class ScheduleScreen extends ConsumerWidget {
       loading: () => const _SchedulePlaceholder(
         child: CircularProgressIndicator(),
       ),
-      error: (_, _) => const _SchedulePlaceholder(
+      error: (_, _) =>  _SchedulePlaceholder(
         child: Text(
-          "Impossible de charger la routine pour l'instant.",
+          'my_day.load_error'.tr(),
           textAlign: TextAlign.center,
         ),
       ),
       data: (list) {
         final routine = _selectRoutine(list);
         if (routine == null) {
-          return const _SchedulePlaceholder(
+          return _SchedulePlaceholder(
             child: Text(
-              'Pas encore de routine, demande à papa ou maman.',
+              'my_day.no_routine'.tr(),
               textAlign: TextAlign.center,
             ),
           );
@@ -74,7 +75,7 @@ class _SchedulePlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Ma journée')),
+      appBar: AppBar(title: Text('my_day.title'.tr())),
       body: SafeArea(
         child: Center(
           child: Padding(padding: const EdgeInsets.all(24), child: child),
@@ -159,10 +160,11 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
     });
   }
 
-  void _speakCurrent(Map<String, Pictogram> pictogramsById) {
-    final pictogramId = widget.routine.steps[_current].pictogramId;
-    final label = pictogramsById[pictogramId]?.labelFr ?? '';
-    ref.read(ttsServiceProvider).speak(label, 'fr');
+    void _speakCurrent(Map<String, Pictogram> pictogramsById) {
+    final lang = context.locale.languageCode;
+    final picto = pictogramsById[widget.routine.steps[_current].pictogramId];
+    final label = (lang == 'ar' ? picto?.labelAr : picto?.labelFr) ?? '';
+    ref.read(ttsServiceProvider).speak(label, lang);
   }
 
   void _nextStep() {
@@ -191,6 +193,13 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
     if (index == _current) return _StepStatus.current;
     return _StepStatus.upcoming;
   }
+    /// Titre traduit selon le moment ; sinon le nom écrit par le parent.
+  String get _title => switch (widget.routine.moment) {
+        'matin' => 'my_day.morning'.tr(),
+        'apres-midi' => 'my_day.afternoon'.tr(),
+        'soir' => 'my_day.evening'.tr(),
+        _ => widget.routine.name,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -200,7 +209,7 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
     };
 
     return Scaffold(
-      appBar: AppBar(title: Text(widget.routine.name)),
+      appBar: AppBar(title: Text(_title)),
       body: SafeArea(
         child: Column(
           children: [
@@ -248,14 +257,14 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
                         const _BravoStar(),
                         const SizedBox(height: 8),
                         Text(
-                          'Bravo !',
+                          'my_day.bravo'.tr(),
                           style: Theme.of(context).textTheme.headlineLarge,
                         ),
                         const SizedBox(height: 16),
                         OutlinedButton.icon(
                           onPressed: _restart,
                           icon: const Icon(Icons.replay_rounded),
-                          label: const Text('Recommencer'),
+                          label: Text('my_day.restart'.tr()),
                         ),
                       ],
                     )
@@ -290,7 +299,7 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
                                 backgroundColor: Colors.green,
                               ),
                               icon: const Icon(Icons.check_rounded),
-                              label: const Text('Fini !'),
+                              label: Text('my_day.done'.tr()),
                             ),
                           ),
                         ),
@@ -372,7 +381,9 @@ class _StepView extends StatelessWidget {
       _StepStatus.upcoming => upcomingSize,
       _StepStatus.done => doneSize,
     };
-    final label = pictogram?.labelFr ?? '';
+    final lang = context.locale.languageCode;
+    final label =
+        (lang == 'ar' ? pictogram?.labelAr : pictogram?.labelFr) ?? '';
 
     // PictogramImage gère à la fois les images de assets/ (pictogrammes
     // de base) et les photos prises par le parent (data:...;base64,...).

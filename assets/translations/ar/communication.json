@@ -12,5 +12,14 @@
   "scared": "خائف",
   "calm": "هادئ",
   "surprised": "متفاجئ",
-  "greeting": "التحيات"
+  "greeting": "التحيات",
+  "no_pictograms": "لا توجد رموز بعد، اطلب من بابا أو ماما.",
+  "categories": {
+    "routine": "الروتين",
+    "émotions": "المشاعر",
+    "lieux": "الأماكن",
+    "personnes": "الأشخاص",
+    "réponses": "الإجابات",
+    "besoins": "الاحتياجات"
+  }
 }

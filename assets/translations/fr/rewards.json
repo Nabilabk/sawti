@@ -1,0 +1,10 @@
+{
+  "title": "Mes étoiles",
+  "total": "{count} étoiles",
+  "next": "Encore {count} étoiles pour : {name}",
+  "all_done": "Bravo, tu as tous les autocollants !",
+  "locked": "Autocollant verrouillé, {count} étoiles",
+  "new_title": "Un nouvel autocollant !",
+  "new_message": "Tu as gagné : {name}",
+  "ok": "Super"
+}
