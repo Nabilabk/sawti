@@ -276,6 +276,34 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
+                                    final wide = constraints.maxWidth >= 900 &&
+                      constraints.maxWidth > constraints.maxHeight;
+                  if (wide) {
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.all(16),
+                      child: Center(
+                        child: Wrap(
+                          alignment: WrapAlignment.center,
+                          runSpacing: 16,
+                          children: [
+                            for (var i = 0; i < total; i++)
+                              _StepView(
+                                key: _keys[i],
+                                pictogram: pictogramsById[
+                                    widget.routine.steps[i].pictogramId],
+                                status: _statusOf(i),
+                                animation: settings.duration(
+                                  const Duration(milliseconds: 300),
+                                ),
+                                onTap: i == _current
+                                    ? () => _speakCurrent(pictogramsById)
+                                    : null,
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
                   // Marge de chaque côté : la première et la dernière
                   // étape peuvent elles aussi venir au centre.
                   final sidePadding = math.max(
