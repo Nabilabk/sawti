@@ -1,0 +1,13 @@
+{
+  "title": "ركن الهدوء",
+  "breathing": "تنفّس",
+  "counting": "عدّ",
+  "inhale": "شهيق",
+  "exhale": "زفير",
+  "start": "ابدأ",
+  "stop": "توقف",
+  "cycles": "عدد مرات التنفس",
+  "finished": "أحسنت، انتهينا.",
+  "count_start": "عدّ حتى 10",
+  "count_again": "ابدأ من جديد"
+}

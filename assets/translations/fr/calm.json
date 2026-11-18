@@ -1,0 +1,13 @@
+{
+  "title": "Coin calme",
+  "breathing": "Respirer",
+  "counting": "Compter",
+  "inhale": "Inspire",
+  "exhale": "Expire",
+  "start": "Commencer",
+  "stop": "Arrêter",
+  "cycles": "Nombre de respirations",
+  "finished": "Bravo, c'est fini.",
+  "count_start": "Compter jusqu'à 10",
+  "count_again": "Recommencer"
+}
