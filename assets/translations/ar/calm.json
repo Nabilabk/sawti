@@ -17,5 +17,14 @@
   "timer": "إيقاف تلقائي",
   "minutes": "{} دقيقة",
   "sound_off": "الصوت متوقف في الإعدادات.",
-  "sound_error": "تعذّر تشغيل هذا الصوت."
+  "sound_error": "تعذّر تشغيل هذا الصوت.",
+  "mood_title": "كيف أشعر؟",
+  "mood_content": "سعيد",
+  "mood_triste": "حزين",
+  "mood_colere": "غاضب",
+  "mood_peur": "خائف",
+  "mood_fatigue": "متعب",
+  "mood_offer_calm": "هل تريد أن نتنفس قليلًا؟",
+  "mood_yes": "نعم",
+  "mood_no": "لا، شكرًا"
 }

@@ -20,7 +20,6 @@ enum VitesseVoix {
 }
 
 /// La "fiche" des réglages sensoriels choisis par le parent.
-/// La "fiche" des réglages sensoriels choisis par le parent.
 class SensorySettings {
   final bool sonActive;
   final double volume; // entre 0.0 et 1.0
@@ -29,6 +28,10 @@ class SensorySettings {
   final bool contrasteEleve;
   final bool modeSombre;
   final VitesseVoix vitesseVoix;
+
+  /// Écran « Comment je me sens ? » à la première ouverture du jour.
+  final bool checkinHumeur;
+
   const SensorySettings({
     this.sonActive = true,
     this.volume = 1.0,
@@ -37,6 +40,7 @@ class SensorySettings {
     this.contrasteEleve = false,
     this.modeSombre = false,
     this.vitesseVoix = VitesseVoix.normale,
+    this.checkinHumeur = true,
   });
 
   /// Copie la fiche en changeant seulement certaines valeurs.
@@ -48,6 +52,7 @@ class SensorySettings {
     bool? contrasteEleve,
     bool? modeSombre,
     VitesseVoix? vitesseVoix,
+    bool? checkinHumeur,
   }) {
     return SensorySettings(
       sonActive: sonActive ?? this.sonActive,
@@ -57,6 +62,7 @@ class SensorySettings {
       contrasteEleve: contrasteEleve ?? this.contrasteEleve,
       modeSombre: modeSombre ?? this.modeSombre,
       vitesseVoix: vitesseVoix ?? this.vitesseVoix,
+      checkinHumeur: checkinHumeur ?? this.checkinHumeur,
     );
   }
 
@@ -65,14 +71,15 @@ class SensorySettings {
       animationsActives ? normal : Duration.zero;
 
   Map<String, dynamic> toMap() => {
-    'sonActive': sonActive,
-    'volume': volume,
-    'animationsActives': animationsActives,
-    'tailleImages': tailleImages.name,
-    'contrasteEleve': contrasteEleve,
-    'modeSombre': modeSombre,
-    'vitesseVoix': vitesseVoix.name,
-  };
+        'sonActive': sonActive,
+        'volume': volume,
+        'animationsActives': animationsActives,
+        'tailleImages': tailleImages.name,
+        'contrasteEleve': contrasteEleve,
+        'modeSombre': modeSombre,
+        'vitesseVoix': vitesseVoix.name,
+        'checkinHumeur': checkinHumeur,
+      };
 
   factory SensorySettings.fromMap(Map<String, dynamic> map) {
     return SensorySettings(
@@ -89,6 +96,7 @@ class SensorySettings {
         (v) => v.name == map['vitesseVoix'],
         orElse: () => VitesseVoix.normale,
       ),
+      checkinHumeur: map['checkinHumeur'] as bool? ?? true,
     );
   }
 }

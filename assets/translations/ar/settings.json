@@ -13,5 +13,7 @@
   "voice_speed": "سرعة الصوت",
   "speed_slow": "بطيئة",
   "speed_normal": "عادية",
-  "preview_hint": "المس الصورة لسماع الصوت."
+  "preview_hint": "المس الصورة لسماع الصوت.",
+  "mood_checkin": "كيف أشعر؟ (كل يوم)"
+
 }

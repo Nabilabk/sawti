@@ -23,6 +23,7 @@ class CalmButtonOverlay extends ConsumerWidget {
   static const List<String> _hiddenPrefixes = [
     '/parent',
     '/calm',
+    '/mood',
     '/onboarding',
     '/about',
   ];
@@ -44,7 +45,7 @@ class CalmButtonOverlay extends ConsumerWidget {
         ListenableBuilder(
           listenable: router.routerDelegate,
           builder: (context, _) {
-            final path = router.routerDelegate.currentConfiguration.uri.path;
+            final path = router.state.uri.path;
             final visible = _isChildSpace(path);
 
             return PositionedDirectional(

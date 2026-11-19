@@ -117,6 +117,11 @@ class SettingsScreen extends ConsumerWidget {
               value: settings.modeSombre,
               onChanged: notifier.setModeSombre,
             ),
+            SwitchListTile(
+              title: Text('settings.mood_checkin'.tr()),
+              value: settings.checkinHumeur,
+              onChanged: notifier.setCheckinHumeur,
+            ),
             const SizedBox(height: 24),
             Text(
               'settings.preview'.tr(),

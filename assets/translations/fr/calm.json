@@ -17,5 +17,14 @@
   "timer": "Arrêt automatique",
   "minutes": "{} min",
   "sound_off": "Le son est coupé dans les réglages.",
-  "sound_error": "Impossible de lire ce son."
+  "sound_error": "Impossible de lire ce son.",
+  "mood_title": "Comment je me sens ?",
+  "mood_content": "Content",
+  "mood_triste": "Triste",
+  "mood_colere": "En colère",
+  "mood_peur": "Peur",
+  "mood_fatigue": "Fatigué",
+  "mood_offer_calm": "Veux-tu respirer un peu ?",
+  "mood_yes": "Oui",
+  "mood_no": "Non merci"
 }
