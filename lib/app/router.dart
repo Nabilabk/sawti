@@ -26,6 +26,7 @@ import '../features/settings/settings_provider.dart';
 import '../features/calm/breathing_screen.dart';
 import '../features/calm/calm_home_screen.dart';
 import '../features/calm/counting_screen.dart';
+import '../features/calm/sounds_screen.dart';
 
 /// Chemins de navigation de l'application.
 class AppRoutes {
@@ -57,6 +58,7 @@ class AppRoutes {
   static const String calm = '/calm';
   static const String calmBreathing = '/calm/breathing';
   static const String calmCounting = '/calm/counting';
+  static const String calmSounds = '/calm/sounds';
 
   /// À propos et confidentialité.
   static const String about = '/about';
@@ -156,6 +158,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'counting',
                 builder: (context, state) => const CountingScreen(),
+              ),
+              GoRoute(
+                path: 'sounds',
+                builder: (context, state) => const SoundsScreen(),
               ),
             ],
           ),
