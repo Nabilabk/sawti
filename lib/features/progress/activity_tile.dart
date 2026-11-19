@@ -5,7 +5,8 @@ import '../../app/parent_theme.dart';
 import '../../data/models/progress.dart';
 import 'progress_labels.dart';
 
-/// Une activité terminée (routine ou jeu) : icône, nom, date et étoiles.
+/// Une activité terminée (routine, jeu ou histoire) : icône, nom, date et
+/// étoiles.
 class ActivityTile extends StatelessWidget {
   const ActivityTile({super.key, required this.activity});
 
@@ -28,6 +29,8 @@ class ActivityTile extends StatelessWidget {
         children: [
           activity.isGame
               ? const IconBadge(icon: Icons.extension_outlined)
+              : activity.isStory
+              ? const IconBadge(icon: Icons.menu_book_outlined)
               : const IconBadge(
                   icon: Icons.wb_sunny_outlined,
                   background: ParentColors.amberSoft,

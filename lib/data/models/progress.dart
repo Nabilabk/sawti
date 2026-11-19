@@ -4,7 +4,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 const String progressTypeRoutine = 'routine';
 const String progressTypeGame = 'jeu';
 
-/// Une activité terminée par l'enfant (une routine ou une partie de jeu).
+/// Une histoire sociale lue jusqu'à la dernière page.
+const String progressTypeStory = 'histoire';
+
+/// Une activité terminée par l'enfant (une routine, une partie de jeu ou
+/// une histoire lue jusqu'au bout).
 /// Stockée dans Firestore sous
 /// `parents/{parentId}/children/{childId}/progress/{id}`.
 class Progress {
@@ -21,10 +25,11 @@ class Progress {
   /// Vide pour une activité pas encore enregistrée.
   final String id;
 
-  /// [progressTypeRoutine] ou [progressTypeGame].
+  /// [progressTypeRoutine], [progressTypeGame] ou [progressTypeStory].
   final String type;
 
-  /// Nom de la routine ou du jeu, par exemple `Matin` ou `emotions`.
+  /// Nom de la routine, du jeu ou titre de l'histoire, par exemple `Matin`
+  /// ou `emotions`.
   final String name;
 
   /// Bonnes réponses sur 10 pour un jeu ; 0 pour une routine.
@@ -40,6 +45,7 @@ class Progress {
 
   bool get isRoutine => type == progressTypeRoutine;
   bool get isGame => type == progressTypeGame;
+  bool get isStory => type == progressTypeStory;
 
   /// L'id n'est pas stocké dans le document : c'est le nom du document.
   Map<String, dynamic> toMap() {

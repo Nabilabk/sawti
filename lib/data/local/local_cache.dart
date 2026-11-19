@@ -11,7 +11,7 @@ import 'hive_adapters.dart';
 ///
 /// Chaque boîte range des listes sous une clé :
 /// - `children` : clé = id du parent ;
-/// - `pictograms`, `routines`, `progress` : clé = id de l'enfant ;
+/// - `pictograms`, `routines`, `progress`, `stories` : clé = id de l'enfant ;
 /// - `pending` : les écritures en attente d'envoi.
 class LocalCache {
   const LocalCache();
@@ -20,12 +20,13 @@ class LocalCache {
   static const String pictogramsBox = 'pictograms';
   static const String routinesBox = 'routines';
   static const String progressBox = 'progress';
+  static const String storiesBox = 'stories';
 
   /// Écritures pas encore envoyées à Firestore (voir `SyncService`).
   static const String pendingBox = 'pending';
 
   /// À augmenter à chaque changement d'un adaptateur Hive.
-  static const int schemaVersion = 6;
+  static const int schemaVersion = 9;
 
   /// Petite boîte qui garde [schemaVersion].
   static const String _metaBox = 'meta';
@@ -35,6 +36,7 @@ class LocalCache {
     pictogramsBox,
     routinesBox,
     progressBox,
+    storiesBox,
     pendingBox,
   ];
 
@@ -97,9 +99,15 @@ class LocalCache {
     }
   }
 
-  /// Oublie les pictogrammes, routines et progrès d'un enfant supprimé.
+  /// Oublie les pictogrammes, routines, progrès et histoires d'un enfant
+  /// supprimé.
   Future<void> removeChild(String childId) async {
-    for (final box in [pictogramsBox, routinesBox, progressBox]) {
+    for (final box in [
+      pictogramsBox,
+      routinesBox,
+      progressBox,
+      storiesBox,
+    ]) {
       if (Hive.isBoxOpen(box)) await Hive.box<dynamic>(box).delete(childId);
     }
   }

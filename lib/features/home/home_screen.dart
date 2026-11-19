@@ -12,7 +12,7 @@ import '../settings/settings_provider.dart';
 import '../../core/language_sync.dart';
 import '../../data/repositories/child_repository.dart';
 
-/// Accueil enfant : deux grandes cartes et un petit bouton parent.
+/// Accueil enfant : quatre grandes cartes et un petit bouton parent.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -33,6 +33,11 @@ class HomeScreen extends StatelessWidget {
         label: 'games.title'.tr(),
         icon: Icons.extension_rounded,
         onTap: () => context.go(AppRoutes.games),
+      ),
+      _HomeCard(
+        label: 'stories.title'.tr(),
+        icon: Icons.menu_book_rounded,
+        onTap: () => context.go(AppRoutes.stories),
       ),
     ];
 
@@ -104,7 +109,7 @@ class _HomeCard extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(16),
-          // Trois cartes : sur un petit écran, le contenu rétrécit au
+          // Quatre cartes : sur un petit écran, le contenu rétrécit au
           // lieu de déborder.
           child: FittedBox(
             fit: BoxFit.scaleDown,

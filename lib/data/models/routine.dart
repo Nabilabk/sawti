@@ -5,22 +5,37 @@ const Map<String, String> routineMoments = {
   'soir': 'Soir',
 };
 
-/// Une étape d'une routine : un pictogramme de l'enfant et sa durée.
+/// Une étape d'une routine : un pictogramme de l'enfant, sa durée, et
+/// éventuellement une histoire à lire avant de commencer.
 class RoutineStep {
-  const RoutineStep({required this.pictogramId, required this.durationMinutes});
+  const RoutineStep({
+    required this.pictogramId,
+    required this.durationMinutes,
+    this.storyId = '',
+  });
 
   /// Id d'un document de `children/{childId}/pictograms`.
   final String pictogramId;
   final int durationMinutes;
 
+  /// Id d'un document de `children/{childId}/stories`, ou vide.
+  final String storyId;
+
+  bool get hasStory => storyId.isNotEmpty;
+
   Map<String, dynamic> toMap() {
-    return {'pictogramId': pictogramId, 'durationMinutes': durationMinutes};
+    return {
+      'pictogramId': pictogramId,
+      'durationMinutes': durationMinutes,
+      if (storyId.isNotEmpty) 'storyId': storyId,
+    };
   }
 
   factory RoutineStep.fromMap(Map<String, dynamic> map) {
     return RoutineStep(
       pictogramId: map['pictogramId'] as String? ?? '',
       durationMinutes: (map['durationMinutes'] as num?)?.toInt() ?? 5,
+      storyId: map['storyId'] as String? ?? '',
     );
   }
 }

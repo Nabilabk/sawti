@@ -185,7 +185,7 @@ class _ChildDashboard extends ConsumerWidget {
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           // Hauteur fixe : assez pour l'icône et deux lignes de texte. Sur
-          // tablette, les quatre actions tiennent sur une ligne.
+          // tablette, quatre actions par ligne.
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: MediaQuery.sizeOf(context).width >= 720 ? 4 : 2,
             mainAxisSpacing: 10,
@@ -202,6 +202,11 @@ class _ChildDashboard extends ConsumerWidget {
               icon: Icons.edit_calendar_outlined,
               label: 'space.createRoutine'.tr(),
               onTap: () => context.push(AppRoutes.editRoutine),
+            ),
+            _QuickAction(
+              icon: Icons.auto_stories_outlined,
+              label: 'stories.parent.title'.tr(),
+              onTap: () => context.push(AppRoutes.parentStories),
             ),
             _QuickAction(
               icon: Icons.person_add_alt_1_outlined,
