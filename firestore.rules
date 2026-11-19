@@ -44,7 +44,7 @@ service cloud.firestore {
     // Progrès, routines et pictogrammes : lecture seule pour le thérapeute
     // (il ne peut rien créer, modifier ni supprimer).
     match /parents/{parentId}/children/{childId}/{collection}/{docId} {
-      allow read: if collection in ['progress', 'routines', 'pictograms']
+      allow read: if collection in ['progress', 'routines', 'pictograms', 'moods']
         && isTherapistOf(parentId, childId);
     }
 
