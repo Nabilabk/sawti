@@ -14,6 +14,7 @@ import 'core/reminder_sync.dart';
 import 'data/local/local_cache.dart';
 import 'features/settings/settings_provider.dart';
 import 'firebase_options.dart';
+import 'features/calm/calm_button.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -80,7 +81,10 @@ class AutismApp extends ConsumerWidget {
       builder: (context, child) => ReminderSyncHost(
         child: LanguageSync(
           router: ref.read(routerProvider),
-          child: child ?? const SizedBox.shrink(),
+          child: CalmButtonOverlay(
+            router: ref.read(routerProvider),
+            child: child ?? const SizedBox.shrink(),
+          ),
         ),
       ),
       routerConfig: ref.read(routerProvider),
