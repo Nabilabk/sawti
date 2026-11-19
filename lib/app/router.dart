@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/widgets/offline_banner.dart';
 import '../data/models/routine.dart';
+import '../data/models/story.dart';
 import '../features/communication/communication_screen.dart';
 import '../features/games/game_play_screen.dart';
 import '../features/games/game_type.dart';
@@ -19,6 +20,10 @@ import '../features/parent/therapists_screen.dart';
 import '../features/progress/progress_screen.dart';
 import '../features/schedule/schedule_screen.dart';
 import '../features/rewards/stars_screen.dart';
+import '../features/stories/parent/stories_manage_screen.dart';
+import '../features/stories/parent/story_editor_screen.dart';
+import '../features/stories/stories_list_screen.dart';
+import '../features/stories/story_reader_screen.dart';
 import '../features/about/about_screen.dart';
 import '../features/about/privacy_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
@@ -47,6 +52,12 @@ class AppRoutes {
   static String playGame(GameType game, int level) =>
       '/games/${game.id}?level=$level';
 
+  /// Histoires sociales de l'enfant actif.
+  static const String stories = '/stories';
+
+  /// Lecture de l'histoire [storyId].
+  static String readStory(String storyId) => '/stories/$storyId';
+
   /// Mes étoiles (autocollants).
   static const String stars = '/stars';
 
@@ -72,6 +83,13 @@ class AppRoutes {
   /// Création d'une routine, ou modification si une [Routine] est passée
   /// dans `extra`.
   static const String editRoutine = '/parent/routines/edit';
+
+  /// Histoires de l'enfant actif, côté parent.
+  static const String parentStories = '/parent/stories';
+
+  /// Création d'une histoire, ou modification si une [Story] est passée
+  /// dans `extra`.
+  static const String editStory = '/parent/stories/edit';
 
   /// Réglages sensoriels.
   static const String settings = '/parent/settings';
@@ -134,6 +152,18 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           GoRoute(
+            path: 'stories',
+            builder: (context, state) => const StoriesListScreen(),
+            routes: [
+              GoRoute(
+                path: ':story',
+                builder: (context, state) => StoryReaderScreen(
+                  storyId: state.pathParameters['story']!,
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
             path: 'stars',
             builder: (context, state) => const StarsScreen(),
           ),
@@ -190,6 +220,19 @@ final routerProvider = Provider<GoRouter>((ref) {
                       child: RoutineEditorScreen(
                         routine: state.extra as Routine?,
                       ),
+                    ),
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: 'stories',
+                builder: (context, state) =>
+                    const ParentSpace(child: StoriesManageScreen()),
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    builder: (context, state) => ParentSpace(
+                      child: StoryEditorScreen(story: state.extra as Story?),
                     ),
                   ),
                 ],

@@ -7,9 +7,12 @@ import '../../core/pictogram_image.dart';
 import '../../core/reminder_service.dart';
 import '../../data/models/pictogram.dart';
 import '../../data/models/routine.dart';
+import '../../data/models/story.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/pictogram_repository.dart';
 import '../../data/repositories/routine_repository.dart';
+import '../../data/repositories/story_repository.dart';
+import '../stories/parent/stories_manage_screen.dart';
 
 /// Création ou modification d'une routine de l'enfant actif : nom,
 /// moment, étapes choisies parmi ses pictogrammes, durée de chaque étape.
@@ -33,11 +36,14 @@ class RoutineEditorScreen extends ConsumerStatefulWidget {
 /// Une étape en cours de modification. [key] reste la même quand l'étape
 /// change de place, même si le même pictogramme apparaît deux fois.
 class _EditableStep {
-  _EditableStep(this.key, this.pictogramId, this.minutes);
+  _EditableStep(this.key, this.pictogramId, this.minutes, this.storyId);
 
   final Key key;
   final String pictogramId;
   int minutes;
+
+  /// Histoire à lire avant l'étape, ou vide.
+  String storyId;
 }
 
 class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
@@ -46,7 +52,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
   late String _moment = widget.routine?.moment ?? routineMoments.keys.first;
   late final List<_EditableStep> _steps = [
     for (final step in widget.routine?.steps ?? const <RoutineStep>[])
-      _newStep(step.pictogramId, step.durationMinutes),
+      _newStep(step.pictogramId, step.durationMinutes, step.storyId),
   ];
   int _nextKey = 0;
   bool _loading = false;
@@ -77,8 +83,26 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
     super.dispose();
   }
 
-  _EditableStep _newStep(String pictogramId, int minutes) {
-    return _EditableStep(ValueKey(_nextKey++), pictogramId, minutes);
+  _EditableStep _newStep(
+    String pictogramId,
+    int minutes, [
+    String storyId = '',
+  ]) {
+    return _EditableStep(ValueKey(_nextKey++), pictogramId, minutes, storyId);
+  }
+
+  /// Choix de l'histoire à lire avant l'étape (« Aucune histoire » pour
+  /// retirer le lien).
+  Future<void> _chooseStory(_EditableStep step, List<Story> stories) async {
+    final storyId = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) =>
+          _StoryPicker(stories: stories, selected: step.storyId),
+    );
+    if (storyId == null || !mounted) return;
+    setState(() => step.storyId = storyId);
   }
 
   void _showMessage(String message) {
@@ -136,6 +160,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
               RoutineStep(
                 pictogramId: step.pictogramId,
                 durationMinutes: step.minutes,
+                storyId: step.storyId,
               ),
           ],
           reminder: _reminder,
@@ -143,7 +168,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
       );
       if (mounted) context.pop();
     } catch (_) {
-      if (mounted)_showMessage('parent.saveRoutineError'.tr());
+      if (mounted) _showMessage('parent.saveRoutineError'.tr());
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -153,14 +178,17 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
   Widget build(BuildContext context) {
     final pictograms = ref.watch(pictogramsProvider).value ?? const [];
     final byId = {for (final pictogram in pictograms) pictogram.id: pictogram};
+    final stories = ref.watch(storiesProvider).value ?? const <Story>[];
+    final storiesById = {for (final story in stories) story.id: story};
     final textTheme = Theme.of(context).textTheme;
-    final totalMinutes =
-        _steps.fold(0, (total, step) => total + step.minutes);
+    final totalMinutes = _steps.fold(0, (total, step) => total + step.minutes);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.routine == null ? 'parent.createRoutine'.tr() : 'parent.editRoutine'.tr(),
+          widget.routine == null
+              ? 'parent.createRoutine'.tr()
+              : 'parent.editRoutine'.tr(),
         ),
       ),
       body: SafeArea(
@@ -175,7 +203,9 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
               children: [
                 TextFormField(
                   controller: _name,
-                  decoration: InputDecoration(labelText: 'parent.routineName'.tr(),),
+                  decoration: InputDecoration(
+                    labelText: 'parent.routineName'.tr(),
+                  ),
                   textCapitalization: TextCapitalization.sentences,
                   validator: (value) => (value?.trim() ?? '').isEmpty
                       ? 'parent.routineNameRequired'.tr()
@@ -191,17 +221,16 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
                     for (final moment in routineMoments.entries)
                       ChoiceChip(
                         label: Text(
-                                context.locale.languageCode == 'ar'
-                                   ? {
-                                     'matin': 'الصباح',
-                                     'apres-midi': 'بعد الظهر',
-                                     'soir': 'المساء',
-                                    }[moment.key]!
-                                  : moment.value,
-                                ),
+                          context.locale.languageCode == 'ar'
+                              ? {
+                                  'matin': 'الصباح',
+                                  'apres-midi': 'بعد الظهر',
+                                  'soir': 'المساء',
+                                }[moment.key]!
+                              : moment.value,
+                        ),
                         selected: _moment == moment.key,
-                        onSelected: (_) =>
-                            setState(() => _moment = moment.key),
+                        onSelected: (_) => setState(() => _moment = moment.key),
                       ),
                   ],
                 ),
@@ -230,9 +259,8 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
                 Text(
                   '${'parent.steps'.tr()} · $totalMinutes ${'parent.minutes'.tr()}',
                   style: textTheme.titleSmall,
-               ),
-                if (_steps.length > 1)
-                 Text('parent.reorderSteps'.tr()),
+                ),
+                if (_steps.length > 1) Text('parent.reorderSteps'.tr()),
                 const SizedBox(height: 8),
               ],
             ),
@@ -271,6 +299,8 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
                   onLess: () => _changeMinutes(step, -1),
                   onMore: () => _changeMinutes(step, 1),
                   onRemove: () => setState(() => _steps.remove(step)),
+                  story: storiesById[step.storyId],
+                  onChooseStory: () => _chooseStory(step, stories),
                 ),
             ],
           ),
@@ -289,9 +319,15 @@ class _StepCard extends StatelessWidget {
     required this.onLess,
     required this.onMore,
     required this.onRemove,
+    required this.story,
+    required this.onChooseStory,
   });
 
   final int index;
+
+  /// L'histoire liée à l'étape, ou `null`.
+  final Story? story;
+  final VoidCallback onChooseStory;
 
   /// `null` si le pictogramme a été retiré du tableau de l'enfant.
   final Pictogram? pictogram;
@@ -303,6 +339,7 @@ class _StepCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pictogram = this.pictogram;
+    final story = this.story;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
@@ -332,8 +369,8 @@ class _StepCard extends StatelessWidget {
                     pictogram == null
                         ? 'parent.removedPictogram'.tr()
                         : context.locale.languageCode == 'ar'
-                             ? pictogram.labelAr
-                             : pictogram.labelFr,
+                        ? pictogram.labelAr
+                        : pictogram.labelFr,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -360,6 +397,19 @@ class _StepCard extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+            IconButton(
+              tooltip: story == null
+                  ? 'stories.routine.choose_story'.tr()
+                  : '${'stories.routine.linked_story'.tr()} : '
+                        '${story.titre(context.locale.languageCode)}',
+              icon: Icon(
+                story == null ? Icons.menu_book_outlined : Icons.menu_book,
+                color: story == null
+                    ? null
+                    : Theme.of(context).colorScheme.primary,
+              ),
+              onPressed: onChooseStory,
             ),
             IconButton(
               tooltip: 'parent.removeStep'.tr(),
@@ -415,8 +465,8 @@ class _PictogramPicker extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             context.locale.languageCode == 'ar'
-                               ? pictogram.labelAr
-                               : pictogram.labelFr,
+                                ? pictogram.labelAr
+                                : pictogram.labelFr,
                             textAlign: TextAlign.center,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -431,6 +481,62 @@ class _PictogramPicker extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Liste des histoires de l'enfant, pour en lier une à une étape.
+/// Renvoie l'id choisi (vide pour « Aucune histoire »).
+class _StoryPicker extends StatelessWidget {
+  const _StoryPicker({required this.stories, required this.selected});
+
+  final List<Story> stories;
+  final String selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.7,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          children: [
+            Text(
+              'stories.routine.choose_story'.tr(),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.block),
+                title: Text('stories.routine.no_story'.tr()),
+                trailing: selected.isEmpty ? const Icon(Icons.check) : null,
+                onTap: () => Navigator.of(context).pop(''),
+              ),
+            ),
+            if (stories.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  'stories.parent.empty'.tr(),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            for (final story in stories)
+              Card(
+                child: ListTile(
+                  contentPadding: const EdgeInsets.all(8),
+                  leading: StoryThumbnail(image: story.cover, size: 48),
+                  title: Text(story.titre(context.locale.languageCode)),
+                  trailing: story.id == selected
+                      ? const Icon(Icons.check)
+                      : null,
+                  onTap: () => Navigator.of(context).pop(story.id),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

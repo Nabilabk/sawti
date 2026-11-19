@@ -83,6 +83,10 @@ class Monitoring {
     required int stars,
   }) => _log('jeu_termine', {'nom': name, 'score': score, 'etoiles': stars});
 
+  /// Une histoire sociale lue jusqu'à la dernière page.
+  static Future<void> histoireLue({required String name}) =>
+      _log('histoire_lue', {'nom': name});
+
   /// Un pictogramme ajouté par le parent ([source] : `photo`, `arasaac`...).
   static Future<void> pictoAjoute({required String source}) =>
       _log('picto_ajoute', {'source': source});

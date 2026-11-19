@@ -35,7 +35,8 @@ class ProgressRepository {
   }
 
   /// Enregistre une activité terminée : à appeler en fin de partie
-  /// ([progressTypeGame]) ou en fin de routine ([progressTypeRoutine]).
+  /// ([progressTypeGame]), en fin de routine ([progressTypeRoutine]) ou à
+  /// la dernière page d'une histoire ([progressTypeStory]).
   ///
   /// [stars] est ramené entre 0 et 3, [score] est le nombre de bonnes
   /// réponses (sur 10 pour un jeu).
@@ -61,6 +62,8 @@ class ProgressRepository {
     await _sync.write([WriteOp.set(doc.path, progress.toMap())]);
     if (progress.isRoutine) {
       await Monitoring.routineTerminee(name: name, stars: progress.stars);
+    } else if (progress.isStory) {
+      await Monitoring.histoireLue(name: name);
     } else {
       await Monitoring.jeuTermine(
         name: name,

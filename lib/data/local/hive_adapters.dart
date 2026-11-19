@@ -4,6 +4,7 @@ import '../models/child.dart';
 import '../models/pictogram.dart';
 import '../models/progress.dart';
 import '../models/routine.dart';
+import '../models/story.dart';
 
 // Adaptateurs Hive écrits à la main (pas de build_runner).
 //
@@ -84,6 +85,7 @@ class RoutineStepAdapter extends TypeAdapter<RoutineStep> {
     return RoutineStep(
       pictogramId: reader.readString(),
       durationMinutes: reader.readInt(),
+      storyId: reader.readString(),
     );
   }
 
@@ -91,7 +93,8 @@ class RoutineStepAdapter extends TypeAdapter<RoutineStep> {
   void write(BinaryWriter writer, RoutineStep obj) {
     writer
       ..writeString(obj.pictogramId)
-      ..writeInt(obj.durationMinutes);
+      ..writeInt(obj.durationMinutes)
+      ..writeString(obj.storyId);
   }
 }
 
@@ -155,6 +158,58 @@ class ProgressAdapter extends TypeAdapter<Progress> {
   }
 }
 
+class StoryPageAdapter extends TypeAdapter<StoryPage> {
+  @override
+  final int typeId = 5;
+
+  @override
+  StoryPage read(BinaryReader reader) {
+    return StoryPage(
+      image: reader.readString(),
+      texteFr: reader.readString(),
+      texteAr: reader.readString(),
+      audioUrl: reader.readString(),
+    );
+  }
+
+  @override
+  void write(BinaryWriter writer, StoryPage obj) {
+    writer
+      ..writeString(obj.image)
+      ..writeString(obj.texteFr)
+      ..writeString(obj.texteAr)
+      ..writeString(obj.audioUrl);
+  }
+}
+
+class StoryAdapter extends TypeAdapter<Story> {
+  @override
+  final int typeId = 6;
+
+  @override
+  Story read(BinaryReader reader) {
+    return Story(
+      id: reader.readString(),
+      titreFr: reader.readString(),
+      titreAr: reader.readString(),
+      pages: reader.readList().cast<StoryPage>(),
+      creeLe: DateTime.fromMillisecondsSinceEpoch(reader.readInt()),
+      modeleId: reader.readString(),
+    );
+  }
+
+  @override
+  void write(BinaryWriter writer, Story obj) {
+    writer
+      ..writeString(obj.id)
+      ..writeString(obj.titreFr)
+      ..writeString(obj.titreAr)
+      ..writeList(obj.pages)
+      ..writeInt(obj.creeLe.millisecondsSinceEpoch)
+      ..writeString(obj.modeleId);
+  }
+}
+
 /// Enregistre tous les adaptateurs (sans effet s'ils le sont déjà).
 /// Chaque appel garde son type (`<Child>`, ...) : Hive s'en sert pour
 /// choisir le bon adaptateur à l'écriture.
@@ -164,6 +219,8 @@ void registerHiveAdapters() {
   _register<RoutineStep>(RoutineStepAdapter());
   _register<Routine>(RoutineAdapter());
   _register<Progress>(ProgressAdapter());
+  _register<StoryPage>(StoryPageAdapter());
+  _register<Story>(StoryAdapter());
 }
 
 void _register<T>(TypeAdapter<T> adapter) {

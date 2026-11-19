@@ -3,8 +3,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../core/pictogram_image.dart';
 import '../../core/tts_service.dart';
@@ -13,9 +15,11 @@ import '../../core/widgets/visual_timer.dart';
 import '../../data/models/pictogram.dart';
 import '../../data/models/progress.dart';
 import '../../data/models/routine.dart';
+import '../../data/models/story.dart';
 import '../../data/repositories/pictogram_repository.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/routine_repository.dart';
+import '../../data/repositories/story_repository.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 
@@ -254,6 +258,19 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
     _ => widget.routine.name,
   };
 
+  /// Ouvre l'histoire liée à l'étape [index] (avant de la commencer), ou
+  /// `null` si l'étape n'en a pas, si elle est faite, ou si l'histoire a
+  /// été supprimée.
+  VoidCallback? _storyOpener(int index, Set<String> storyIds) {
+    final storyId = widget.routine.steps[index].storyId;
+    if (storyId.isEmpty ||
+        !storyIds.contains(storyId) ||
+        _statusOf(index) == _StepStatus.done) {
+      return null;
+    }
+    return () => context.push(AppRoutes.readStory(storyId));
+  }
+
   @override
   Widget build(BuildContext context) {
     final pictograms = ref.watch(pictogramsProvider).value ?? const [];
@@ -262,6 +279,10 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
     };
     final settings = ref.watch(settingsProvider);
     final total = widget.routine.steps.length;
+    final storyIds = {
+      for (final story in ref.watch(storiesProvider).value ?? const <Story>[])
+        story.id,
+    };
 
     return Scaffold(
       appBar: AppBar(title: Text(_title)),
@@ -291,6 +312,7 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
                                 key: _keys[i],
                                 pictogram: pictogramsById[
                                     widget.routine.steps[i].pictogramId],
+                                onOpenStory: _storyOpener(i, storyIds),
                                 status: _statusOf(i),
                                 animation: settings.duration(
                                   const Duration(milliseconds: 300),
@@ -328,6 +350,7 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
                                       .routine
                                       .steps[i]
                                       .pictogramId],
+                              onOpenStory: _storyOpener(i, storyIds),
                               status: _statusOf(i),
                               animation: settings.duration(
                                 const Duration(milliseconds: 300),
@@ -549,7 +572,11 @@ class _StepView extends StatelessWidget {
     required this.status,
     required this.animation,
     this.onTap,
+    this.onOpenStory,
   });
+
+  /// Ouvre l'histoire liée à l'étape, ou `null` si elle n'en a pas.
+  final VoidCallback? onOpenStory;
 
   /// Durée des animations (zéro si le parent les a coupées).
   final Duration animation;
@@ -660,6 +687,15 @@ class _StepView extends StatelessWidget {
                       color: isDone ? Colors.black38 : null,
                     ),
             ),
+            if (onOpenStory != null) ...[
+              const SizedBox(height: 8),
+              IconButton.filledTonal(
+                tooltip: 'stories.routine.open_story'.tr(),
+                iconSize: isCurrent ? 40 : 28,
+                onPressed: onOpenStory,
+                icon: const Icon(Icons.menu_book_rounded),
+              ),
+            ],
           ],
         ),
       ),
