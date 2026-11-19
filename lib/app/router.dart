@@ -28,6 +28,10 @@ import '../features/about/about_screen.dart';
 import '../features/about/privacy_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/settings/settings_provider.dart';
+import '../features/calm/breathing_screen.dart';
+import '../features/calm/calm_home_screen.dart';
+import '../features/calm/counting_screen.dart';
+import '../features/calm/sounds_screen.dart';
 
 /// Chemins de navigation de l'application.
 class AppRoutes {
@@ -60,6 +64,12 @@ class AppRoutes {
 
   /// Mes étoiles (autocollants).
   static const String stars = '/stars';
+  
+  /// Coin calme et ses outils.
+  static const String calm = '/calm';
+  static const String calmBreathing = '/calm/breathing';
+  static const String calmCounting = '/calm/counting';
+  static const String calmSounds = '/calm/sounds';
 
   /// À propos et confidentialité.
   static const String about = '/about';
@@ -166,6 +176,24 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'stars',
             builder: (context, state) => const StarsScreen(),
+          ),
+          GoRoute(
+            path: 'calm',
+            builder: (context, state) => const CalmHomeScreen(),
+            routes: [
+              GoRoute(
+                path: 'breathing',
+                builder: (context, state) => const BreathingScreen(),
+              ),
+              GoRoute(
+                path: 'counting',
+                builder: (context, state) => const CountingScreen(),
+              ),
+              GoRoute(
+                path: 'sounds',
+                builder: (context, state) => const SoundsScreen(),
+              ),
+            ],
           ),
           GoRoute(
             path: 'about',

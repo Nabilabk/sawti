@@ -25,6 +25,7 @@ class ModuleAssetLoader extends AssetLoader {
     'games',
     'voice',
     'stories',
+    'calm',
   ];
 
   @override

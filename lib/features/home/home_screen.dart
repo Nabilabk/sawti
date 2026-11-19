@@ -18,6 +18,7 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final language = context.locale.languageCode;
     final cards = [
       _HomeCard(
         label: 'common.communicate'.tr(),
@@ -42,6 +43,7 @@ class HomeScreen extends StatelessWidget {
     ];
 
     return Scaffold(
+      key: ValueKey(language),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -88,6 +90,7 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
+  
 }
 
 class _HomeCard extends StatelessWidget {

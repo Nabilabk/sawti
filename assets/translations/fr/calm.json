@@ -1,0 +1,21 @@
+{
+  "title": "Coin calme",
+  "breathing": "Respirer",
+  "counting": "Compter",
+  "inhale": "Inspire",
+  "exhale": "Expire",
+  "start": "Commencer",
+  "stop": "Arrêter",
+  "cycles": "Nombre de respirations",
+  "finished": "Bravo, c'est fini.",
+  "count_start": "Compter jusqu'à 10",
+  "count_again": "Recommencer",
+    "sounds": "Sons apaisants",
+  "rain": "Pluie",
+  "waves": "Vagues",
+  "white_noise": "Bruit blanc",
+  "timer": "Arrêt automatique",
+  "minutes": "{} min",
+  "sound_off": "Le son est coupé dans les réglages.",
+  "sound_error": "Impossible de lire ce son."
+}
