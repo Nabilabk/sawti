@@ -6,9 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/widgets/child_avatar.dart';
 import '../../core/widgets/offline_banner.dart';
+import '../../data/models/child.dart';
+import '../../data/repositories/progress_repository.dart';
 import '../../data/repositories/therapist_repository.dart';
 import '../parent/auth_service.dart';
 import '../parent/delete_account_dialog.dart';
+import '../progress/progress_labels.dart';
 import 'therapist_child_screen.dart';
 
 /// Accueil du thérapeute : les enfants qu'il suit et le bouton « Saisir
@@ -115,36 +118,101 @@ class TherapistHomeScreen extends ConsumerWidget {
                         textAlign: TextAlign.center,
                       ),
                     ]
-                  : [
-                      for (final child in list)
-                        Card(
-                          margin: const EdgeInsets.only(bottom: 12),
-                          child: ListTile(
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
-                            ),
-                            leading: ChildAvatar(
-                              firstName: child.firstName,
-                              photo: child.photo,
-                            ),
-                            title: Text(child.firstName),
-                            subtitle: Text(
-                              'therapist.childAge'.tr(args: ['${child.age}']),
-                            ),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => ParentSpace(
-                                  child: TherapistChildScreen(child: child),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
+                  : [for (final child in list) TherapistChildCard(child: child)],
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Un enfant suivi : avatar, prénom, âge, dernière activité, étoiles de la
+/// semaine.
+class TherapistChildCard extends ConsumerWidget {
+  const TherapistChildCard({super.key, required this.child});
+
+  final Child child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ChildKey key = (parentId: child.parentId, childId: child.id);
+    final all = ref.watch(childProgressProvider(key)).value ?? const [];
+    final weekStars = ProgressStats.forWeek(
+      all,
+      weekStart(DateTime.now()),
+    ).weekStars;
+    final last = all.isEmpty ? null : ProgressStats.latest(all, count: 1).first;
+    final locale = context.locale.toString();
+    final textTheme = Theme.of(context).textTheme;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                ParentSpace(child: TherapistChildScreen(child: child)),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              ChildAvatar(
+                firstName: child.firstName,
+                photo: child.photo,
+                avatar: child.avatar,
+                radius: 28,
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(child.firstName, style: textTheme.titleMedium),
+                    Text(
+                      'therapist.childAge'.tr(args: ['${child.age}']),
+                      style: textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      last == null
+                          ? 'therapist.noActivity'.tr()
+                          : 'therapist.lastActivity'.tr(
+                              args: [
+                                activityLabel(last),
+                                DateFormat.MMMEd(
+                                  locale,
+                                ).add_Hm().format(last.date),
+                              ],
+                            ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('$weekStars', style: textTheme.titleLarge),
+                      const Icon(Icons.star_rounded, color: Colors.amber),
+                    ],
+                  ),
+                  Text(
+                    'therapist.thisWeek'.tr(),
+                    style: textTheme.labelSmall,
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

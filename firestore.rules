@@ -41,11 +41,61 @@ service cloud.firestore {
       allow update: if signedIn() && therapistJoins(parentId, childId);
     }
 
-    // Progrès, routines et pictogrammes : lecture seule pour le thérapeute
-    // (il ne peut rien créer, modifier ni supprimer).
+    // Une note de séance valide : un texte de 1 à 2000 caractères et
+    // seulement les champs connus.
+    function validNote(note) {
+      return note.keys().hasOnly(['auteurId', 'auteurNom', 'role', 'texte',
+          'date', 'reponseA', 'modifieLe', 'luPar'])
+        && note.texte is string
+        && note.texte.size() > 0
+        && note.texte.size() <= 2000;
+    }
+
+    // Le lecteur ajoute seulement son uid à `luPar` (pastille « nouvelle
+    // note » qui disparaît) ; rien d'autre ne change.
+    function marksAsRead() {
+      let before = resource.data.get('luPar', []);
+      let after = request.resource.data.get('luPar', []);
+      return request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['luPar'])
+        && after.hasAll(before)
+        && after.hasOnly(before.concat([request.auth.uid]));
+    }
+
+    // Collections de l'enfant : lecture seule pour le thérapeute, sauf ses
+    // notes et les objectifs (voir plus bas). Le profil (avatar, couleur)
+    // est un champ `profil` du document enfant, déjà lisible.
     match /parents/{parentId}/children/{childId}/{collection}/{docId} {
-      allow read: if collection in ['progress', 'routines', 'pictograms', 'moods']
+      allow read: if collection in ['progress', 'routines', 'pictograms',
+          'moods', 'stories', 'notes', 'goals', 'stats']
         && isTherapistOf(parentId, childId);
+    }
+
+    // Notes de séance : le thérapeute crée, modifie et supprime seulement
+    // les siennes. Une réponse est une note avec `reponseA`.
+    match /parents/{parentId}/children/{childId}/notes/{noteId} {
+      allow create: if isTherapistOf(parentId, childId)
+        && request.resource.data.auteurId == request.auth.uid
+        && request.resource.data.role == 'therapeute'
+        && validNote(request.resource.data);
+      allow update: if isTherapistOf(parentId, childId)
+        && ((resource.data.auteurId == request.auth.uid
+            && request.resource.data.auteurId == request.auth.uid
+            && request.resource.data.role == 'therapeute'
+            && validNote(request.resource.data))
+          || marksAsRead());
+      allow delete: if isTherapistOf(parentId, childId)
+        && resource.data.auteurId == request.auth.uid;
+    }
+
+    // Objectifs de la semaine (`goals/{lundi}`) : le thérapeute les fixe
+    // et les modifie comme le parent.
+    match /parents/{parentId}/children/{childId}/goals/{week} {
+      allow create, update: if isTherapistOf(parentId, childId)
+        && request.resource.data.keys().hasOnly(['objectifs', 'modifieLe'])
+        && request.resource.data.objectifs is list
+        && request.resource.data.objectifs.size() <= 20;
+      allow delete: if isTherapistOf(parentId, childId);
     }
 
     // Liste des enfants du thérapeute (requête sur tous les parents, avec

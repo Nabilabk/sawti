@@ -33,5 +33,8 @@
     "expired": "Ce code a expiré. Demandez-en un nouveau au parent.",
     "network": "Pas de connexion Internet. Réessayez.",
     "denied": "Le serveur a refusé l'accès. Réessayez plus tard."
-  }
+  },
+  "noActivity": "Aucune activité pour l'instant.",
+  "lastActivity": "Dernière activité : {} · {}",
+  "thisWeek": "cette semaine"
 }
