@@ -1,156 +1,372 @@
+import 'dart:math' show pi, sin;
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
 import '../../app/theme.dart';
-import '../parent/lock/parent_lock_button.dart';
-
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../settings/settings_provider.dart';
 import '../../core/language_sync.dart';
-import '../../data/repositories/child_repository.dart';
 import '../../core/tts_service.dart';
 import '../../core/widgets/child_avatar.dart';
-import '../../data/models/child.dart';
 import '../../core/widgets/pop_on_tap.dart';
+import '../../data/child_profile.dart';
+import '../../data/models/child.dart';
+import '../../data/repositories/child_repository.dart';
+import '../parent/lock/parent_lock_button.dart';
+import '../settings/settings_provider.dart';
 
-/// Accueil enfant : quatre grandes cartes et un petit bouton parent.
-class HomeScreen extends StatelessWidget {
+/// Couleurs d'une carte de l'accueil : fond pastel et icône.
+class _TileColors {
+  const _TileColors(this.background, this.icon);
+
+  final Color background;
+  final Color icon;
+}
+
+const _blue = _TileColors(Color(0xFFDCEBFA), Color(0xFF4A86C5));
+const _yellow = _TileColors(Color(0xFFFFF1C9), Color(0xFFD99A00));
+const _green = _TileColors(Color(0xFFDDF3DD), Color(0xFF3E9A5A));
+const _pink = _TileColors(Color(0xFFFBE1EA), Color(0xFFC8577E));
+
+/// Accueil enfant : un paysage doux, la mascotte de l'enfant, quatre
+/// grandes cartes colorées et un petit bouton parent.
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final language = context.locale.languageCode;
+    final locked =
+        ref.watch(settingsProvider.select((s) => s.modeVerrouille));
+
     final cards = [
       _HomeCard(
         label: 'common.communicate'.tr(),
         icon: Icons.record_voice_over_rounded,
+        colors: _blue,
         onTap: () => context.go(AppRoutes.communication),
       ),
       _HomeCard(
         label: 'common.myDay'.tr(),
         icon: Icons.wb_sunny_rounded,
+        colors: _yellow,
         onTap: () => context.go(AppRoutes.schedule),
       ),
       _HomeCard(
         label: 'games.title'.tr(),
         icon: Icons.extension_rounded,
+        colors: _green,
         onTap: () => context.go(AppRoutes.games),
       ),
       _HomeCard(
         label: 'stories.title'.tr(),
         icon: Icons.menu_book_rounded,
+        colors: _pink,
         onTap: () => context.go(AppRoutes.stories),
       ),
     ];
 
     // Mode verrouillé : le bouton retour du téléphone ne quitte pas l'app.
-    return Consumer(
-      builder: (context, ref, child) => PopScope(
-        canPop: !ref.watch(settingsProvider.select((s) => s.modeVerrouille)),
-        child: child!,
-      ),
+    return PopScope(
+      canPop: !locked,
       child: Scaffold(
-      key: ValueKey(language),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            children: [
-               Row(
-                children: [
-                  const _ChildLanguageButton(),
-                  const SizedBox(width: 8),
-                  const Expanded(child: Center(child: _Greeting())),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const _StarButton(),
-                      ParentLockButton(
-                        color: AppTheme.text,
-                        onUnlocked: () => context.go(AppRoutes.parent),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: OrientationBuilder(
-                  builder: (context, orientation) {
-                    final isPortrait = orientation == Orientation.portrait;
-
-                    return Flex(
-                      direction: isPortrait ? Axis.vertical : Axis.horizontal,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+        key: ValueKey(language),
+        body: Stack(
+          children: [
+            const Positioned.fill(child: _HomeBackground()),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  children: [
+                    Row(
                       children: [
-                        for (var i = 0; i < cards.length; i++) ...[
-                          if (i > 0) const SizedBox(width: 24, height: 24),
-                          Expanded(child: cards[i]),
-                        ],
+                        const _ChildLanguageButton(),
+                        const SizedBox(width: 8),
+                        const Expanded(child: Center(child: _Greeting())),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const _StarButton(),
+                            ParentLockButton(
+                              color: AppTheme.text,
+                              onUnlocked: () => context.go(AppRoutes.parent),
+                            ),
+                          ],
+                        ),
                       ],
-                    );
-                  },
+                    ),
+                    const SizedBox(height: 16),
+                    Expanded(
+                      child: OrientationBuilder(
+                        builder: (context, orientation) {
+                          final isPortrait =
+                              orientation == Orientation.portrait;
+                          return Flex(
+                            direction:
+                                isPortrait ? Axis.vertical : Axis.horizontal,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (var i = 0; i < cards.length; i++) ...[
+                                if (i > 0)
+                                  const SizedBox(width: 24, height: 24),
+                                Expanded(child: cards[i]),
+                              ],
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-      ),
       ),
     );
   }
-  
 }
 
-class _HomeCard extends StatelessWidget {
+/// Une grande carte colorée : un rond blanc avec l'icône, et le mot.
+/// Mode sombre et contraste élevé : la couleur des cartes du thème.
+class _HomeCard extends ConsumerWidget {
   const _HomeCard({
     required this.label,
     required this.icon,
+    required this.colors,
     required this.onTap,
   });
 
   final String label;
   final IconData icon;
+  final _TileColors colors;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final contrast =
+        ref.watch(settingsProvider.select((s) => s.contrasteEleve));
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+
+    final background =
+        (contrast || dark) ? theme.cardTheme.color : colors.background;
+    final iconColor = contrast ? theme.colorScheme.primary : colors.icon;
+    final circle =
+        dark ? colors.icon.withValues(alpha: 0.25) : Colors.white;
+
     return PopOnTap(
       scale: 1.04,
       child: Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          // Quatre cartes : sur un petit écran, le contenu rétrécit au
-          // lieu de déborder.
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  icon,
-                  size: 96,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineLarge,
-                ),
-              ],
+        color: background,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            // Quatre cartes : sur un petit écran, le contenu rétrécit au
+            // lieu de déborder.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 128,
+                    height: 128,
+                    decoration: BoxDecoration(
+                      color: circle,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon, size: 80, color: iconColor),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineLarge,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
-    ));
+    );
   }
+}
+
+/// Le paysage derrière l'accueil : ciel, nuages qui glissent lentement,
+/// collines. Nuit étoilée en mode sombre ; rien en contraste élevé.
+class _HomeBackground extends ConsumerStatefulWidget {
+  const _HomeBackground();
+
+  @override
+  ConsumerState<_HomeBackground> createState() => _HomeBackgroundState();
+}
+
+class _HomeBackgroundState extends ConsumerState<_HomeBackground>
+    with SingleTickerProviderStateMixin {
+  /// Un passage complet des nuages : très lent, à peine visible.
+  late final AnimationController _clouds = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 40),
+  );
+
+  @override
+  void dispose() {
+    _clouds.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(settingsProvider);
+    if (settings.contrasteEleve) return const SizedBox.shrink();
+
+    if (settings.animationsActives) {
+      if (!_clouds.isAnimating) _clouds.repeat();
+    } else {
+      _clouds.stop();
+    }
+
+    return ExcludeSemantics(
+      child: CustomPaint(
+        painter: _SkyPainter(
+          _clouds,
+          night: Theme.of(context).brightness == Brightness.dark,
+        ),
+      ),
+    );
+  }
+}
+
+class _SkyPainter extends CustomPainter {
+  _SkyPainter(this.clouds, {required this.night}) : super(repaint: clouds);
+
+  final Animation<double> clouds;
+  final bool night;
+
+  static const _stars = [
+    Offset(0.08, 0.10),
+    Offset(0.30, 0.06),
+    Offset(0.55, 0.14),
+    Offset(0.70, 0.05),
+    Offset(0.20, 0.22),
+    Offset(0.95, 0.20),
+  ];
+
+  /// Nuages : position de départ, hauteur, taille.
+  static const _cloudSpecs = [
+    (0.05, 0.16, 1.0),
+    (0.45, 0.26, 0.7),
+    (0.75, 0.09, 0.85),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final rect = Offset.zero & size;
+
+    // Ciel.
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: night
+              ? const [Color(0xFF1B2440), Color(0xFF2E3C6B)]
+              : const [Color(0xFFCDEBF7), Color(0xFFF2FAFD)],
+        ).createShader(rect),
+    );
+
+    // Soleil, ou lune et étoiles.
+    final sky = Offset(w * 0.88, h * 0.14);
+    if (night) {
+      final star = Paint()..color = const Color(0xFFFFE9A3);
+      for (final s in _stars) {
+        canvas.drawCircle(Offset(s.dx * w, s.dy * h), 2.5, star);
+      }
+      final r = h * 0.045;
+      canvas.drawPath(
+        Path.combine(
+          PathOperation.difference,
+          Path()..addOval(Rect.fromCircle(center: sky, radius: r)),
+          Path()
+            ..addOval(Rect.fromCircle(
+              center: sky + Offset(r * 0.45, -r * 0.2),
+              radius: r * 0.85,
+            )),
+        ),
+        Paint()..color = const Color(0xFFFFD65C),
+      );
+    } else {
+      canvas.drawCircle(
+        sky,
+        h * 0.05,
+        Paint()..color = const Color(0xFFFFE08A),
+      );
+    }
+
+    // Nuages qui glissent de gauche à droite, puis reviennent.
+    final cloud = Paint()
+      ..color = Colors.white.withValues(alpha: night ? 0.12 : 0.9);
+    final t = clouds.value;
+    for (final (x0, y, scale) in _cloudSpecs) {
+      final x = ((x0 + t) % 1.3 - 0.15) * w;
+      _cloud(canvas, Offset(x, y * h), h * 0.035 * scale, cloud);
+    }
+
+    // Collines.
+    final back = Path()
+      ..moveTo(0, h * 0.86)
+      ..quadraticBezierTo(w * 0.3, h * 0.78, w * 0.6, h * 0.86)
+      ..quadraticBezierTo(w * 0.85, h * 0.92, w, h * 0.84)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      back,
+      Paint()
+        ..color = night ? const Color(0xFF2C4A3B) : const Color(0xFFBFE3A0),
+    );
+    final front = Path()
+      ..moveTo(0, h * 0.92)
+      ..quadraticBezierTo(w * 0.5, h * 0.84, w, h * 0.93)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      front,
+      Paint()
+        ..color = night ? const Color(0xFF24402F) : const Color(0xFF9FD27F),
+    );
+  }
+
+  void _cloud(Canvas canvas, Offset c, double s, Paint paint) {
+    canvas.drawCircle(c + Offset(-s, s * 0.2), s * 0.8, paint);
+    canvas.drawCircle(c, s, paint);
+    canvas.drawCircle(c + Offset(s, s * 0.2), s * 0.8, paint);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: c + Offset(0, s * 0.45),
+          width: s * 3.2,
+          height: s * 0.9,
+        ),
+        Radius.circular(s * 0.45),
+      ),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SkyPainter old) => old.night != night;
 }
 
 /// Petit bouton étoile : apparition douce, sans son. Animations coupées :
@@ -165,7 +381,8 @@ class _StarButton extends ConsumerWidget {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: settings.duration(const Duration(milliseconds: 600)),
-      builder: (context, value, child) => Opacity(opacity: value, child: child),
+      builder: (context, value, child) =>
+          Opacity(opacity: value, child: child),
       child: IconButton(
         tooltip: 'rewards.title'.tr(),
         icon: const Icon(Icons.star_rounded),
@@ -206,11 +423,12 @@ class _ChildLanguageButton extends ConsumerWidget {
       },
     );
   }
-  
-
 }
-/// L'avatar et « Bonjour + prénom », dit à voix haute une fois à
-/// l'arrivée sur l'accueil (et à chaque changement de langue).
+
+/// La mascotte (ou la photo) et « Bonjour + prénom », dit à voix haute une
+/// fois à l'arrivée sur l'accueil (et à chaque changement de langue).
+/// La mascotte se balance doucement et fait un petit bond en disant
+/// bonjour. Animations coupées : elle reste immobile.
 class _Greeting extends ConsumerStatefulWidget {
   const _Greeting();
 
@@ -218,8 +436,26 @@ class _Greeting extends ConsumerStatefulWidget {
   ConsumerState<_Greeting> createState() => _GreetingState();
 }
 
-class _GreetingState extends ConsumerState<_Greeting> {
+class _GreetingState extends ConsumerState<_Greeting>
+    with TickerProviderStateMixin {
+  late final AnimationController _sway = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 3),
+    value: 0.5,
+  );
+  late final AnimationController _hop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  );
+
   bool _spoken = false;
+
+  @override
+  void dispose() {
+    _sway.dispose();
+    _hop.dispose();
+    super.dispose();
+  }
 
   void _speakOnce(Child child) {
     if (_spoken) return;
@@ -230,6 +466,9 @@ class _GreetingState extends ConsumerState<_Greeting> {
             'profile.hello'.tr(args: [child.firstName]),
             child.language,
           );
+      if (ref.read(settingsProvider).animationsActives) {
+        _hop.forward(from: 0);
+      }
     });
   }
 
@@ -239,15 +478,42 @@ class _GreetingState extends ConsumerState<_Greeting> {
     if (child == null) return const SizedBox.shrink();
     _speakOnce(child);
 
+    final animations =
+        ref.watch(settingsProvider.select((s) => s.animationsActives));
+    if (animations) {
+      if (!_sway.isAnimating) _sway.repeat(reverse: true);
+    } else {
+      _sway.stop();
+    }
+
+    final Widget avatar = isAvatar(child.avatar)
+        ? AnimatedBuilder(
+            animation: Listenable.merge([_sway, _hop]),
+            builder: (context, badge) => Transform.translate(
+              offset: Offset(
+                0,
+                animations ? -16 * sin(pi * _hop.value) : 0,
+              ),
+              child: Transform.rotate(
+                angle: animations
+                    ? (Curves.easeInOut.transform(_sway.value) - 0.5) * 0.14
+                    : 0,
+                child: badge,
+              ),
+            ),
+            child: _MascotBadge(avatar: child.avatar),
+          )
+        : ChildAvatar(
+            firstName: child.firstName,
+            photo: child.photo,
+            avatar: child.avatar,
+            radius: 28,
+          );
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ChildAvatar(
-          firstName: child.firstName,
-          photo: child.photo,
-          avatar: child.avatar,
-          radius: 28,
-        ),
+        avatar,
         const SizedBox(width: 12),
         Flexible(
           child: Text(
@@ -258,6 +524,39 @@ class _GreetingState extends ConsumerState<_Greeting> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// La mascotte : l'animal de l'enfant dans un rond blanc, entouré de sa
+/// couleur préférée.
+class _MascotBadge extends StatelessWidget {
+  const _MascotBadge({required this.avatar});
+
+  final String avatar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 76,
+      height: 76,
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: Theme.of(context).colorScheme.primary,
+          width: 3,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Image.asset(avatarAsset(avatar), fit: BoxFit.contain),
     );
   }
 }
