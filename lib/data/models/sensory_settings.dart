@@ -31,6 +31,7 @@ class SensorySettings {
 
   /// Écran « Comment je me sens ? » à la première ouverture du jour.
   final bool checkinHumeur;
+  final bool modeVerrouille;
 
   const SensorySettings({
     this.sonActive = true,
@@ -41,6 +42,7 @@ class SensorySettings {
     this.modeSombre = false,
     this.vitesseVoix = VitesseVoix.normale,
     this.checkinHumeur = true,
+    this.modeVerrouille = false,
   });
 
   /// Copie la fiche en changeant seulement certaines valeurs.
@@ -53,6 +55,7 @@ class SensorySettings {
     bool? modeSombre,
     VitesseVoix? vitesseVoix,
     bool? checkinHumeur,
+    bool? modeVerrouille,
   }) {
     return SensorySettings(
       sonActive: sonActive ?? this.sonActive,
@@ -63,6 +66,7 @@ class SensorySettings {
       modeSombre: modeSombre ?? this.modeSombre,
       vitesseVoix: vitesseVoix ?? this.vitesseVoix,
       checkinHumeur: checkinHumeur ?? this.checkinHumeur,
+      modeVerrouille: modeVerrouille ?? this.modeVerrouille,
     );
   }
 
@@ -79,6 +83,7 @@ class SensorySettings {
         'modeSombre': modeSombre,
         'vitesseVoix': vitesseVoix.name,
         'checkinHumeur': checkinHumeur,
+        'modeVerrouille': modeVerrouille,
       };
 
   factory SensorySettings.fromMap(Map<String, dynamic> map) {
@@ -97,6 +102,7 @@ class SensorySettings {
         orElse: () => VitesseVoix.normale,
       ),
       checkinHumeur: map['checkinHumeur'] as bool? ?? true,
+      modeVerrouille: map['modeVerrouille'] as bool? ?? false,
     );
   }
 }

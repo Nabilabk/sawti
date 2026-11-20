@@ -17,6 +17,7 @@ import 'firebase_options.dart';
 import 'features/calm/calm_button.dart';
 import 'features/mood/mood_checkin_host.dart';
 import 'features/profile/child_theme.dart';
+import 'features/lock/child_lock_host.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -90,9 +91,12 @@ class AutismApp extends ConsumerWidget {
           router: ref.read(routerProvider),
           child: MoodCheckInHost(
             router: ref.read(routerProvider),
-            child: CalmButtonOverlay(
+            child: ChildLockHost(
               router: ref.read(routerProvider),
-              child: child ?? const SizedBox.shrink(),
+              child: CalmButtonOverlay(
+                router: ref.read(routerProvider),
+                child: child ?? const SizedBox.shrink(),
+              ),
             ),
           ),
         ),

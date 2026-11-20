@@ -69,6 +69,10 @@ class SettingsNotifier extends Notifier<SensorySettings> {
     state = state.copyWith(checkinHumeur: value);
     _save();
   }
+    void setModeVerrouille(bool value) {
+    state = state.copyWith(modeVerrouille: value);
+    _save();
+  }
     void setVitesseVoix(VitesseVoix value) {
     state = state.copyWith(vitesseVoix: value);
     _save();

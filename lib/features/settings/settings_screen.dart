@@ -122,6 +122,12 @@ class SettingsScreen extends ConsumerWidget {
               value: settings.checkinHumeur,
               onChanged: notifier.setCheckinHumeur,
             ),
+            SwitchListTile(
+              title: Text('settings.lock_mode'.tr()),
+              subtitle: Text('settings.lock_mode_hint'.tr()),
+              value: settings.modeVerrouille,
+              onChanged: notifier.setModeVerrouille,
+            ),
             const SizedBox(height: 24),
             Text(
               'settings.preview'.tr(),

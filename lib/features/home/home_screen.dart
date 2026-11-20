@@ -45,7 +45,13 @@ class HomeScreen extends StatelessWidget {
       ),
     ];
 
-    return Scaffold(
+    // Mode verrouillé : le bouton retour du téléphone ne quitte pas l'app.
+    return Consumer(
+      builder: (context, ref, child) => PopScope(
+        canPop: !ref.watch(settingsProvider.select((s) => s.modeVerrouille)),
+        child: child!,
+      ),
+      child: Scaffold(
       key: ValueKey(language),
       body: SafeArea(
         child: Padding(
@@ -91,6 +97,7 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

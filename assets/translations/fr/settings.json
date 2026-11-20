@@ -14,5 +14,7 @@
   "speed_slow": "Lente",
   "speed_normal": "Normale",
   "preview_hint": "Touchez l'image pour écouter la voix.",
-  "mood_checkin": "Comment je me sens ? (chaque jour)"
+  "mood_checkin": "Comment je me sens ? (chaque jour)",
+  "lock_mode": "Mode verrouillé",
+  "lock_mode_hint": "Plein écran. Pour sortir : appui long de 3 secondes sur le cadenas."
 }
