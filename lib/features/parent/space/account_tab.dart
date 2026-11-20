@@ -12,6 +12,7 @@ import '../../../core/monitoring.dart';
 import '../../../core/widgets/child_avatar.dart';
 import '../../../data/repositories/child_repository.dart';
 import '../auth_service.dart';
+import '../backup_actions.dart';
 import '../child_actions.dart';
 import '../delete_account_dialog.dart';
 import '../parent_lock_dialog.dart';
@@ -182,6 +183,33 @@ class AccountTab extends ConsumerWidget {
             ),
           ),
         ],
+        const SizedBox(height: 24),
+        Overline('backup.section'.tr()),
+        const SizedBox(height: 8),
+        ParentCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              if (selected != null) ...[
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                  leading: const IconBadge(icon: Icons.ios_share),
+                  title: Text('backup.export'.tr(args: [selected.firstName])),
+                  subtitle: Text('backup.exportHint'.tr()),
+                  onTap: () => exportChildData(context, ref, selected),
+                ),
+                const Divider(height: 1),
+              ],
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                leading: const IconBadge(icon: Icons.file_open_outlined),
+                title: Text('backup.import'.tr()),
+                subtitle: Text('backup.importHint'.tr()),
+                onTap: () => importChildData(context, ref),
+              ),
+            ],
+          ),
+        ),
         const SizedBox(height: 24),
         Overline('space.account.preferences'.tr()),
         const SizedBox(height: 8),

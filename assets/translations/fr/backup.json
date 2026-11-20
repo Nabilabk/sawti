@@ -1,0 +1,19 @@
+{
+  "section": "Sauvegarde",
+  "export": "Exporter les données de {}",
+  "exportHint": "Fichier JSON : pictogrammes, routines, histoires et progrès",
+  "exporting": "Préparation du fichier…",
+  "exportError": "Impossible de créer le fichier de sauvegarde.",
+  "shareSubject": "Sauvegarde Sawti de {}",
+  "import": "Importer une sauvegarde",
+  "importHint": "Restaurer un enfant ou le transférer depuis un autre compte",
+  "importTitle": "Importer le profil de {} ?",
+  "importSummary": "{} pictogrammes, {} routines, {} histoires et {} activités seront ajoutés comme un nouvel enfant sur ce compte.",
+  "importConfirm": "Importer",
+  "imported": "Le profil de {} a été importé.",
+  "importError": "L'import n'a pas pu se faire. Réessayez.",
+  "error": {
+    "format": "Ce fichier n'est pas une sauvegarde Sawti.",
+    "version": "Cette sauvegarde vient d'une version plus récente de l'app. Mettez l'app à jour."
+  }
+}

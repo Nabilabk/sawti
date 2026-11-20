@@ -13,6 +13,8 @@ import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/pictogram_repository.dart';
 import '../../data/repositories/progress_repository.dart';
 import '../../data/repositories/routine_repository.dart';
+import '../../data/seed/base_pictograms.dart';
+import '../../data/seed/routine_templates.dart';
 import 'space/parent_space_widgets.dart';
 
 /// Onglet « Routines » : les routines de l'enfant actif, rangées par
@@ -64,6 +66,43 @@ class _RoutinesScreenState extends ConsumerState<RoutinesScreen> {
     }
   }
 
+  Future<void> _duplicate(Routine routine) async {
+    final repository = ref.read(routineRepositoryProvider);
+    final child = ref.read(selectedChildProvider);
+    if (repository == null || child == null) return;
+    final name = 'space.routines.copyName'.tr(args: [routine.name]);
+    try {
+      await repository.duplicateRoutine(child.id, routine, name);
+      if (mounted) _showMessage('space.routines.duplicated'.tr(args: [name]));
+    } catch (_) {
+      if (mounted) _showMessage('space.routines.saveError'.tr());
+    }
+  }
+
+  Future<void> _addTemplate() async {
+    final template = await showModalBottomSheet<RoutineTemplate>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => const _TemplatesSheet(),
+    );
+    final repository = ref.read(routineRepositoryProvider);
+    final child = ref.read(selectedChildProvider);
+    if (template == null || repository == null || child == null) return;
+    final pictograms = ref.read(pictogramsProvider).value ?? const [];
+    final name = 'space.templates.${template.id}'.tr();
+    try {
+      await repository.addFromTemplate(
+        child.id,
+        template.toRoutine(name),
+        template.missingPictograms({for (final p in pictograms) p.id}),
+      );
+      if (mounted) _showMessage('space.templates.added'.tr(args: [name]));
+    } catch (_) {
+      if (mounted) _showMessage('space.routines.saveError'.tr());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final child = ref.watch(selectedChildProvider);
@@ -91,7 +130,17 @@ class _RoutinesScreenState extends ConsumerState<RoutinesScreen> {
                     label: Text('space.routines.new'.tr()),
                   ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
+          if (child != null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton.icon(
+                onPressed: _addTemplate,
+                icon: const Icon(Icons.library_add_outlined, size: 20),
+                label: Text('space.templates.button'.tr()),
+              ),
+            ),
+          const SizedBox(height: 12),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -150,6 +199,7 @@ class _RoutinesScreenState extends ConsumerState<RoutinesScreen> {
                         onEdit: () =>
                             context.push(AppRoutes.editRoutine, extra: routine),
                         onDelete: () => _delete(routine),
+                        onDuplicate: () => _duplicate(routine),
                       ),
                     )
                     ..add(const SizedBox(height: 12));
@@ -189,6 +239,7 @@ class _RoutineCard extends StatelessWidget {
     required this.timesThisWeek,
     required this.onEdit,
     required this.onDelete,
+    required this.onDuplicate,
   });
 
   final Routine routine;
@@ -196,6 +247,7 @@ class _RoutineCard extends StatelessWidget {
   final int timesThisWeek;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final VoidCallback onDuplicate;
 
   @override
   Widget build(BuildContext context) {
@@ -330,8 +382,13 @@ class _RoutineCard extends StatelessWidget {
               PopupMenuButton<String>(
                 tooltip: 'space.more'.tr(),
                 icon: const Icon(Icons.more_vert),
-                onSelected: (_) => onDelete(),
+                onSelected: (value) =>
+                    value == 'duplicate' ? onDuplicate() : onDelete(),
                 itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: 'duplicate',
+                    child: Text('space.routines.duplicate'.tr()),
+                  ),
                   PopupMenuItem(
                     value: 'delete',
                     child: Text(
@@ -359,6 +416,82 @@ class _RoutineCard extends StatelessWidget {
       label: arabic ? pictogram.labelAr : pictogram.labelFr,
       image: true,
       child: PictogramImage(pictogram.image),
+    );
+  }
+}
+
+/// Les 4 routines modèles : le parent en choisit une, elle est ajoutée en
+/// un appui (et reste modifiable).
+class _TemplatesSheet extends StatelessWidget {
+  const _TemplatesSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    final images = {for (final p in basePictograms) p.id: p.image};
+    final textTheme = Theme.of(context).textTheme;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('space.templates.title'.tr(), style: textTheme.titleLarge),
+            const SizedBox(height: 4),
+            Text(
+              'space.templates.intro'.tr(),
+              style: ParentTheme.body(14, color: ParentColors.textMuted),
+            ),
+            const SizedBox(height: 12),
+            for (final template in routineTemplates) ...[
+              ParentCard(
+                onTap: () => Navigator.of(context).pop(template),
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'space.templates.${template.id}'.tr(),
+                            style: ParentTheme.body(
+                              16,
+                              weight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${momentLabel(template.moment)} · '
+                            '${'space.templates.steps'.tr(args: ['${template.steps.length}'])}',
+                            style: textTheme.bodySmall,
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              for (final step in template.steps)
+                                SizedBox.square(
+                                  dimension: 34,
+                                  child: PictogramImage(
+                                    images[step.pictogramId] ?? '',
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Icon(Icons.add_circle_outline),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

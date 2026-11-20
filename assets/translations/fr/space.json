@@ -54,7 +54,11 @@
     "stepsMinutes": "{} étapes · {} min",
     "noReminder": "Pas de rappel",
     "doneThisWeek": "Faite {} fois cette semaine",
-    "notDoneThisWeek": "Pas encore faite cette semaine"
+    "notDoneThisWeek": "Pas encore faite cette semaine",
+    "duplicate": "Dupliquer",
+    "copyName": "{} (copie)",
+    "duplicated": "Routine « {} » créée.",
+    "saveError": "Impossible d'enregistrer la routine."
   },
   "pictos": {
     "title": "Pictogrammes",
@@ -79,5 +83,16 @@
     "testCrashSend": "Envoyer",
     "testCrashSent": "Erreur de test envoyée. Elle apparaît dans la console Firebase d'ici quelques minutes (rouvrez l'app si besoin).",
     "testCrashReleaseOnly": "Crashlytics ne marche que sur un téléphone, avec flutter run --release."
+  },
+  "templates": {
+    "button": "Modèles prêts à l'emploi",
+    "title": "Ajouter une routine modèle",
+    "intro": "Elle est ajoutée en un appui et reste modifiable. Les pictogrammes manquants sont ajoutés aussi.",
+    "steps": "{} étapes",
+    "added": "Routine « {} » ajoutée.",
+    "matin": "Matin",
+    "soir": "Soir",
+    "ecole": "Départ à l'école",
+    "bain": "Bain"
   }
 }

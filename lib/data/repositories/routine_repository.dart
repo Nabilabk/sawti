@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/parent/auth_service.dart';
 import '../local/local_cache.dart';
+import '../models/pictogram.dart';
 import '../models/routine.dart';
 import '../sync/sync_service.dart';
 import 'child_repository.dart';
@@ -67,6 +68,41 @@ class RoutineRepository {
         'avancement': {'date': routineDay(DateTime.now()), 'etapes': steps},
       }),
     ]);
+  }
+
+  /// Ajoute une routine modèle et, dans le même envoi, les pictogrammes de
+  /// base qui manquent à l'enfant ([missingPictograms]).
+  Future<void> addFromTemplate(
+    String childId,
+    Routine routine,
+    List<Pictogram> missingPictograms,
+  ) {
+    final routines = _routines(childId);
+    final pictograms = routines.parent!.collection('pictograms');
+    return _sync.write([
+      for (final pictogram in missingPictograms)
+        WriteOp.set(pictograms.doc(pictogram.id).path, pictogram.toMap()),
+      WriteOp.set(routines.doc().path, routine.toMap()),
+    ]);
+  }
+
+  /// Copie [routine] sous le nom [name] (sans l'avancement du jour) et
+  /// renvoie la copie.
+  Future<Routine> duplicateRoutine(
+    String childId,
+    Routine routine,
+    String name,
+  ) async {
+    final doc = _routines(childId).doc();
+    final copy = Routine(
+      id: doc.id,
+      name: name,
+      moment: routine.moment,
+      steps: routine.steps,
+      reminder: routine.reminder,
+    );
+    await _sync.write([WriteOp.set(doc.path, copy.toMap())]);
+    return copy;
   }
 
   Future<void> deleteRoutine(String childId, String routineId) {

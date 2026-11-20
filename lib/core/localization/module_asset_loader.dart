@@ -30,6 +30,7 @@ class ModuleAssetLoader extends AssetLoader {
     'notes',
     'goals',
     'stats',
+    'backup',
   ];
 
   @override
