@@ -44,7 +44,9 @@ class ProgressRepository {
   /// la dernière page d'une histoire ([progressTypeStory]).
   ///
   /// [stars] est ramené entre 0 et 3, [score] est le nombre de bonnes
-  /// réponses (sur 10 pour un jeu).
+  /// réponses (sur 10 pour un jeu), [level] le niveau joué. Pour le jeu
+  /// des émotions, [found] et [missed] donnent les émotions trouvées du
+  /// premier coup et ratées (pour les statistiques).
   Future<Progress> record({
     required String childId,
     required String type,
@@ -53,6 +55,9 @@ class ProgressRepository {
     int score = 0,
     Duration duration = Duration.zero,
     DateTime? date,
+    int level = 0,
+    List<String> found = const [],
+    List<String> missed = const [],
   }) async {
     final doc = _progress(childId).doc();
     final progress = Progress(
@@ -63,6 +68,9 @@ class ProgressRepository {
       stars: stars.clamp(0, 3),
       date: date ?? DateTime.now(),
       durationSeconds: duration.inSeconds,
+      level: level,
+      found: found,
+      missed: missed,
     );
     await _sync.write([WriteOp.set(doc.path, progress.toMap())]);
     if (progress.isBonus) return progress;

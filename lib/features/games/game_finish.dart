@@ -43,6 +43,9 @@ Future<List<Sticker>> recordActivity(
   required int stars,
   int score = 0,
   Duration duration = Duration.zero,
+  int level = 0,
+  List<String> found = const [],
+  List<String> missed = const [],
 }) async {
   final repository = ref.read(progressRepositoryProvider);
   final child = ref.read(selectedChildProvider);
@@ -57,6 +60,9 @@ Future<List<Sticker>> recordActivity(
       stars: stars,
       score: score,
       duration: duration,
+      level: level,
+      found: found,
+      missed: missed,
     );
     return ref
         .read(rewardsServiceProvider)
@@ -75,6 +81,8 @@ Future<GameResult> finishGame(
   required int level,
   required int score,
   required Duration duration,
+  List<String> found = const [],
+  List<String> missed = const [],
 }) async {
   final stars = GameRules.starsForScore(score);
   final levelUnlocked = await ref
@@ -95,6 +103,9 @@ Future<GameResult> finishGame(
     stars: stars,
     score: score,
     duration: duration,
+    level: level,
+    found: found,
+    missed: missed,
   );
   return GameResult(
     score: score,

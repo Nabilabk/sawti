@@ -11,6 +11,7 @@ import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/progress_repository.dart';
 import '../parent/space/parent_space_widgets.dart';
 import 'activity_tile.dart';
+import 'advanced_stats_screen.dart';
 import 'progress_labels.dart';
 import 'progress_pdf.dart';
 
@@ -90,6 +91,38 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
             action: exportButton,
           ),
           const SizedBox(height: 16),
+          if (key != null) ...[
+            ParentCard(
+              onTap: () => openAdvancedStats(context, key, name),
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  const IconBadge(icon: Icons.show_chart, size: 36),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'stats.open'.tr(),
+                          style: ParentTheme.body(15, weight: FontWeight.w600),
+                        ),
+                        Text(
+                          'stats.openHint'.tr(),
+                          style: ParentTheme.body(
+                            13,
+                            color: ParentColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.arrow_forward),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           if (key == null)
             Padding(
               padding: const EdgeInsets.all(32),

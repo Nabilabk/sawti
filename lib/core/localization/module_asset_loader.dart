@@ -29,6 +29,7 @@ class ModuleAssetLoader extends AssetLoader {
     'profile',
     'notes',
     'goals',
+    'stats',
   ];
 
   @override

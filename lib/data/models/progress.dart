@@ -24,6 +24,9 @@ class Progress {
     required this.stars,
     required this.date,
     this.durationSeconds = 0,
+    this.level = 0,
+    this.found = const [],
+    this.missed = const [],
   });
 
   /// Vide pour une activité pas encore enregistrée.
@@ -48,6 +51,15 @@ class Progress {
   /// Temps passé sur l'activité, en secondes (0 si inconnu).
   final int durationSeconds;
 
+  /// Niveau joué, de 1 à 3, pour un jeu (champ `niveau`, 0 si inconnu).
+  final int level;
+
+  /// Jeu des émotions : les émotions trouvées du premier coup (champ
+  /// `trouves`) et celles ratées au moins une fois (champ `rates`), une
+  /// entrée par question. Vides pour les autres activités.
+  final List<String> found;
+  final List<String> missed;
+
   bool get isRoutine => type == progressTypeRoutine;
   bool get isGame => type == progressTypeGame;
   bool get isStory => type == progressTypeStory;
@@ -62,6 +74,9 @@ class Progress {
       'etoiles': stars,
       'date': Timestamp.fromDate(date),
       'duree': durationSeconds,
+      if (level > 0) 'niveau': level,
+      if (found.isNotEmpty) 'trouves': found,
+      if (missed.isNotEmpty) 'rates': missed,
     };
   }
 
@@ -74,6 +89,9 @@ class Progress {
       score: (map['score'] as num?)?.toInt() ?? 0,
       stars: (map['etoiles'] as num?)?.toInt() ?? 0,
       durationSeconds: (map['duree'] as num?)?.toInt() ?? 0,
+      level: (map['niveau'] as num?)?.toInt() ?? 0,
+      found: _strings(map['trouves']),
+      missed: _strings(map['rates']),
       date: date is Timestamp
           ? date.toDate()
           : date is DateTime
@@ -81,4 +99,7 @@ class Progress {
           : DateTime.fromMillisecondsSinceEpoch(0),
     );
   }
+
+  static List<String> _strings(Object? value) =>
+      value is List ? value.whereType<String>().toList() : const [];
 }

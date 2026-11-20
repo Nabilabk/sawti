@@ -13,6 +13,7 @@ import '../../data/repositories/progress_repository.dart';
 import '../../data/repositories/therapist_repository.dart';
 import '../goals/goals_screen.dart';
 import '../notes/notes_screen.dart';
+import '../progress/advanced_stats_screen.dart';
 import '../progress/progress_screen.dart';
 
 /// Fiche d'un enfant pour le thérapeute : lecture seule. Il voit ses
@@ -75,6 +76,12 @@ class TherapistChildScreen extends ConsumerWidget {
               onPressed: () => openGoals(context, key, child.firstName),
               icon: const Icon(Icons.flag_outlined),
               label: Text('goals.open'.tr()),
+            ),
+            const SizedBox(height: 8),
+            FilledButton.tonalIcon(
+              onPressed: () => openAdvancedStats(context, key, child.firstName),
+              icon: const Icon(Icons.show_chart),
+              label: Text('stats.open'.tr()),
             ),
             const SizedBox(height: 8),
             FilledButton.tonalIcon(

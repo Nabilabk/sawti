@@ -1,0 +1,28 @@
+{
+  "open": "Statistiques avancées",
+  "openHint": "Courbes sur 4 semaines, humeurs, réussite par jeu",
+  "title": "Statistiques · {}",
+  "period": {
+    "week": "1 semaine",
+    "month": "4 semaines",
+    "quarter": "3 mois",
+    "label": "Période"
+  },
+  "series": {
+    "stars": "Étoiles",
+    "routines": "Routines terminées",
+    "games": "Parties jouées"
+  },
+  "trendByDay": "Jour par jour",
+  "trendByWeek": "Semaine par semaine",
+  "showTable": "Voir les chiffres",
+  "moodsTitle": "Humeurs de la semaine",
+  "noMoods": "Pas encore d'humeur cette semaine.",
+  "noMood": "pas de réponse",
+  "gamesTitle": "Réussite par jeu",
+  "noGames": "Aucune partie sur cette période.",
+  "level": "Niveau {}",
+  "successRate": "{} % · {} parties",
+  "bestEmotions": "Émotions les mieux reconnues",
+  "worstEmotions": "Émotions à travailler"
+}

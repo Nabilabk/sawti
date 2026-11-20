@@ -61,6 +61,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   final Set<String> _missed = {};
   final Set<String> _found = {};
 
+  /// Une entrée par question : la bonne réponse, et si elle a été trouvée
+  /// du premier coup (statistiques du jeu des émotions).
+  final List<(String, bool)> _answers = [];
+
   int _index = 0;
   int _score = 0;
   bool _firstTry = true;
@@ -119,6 +123,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         _score++;
         _found.add(_question.answerId);
       }
+      _answers.add((_question.answerId, _firstTry));
       setState(() => _correct = choice.id);
       ref
           .read(ttsServiceProvider)
@@ -160,6 +165,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       level: widget.level,
       score: _score,
       duration: _stopwatch.elapsed,
+      found: [
+        if (widget.game == GameType.emotions)
+          for (final (id, firstTry) in _answers)
+            if (firstTry) id,
+      ],
+      missed: [
+        if (widget.game == GameType.emotions)
+          for (final (id, firstTry) in _answers)
+            if (!firstTry) id,
+      ],
     );
     if (!mounted) return;
     setState(() => _result = result);

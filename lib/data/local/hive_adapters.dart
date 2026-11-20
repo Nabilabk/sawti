@@ -148,6 +148,9 @@ class ProgressAdapter extends TypeAdapter<Progress> {
       stars: reader.readInt(),
       date: DateTime.fromMillisecondsSinceEpoch(reader.readInt()),
       durationSeconds: reader.readInt(),
+      level: reader.readInt(),
+      found: reader.readStringList(),
+      missed: reader.readStringList(),
     );
   }
 
@@ -160,7 +163,10 @@ class ProgressAdapter extends TypeAdapter<Progress> {
       ..writeInt(obj.score)
       ..writeInt(obj.stars)
       ..writeInt(obj.date.millisecondsSinceEpoch)
-      ..writeInt(obj.durationSeconds);
+      ..writeInt(obj.durationSeconds)
+      ..writeInt(obj.level)
+      ..writeStringList(obj.found)
+      ..writeStringList(obj.missed);
   }
 }
 
