@@ -67,6 +67,7 @@ dependencies:
   just_audio: ^0.10.6
   path_provider: ^2.1.6
   crypto: ^3.0.8
+  lottie: ^3.8.2
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -99,6 +100,7 @@ flutter:
     - assets/stickers/
     - assets/sounds/
     - assets/avatars/
+    - assets/animations/
 
   # Polices de l'espace parent (licence OFL, voir assets/fonts/OFL-*.txt).
   fonts:
