@@ -10,7 +10,7 @@
   "indexBuilding": "La liste se prépare (quelques minutes après une mise à jour du serveur). Réessayez dans un instant.",
   "retry": "Réessayer",
   "childAge": "{} ans",
-  "readOnly": "Lecture seule : vous voyez les progrès et les routines, sans pouvoir les modifier.",
+  "readOnly": "Vous voyez les progrès, les routines et les histoires sans pouvoir les modifier. Vous pouvez écrire des notes de séance et fixer des objectifs.",
   "routines": "Routines",
   "noRoutines": "Aucune routine.",
   "parentTitle": "Thérapeutes de {}",

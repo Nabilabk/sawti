@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/widgets/child_avatar.dart';
 import '../../core/widgets/offline_banner.dart';
 import '../../data/models/child.dart';
+import '../../data/repositories/notes_repository.dart';
 import '../../data/repositories/progress_repository.dart';
 import '../../data/repositories/therapist_repository.dart';
 import '../parent/auth_service.dart';
@@ -128,7 +129,7 @@ class TherapistHomeScreen extends ConsumerWidget {
 }
 
 /// Un enfant suivi : avatar, prénom, âge, dernière activité, étoiles de la
-/// semaine.
+/// semaine et pastille « nouvelle note ».
 class TherapistChildCard extends ConsumerWidget {
   const TherapistChildCard({super.key, required this.child});
 
@@ -138,6 +139,7 @@ class TherapistChildCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ChildKey key = (parentId: child.parentId, childId: child.id);
     final all = ref.watch(childProgressProvider(key)).value ?? const [];
+    final unread = ref.watch(unreadNotesCountProvider(key));
     final weekStars = ProgressStats.forWeek(
       all,
       weekStart(DateTime.now()),
@@ -160,11 +162,15 @@ class TherapistChildCard extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              ChildAvatar(
-                firstName: child.firstName,
-                photo: child.photo,
-                avatar: child.avatar,
-                radius: 28,
+              Badge(
+                isLabelVisible: unread > 0,
+                label: Text('$unread'),
+                child: ChildAvatar(
+                  firstName: child.firstName,
+                  photo: child.photo,
+                  avatar: child.avatar,
+                  radius: 28,
+                ),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -192,6 +198,13 @@ class TherapistChildCard extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.bodySmall,
                     ),
+                    if (unread > 0)
+                      Text(
+                        'notes.newBadge'.plural(unread),
+                        style: textTheme.labelMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
                   ],
                 ),
               ),

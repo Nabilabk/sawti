@@ -11,9 +11,11 @@ import '../../../data/models/pictogram.dart';
 import '../../../data/models/progress.dart';
 import '../../../data/models/routine.dart';
 import '../../../data/repositories/child_repository.dart';
+import '../../../data/repositories/notes_repository.dart';
 import '../../../data/repositories/pictogram_repository.dart';
 import '../../../data/repositories/progress_repository.dart';
 import '../../../data/repositories/routine_repository.dart';
+import '../../notes/notes_screen.dart';
 import '../../progress/activity_tile.dart';
 import '../../progress/progress_pdf.dart';
 import '../auth_service.dart';
@@ -126,6 +128,8 @@ class _ChildDashboard extends ConsumerWidget {
     final all = ref.watch(progressProvider).value ?? const <Progress>[];
     final week = weekStart(DateTime.now());
     final stats = ProgressStats.forWeek(all, week);
+    final ChildKey key = (parentId: child.parentId, childId: child.id);
+    final unread = ref.watch(unreadNotesCountProvider(key));
 
     void openTab(ParentTab tab) =>
         ref.read(parentTabProvider.notifier).show(tab);
@@ -207,6 +211,12 @@ class _ChildDashboard extends ConsumerWidget {
               icon: Icons.auto_stories_outlined,
               label: 'stories.parent.title'.tr(),
               onTap: () => context.push(AppRoutes.parentStories),
+            ),
+            _QuickAction(
+              icon: Icons.forum_outlined,
+              label: 'notes.open'.tr(),
+              badge: unread,
+              onTap: () => openNotes(context, key, child.firstName),
             ),
             _QuickAction(
               icon: Icons.person_add_alt_1_outlined,
@@ -497,11 +507,15 @@ class _QuickAction extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.badge = 0,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+
+  /// Nombre affiché en pastille sur l'icône (0 = pas de pastille).
+  final int badge;
 
   @override
   Widget build(BuildContext context) {
@@ -512,7 +526,11 @@ class _QuickAction extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          IconBadge(icon: icon, size: 38),
+          Badge(
+            isLabelVisible: badge > 0,
+            label: Text('$badge'),
+            child: IconBadge(icon: icon, size: 38),
+          ),
           Text(
             label,
             maxLines: 2,

@@ -1,6 +1,7 @@
 import 'package:hive/hive.dart';
 
 import '../models/child.dart';
+import '../models/note.dart';
 import '../models/pictogram.dart';
 import '../models/progress.dart';
 import '../models/routine.dart';
@@ -214,6 +215,41 @@ class StoryAdapter extends TypeAdapter<Story> {
   }
 }
 
+class NoteAdapter extends TypeAdapter<Note> {
+  @override
+  final int typeId = 7;
+
+  @override
+  Note read(BinaryReader reader) {
+    final edited = reader.readInt();
+    return Note(
+      id: reader.readString(),
+      authorId: reader.readString(),
+      authorName: reader.readString(),
+      role: reader.readString(),
+      text: reader.readString(),
+      date: DateTime.fromMillisecondsSinceEpoch(reader.readInt()),
+      replyTo: reader.readString(),
+      editedAt: edited == 0 ? null : DateTime.fromMillisecondsSinceEpoch(edited),
+      readBy: reader.readStringList(),
+    );
+  }
+
+  @override
+  void write(BinaryWriter writer, Note obj) {
+    writer
+      ..writeInt(obj.editedAt?.millisecondsSinceEpoch ?? 0)
+      ..writeString(obj.id)
+      ..writeString(obj.authorId)
+      ..writeString(obj.authorName)
+      ..writeString(obj.role)
+      ..writeString(obj.text)
+      ..writeInt(obj.date.millisecondsSinceEpoch)
+      ..writeString(obj.replyTo)
+      ..writeStringList(obj.readBy);
+  }
+}
+
 /// Enregistre tous les adaptateurs (sans effet s'ils le sont déjà).
 /// Chaque appel garde son type (`<Child>`, ...) : Hive s'en sert pour
 /// choisir le bon adaptateur à l'écriture.
@@ -225,6 +261,7 @@ void registerHiveAdapters() {
   _register<Progress>(ProgressAdapter());
   _register<StoryPage>(StoryPageAdapter());
   _register<Story>(StoryAdapter());
+  _register<Note>(NoteAdapter());
 }
 
 void _register<T>(TypeAdapter<T> adapter) {

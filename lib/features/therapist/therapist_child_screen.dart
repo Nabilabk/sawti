@@ -8,8 +8,10 @@ import '../../core/widgets/child_avatar.dart';
 import '../../data/models/child.dart';
 import '../../data/models/pictogram.dart';
 import '../../data/models/routine.dart';
+import '../../data/repositories/notes_repository.dart';
 import '../../data/repositories/progress_repository.dart';
 import '../../data/repositories/therapist_repository.dart';
+import '../notes/notes_screen.dart';
 import '../progress/progress_screen.dart';
 
 /// Fiche d'un enfant pour le thérapeute : lecture seule. Il voit ses
@@ -27,6 +29,7 @@ class TherapistChildScreen extends ConsumerWidget {
     final byId = {for (final p in pictograms) p.id: p};
     final arabic = context.locale.languageCode == 'ar';
     final textTheme = Theme.of(context).textTheme;
+    final unread = ref.watch(unreadNotesCountProvider(key));
 
     return Scaffold(
       appBar: AppBar(title: Text(child.firstName)),
@@ -39,6 +42,7 @@ class TherapistChildScreen extends ConsumerWidget {
                 ChildAvatar(
                   firstName: child.firstName,
                   photo: child.photo,
+                  avatar: child.avatar,
                   radius: 32,
                 ),
                 const SizedBox(width: 16),
@@ -56,6 +60,16 @@ class TherapistChildScreen extends ConsumerWidget {
             const SizedBox(height: 8),
             Text('therapist.readOnly'.tr(), style: textTheme.bodySmall),
             const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () => openNotes(context, key, child.firstName),
+              icon: Badge(
+                isLabelVisible: unread > 0,
+                label: Text('$unread'),
+                child: const Icon(Icons.forum_outlined),
+              ),
+              label: Text('notes.open'.tr()),
+            ),
+            const SizedBox(height: 8),
             FilledButton.tonalIcon(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(

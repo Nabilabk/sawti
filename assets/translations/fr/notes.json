@@ -1,0 +1,28 @@
+{
+  "open": "Notes de séance",
+  "title": "Notes · {}",
+  "empty": "Aucune note pour l'instant.\nÉcrivez la première note de séance ci-dessous.",
+  "loadError": "Impossible de charger les notes.",
+  "hint": "Écrire une note…",
+  "send": "Envoyer",
+  "reply": "Répondre",
+  "replyTo": "Répondre à {}",
+  "edit": "Modifier",
+  "delete": "Supprimer",
+  "save": "Enregistrer",
+  "actions": "Actions",
+  "edited": "modifiée",
+  "deleteTitle": "Supprimer cette note ?",
+  "deleteMessage": "La note sera supprimée pour le parent et les thérapeutes.",
+  "roleParent": "Parent",
+  "roleTherapist": "Thérapeute",
+  "unknownAuthor": "Auteur inconnu",
+  "newBadge": {
+    "zero": "Aucune nouvelle note",
+    "one": "1 nouvelle note",
+    "two": "{} nouvelles notes",
+    "few": "{} nouvelles notes",
+    "many": "{} nouvelles notes",
+    "other": "{} nouvelles notes"
+  }
+}
