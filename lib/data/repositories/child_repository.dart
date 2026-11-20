@@ -64,6 +64,8 @@ class ChildRepository {
     required int age,
     required String language,
     String photo = '',
+    String avatar = '',
+    String favoriteColor = '',
   }) async {
     // L'id est créé sur l'appareil : pas besoin du serveur.
     final childId = _children.doc().id;
@@ -74,6 +76,8 @@ class ChildRepository {
       age: age,
       language: language,
       photo: photo,
+      avatar: avatar,
+      favoriteColor: favoriteColor,
     );
     final path = _childPath(childId);
     await _sync.write([
@@ -102,6 +106,10 @@ class ChildRepository {
         'age': child.age,
         'language': child.language,
         'photo': child.photo,
+        'profil': {
+          'avatar': child.avatar,
+          'couleurPreferee': child.favoriteColor,
+        },
       }),
     ]);
   }

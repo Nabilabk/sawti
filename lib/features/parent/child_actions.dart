@@ -26,6 +26,8 @@ Future<void> addChild(BuildContext context, WidgetRef ref) async {
       age: result.age,
       language: result.language,
       photo: result.photo,
+      avatar: result.avatar,
+      favoriteColor: result.favoriteColor,
     );
     await ref.read(selectedChildIdProvider.notifier).select(childId);
   } catch (_) {
@@ -45,6 +47,8 @@ Future<void> editChild(BuildContext context, WidgetRef ref, Child child) async {
         age: result.age,
         language: result.language,
         photo: result.photo,
+        avatar: result.avatar,
+        favoriteColor: result.favoriteColor,
       ),
     );
   } catch (_) {

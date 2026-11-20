@@ -78,6 +78,7 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
   shared_preferences_platform_interface: ^2.4.2
+  image: ^4.13.1
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -97,6 +98,7 @@ flutter:
     - assets/translations/ar/
     - assets/stickers/
     - assets/sounds/
+    - assets/avatars/
 
   # Polices de l'espace parent (licence OFL, voir assets/fonts/OFL-*.txt).
   fonts:

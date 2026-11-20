@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import '../../data/child_profile.dart';
 
 /// La photo de profil d'un enfant, ou l'initiale de son prénom.
 class ChildAvatar extends StatelessWidget {
@@ -9,6 +10,7 @@ class ChildAvatar extends StatelessWidget {
     required this.firstName,
     required this.photo,
     this.radius = 24,
+    this.avatar = '',
   });
 
   final String firstName;
@@ -16,6 +18,10 @@ class ChildAvatar extends StatelessWidget {
   /// `data:image/...;base64,...` ou vide.
   final String photo;
   final double radius;
+  
+  /// Id d'un avatar (par exemple `chat`). S'il est choisi, il passe avant
+  /// la photo et l'initiale.
+  final String avatar;
 
   static ImageProvider? imageOf(String photo) {
     if (!photo.startsWith('data:')) return null;
@@ -28,6 +34,17 @@ class ChildAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isAvatar(avatar)) {
+      return CircleAvatar(
+        radius: radius,
+        // Fond blanc : les pictogrammes ont des contours noirs.
+        backgroundColor: Colors.white,
+        child: Padding(
+          padding: EdgeInsets.all(radius * 0.18),
+          child: Image.asset(avatarAsset(avatar), fit: BoxFit.contain),
+        ),
+      );
+    }
     final colorScheme = Theme.of(context).colorScheme;
     final image = imageOf(photo);
     final initial = firstName.trim().isEmpty

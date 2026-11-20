@@ -1,0 +1,18 @@
+{
+  "hello": "Bonjour {} !",
+  "avatar": "Avatar",
+  "color": "Couleur préférée",
+  "animal_chat": "Chat",
+  "animal_chien": "Chien",
+  "animal_lapin": "Lapin",
+  "animal_ours": "Ours",
+  "animal_poisson": "Poisson",
+  "animal_oiseau": "Oiseau",
+  "animal_tortue": "Tortue",
+  "animal_lion": "Lion",
+  "color_bleu": "Bleu",
+  "color_vert": "Vert",
+  "color_violet": "Violet",
+  "color_orange": "Orange",
+  "color_rose": "Rose"
+}

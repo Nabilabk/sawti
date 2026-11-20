@@ -1,0 +1,18 @@
+{
+  "hello": "مرحبا {}!",
+  "avatar": "الصورة الرمزية",
+  "color": "اللون المفضل",
+  "animal_chat": "قطة",
+  "animal_chien": "كلب",
+  "animal_lapin": "أرنب",
+  "animal_ours": "دب",
+  "animal_poisson": "سمكة",
+  "animal_oiseau": "عصفور",
+  "animal_tortue": "سلحفاة",
+  "animal_lion": "أسد",
+  "color_bleu": "أزرق",
+  "color_vert": "أخضر",
+  "color_violet": "بنفسجي",
+  "color_orange": "برتقالي",
+  "color_rose": "وردي"
+}

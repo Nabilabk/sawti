@@ -10,6 +10,8 @@ class Child {
     this.therapists = const [],
     this.parentId = '',
     this.gameLevels = const {},
+    this.avatar = '',
+    this.favoriteColor = '',
   });
 
   final String id;
@@ -36,6 +38,14 @@ class Child {
   /// `niveauxJeux`. Gardé dans Firestore pour ne pas être perdu quand
   /// l'app est réinstallée ou ouverte sur un autre appareil.
   final Map<String, int> gameLevels;
+  
+  /// Avatar choisi (id de `avatarIds`, par exemple `chat`), ou vide.
+  /// Champ `profil.avatar`.
+  final String avatar;
+
+  /// Couleur préférée (clé de `favoriteColors`, par exemple `vert`), ou
+  /// vide. Champ `profil.couleurPreferee`.
+  final String favoriteColor;
 
   Child copyWith({
     String? firstName,
@@ -44,6 +54,8 @@ class Child {
     String? photo,
     List<String>? therapists,
     Map<String, int>? gameLevels,
+    String? avatar,
+    String? favoriteColor,
   }) {
     return Child(
       id: id,
@@ -54,6 +66,8 @@ class Child {
       therapists: therapists ?? this.therapists,
       parentId: parentId,
       gameLevels: gameLevels ?? this.gameLevels,
+      avatar: avatar ?? this.avatar,
+      favoriteColor: favoriteColor ?? this.favoriteColor,
     );
   }
 
@@ -66,6 +80,7 @@ class Child {
       'photo': photo,
       'therapeutes': therapists,
       'niveauxJeux': gameLevels,
+      'profil': {'avatar': avatar, 'couleurPreferee': favoriteColor},
     };
   }
 
@@ -76,6 +91,7 @@ class Child {
   }) {
     final therapists = map['therapeutes'] as List<dynamic>? ?? const [];
     final levels = map['niveauxJeux'];
+    final profil = map['profil'];
     return Child(
       id: id,
       firstName: map['firstName'] as String? ?? '',
@@ -90,6 +106,9 @@ class Child {
             if (entry.key is String && entry.value is num)
               entry.key as String: (entry.value as num).toInt(),
       },
+      avatar: profil is Map ? profil['avatar'] as String? ?? '' : '',
+      favoriteColor:
+          profil is Map ? profil['couleurPreferee'] as String? ?? '' : '',
     );
   }
 }

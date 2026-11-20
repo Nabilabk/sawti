@@ -31,6 +31,8 @@ class ChildAdapter extends TypeAdapter<Child> {
         for (final entry in reader.readMap().entries)
           entry.key as String: entry.value as int,
       },
+      avatar: reader.readString(),
+      favoriteColor: reader.readString(),
     );
   }
 
@@ -44,7 +46,9 @@ class ChildAdapter extends TypeAdapter<Child> {
       ..writeString(obj.photo)
       ..writeStringList(obj.therapists)
       ..writeString(obj.parentId)
-      ..writeMap(obj.gameLevels);
+      ..writeMap(obj.gameLevels)
+      ..writeString(obj.avatar)
+      ..writeString(obj.favoriteColor);
   }
 }
 

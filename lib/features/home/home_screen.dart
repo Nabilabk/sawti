@@ -11,6 +11,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../settings/settings_provider.dart';
 import '../../core/language_sync.dart';
 import '../../data/repositories/child_repository.dart';
+import '../../core/tts_service.dart';
+import '../../core/widgets/child_avatar.dart';
+import '../../data/models/child.dart';
 
 /// Accueil enfant : quatre grandes cartes et un petit bouton parent.
 class HomeScreen extends StatelessWidget {
@@ -49,10 +52,11 @@ class HomeScreen extends StatelessWidget {
           padding: const EdgeInsets.all(24),
           child: Column(
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+               Row(
                 children: [
                   const _ChildLanguageButton(),
+                  const SizedBox(width: 8),
+                  const Expanded(child: Center(child: _Greeting())),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -119,7 +123,11 @@ class _HomeCard extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 96, color: AppTheme.primary),
+                Icon(
+                  icon,
+                  size: 96,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
                 const SizedBox(height: 16),
                 Text(
                   label,
@@ -186,6 +194,60 @@ class _ChildLanguageButton extends ConsumerWidget {
       onChanged: (language) {
         if (language != null) _change(ref, language);
       },
+    );
+  }
+  
+
+}
+/// L'avatar et « Bonjour + prénom », dit à voix haute une fois à
+/// l'arrivée sur l'accueil (et à chaque changement de langue).
+class _Greeting extends ConsumerStatefulWidget {
+  const _Greeting();
+
+  @override
+  ConsumerState<_Greeting> createState() => _GreetingState();
+}
+
+class _GreetingState extends ConsumerState<_Greeting> {
+  bool _spoken = false;
+
+  void _speakOnce(Child child) {
+    if (_spoken) return;
+    _spoken = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(ttsServiceProvider).speak(
+            'profile.hello'.tr(args: [child.firstName]),
+            child.language,
+          );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final child = ref.watch(selectedChildProvider);
+    if (child == null) return const SizedBox.shrink();
+    _speakOnce(child);
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ChildAvatar(
+          firstName: child.firstName,
+          photo: child.photo,
+          avatar: child.avatar,
+          radius: 28,
+        ),
+        const SizedBox(width: 12),
+        Flexible(
+          child: Text(
+            'profile.hello'.tr(args: [child.firstName]),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+      ],
     );
   }
 }

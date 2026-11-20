@@ -26,7 +26,7 @@ class LocalCache {
   static const String pendingBox = 'pending';
 
   /// À augmenter à chaque changement d'un adaptateur Hive.
-  static const int schemaVersion = 9;
+  static const int schemaVersion = 10;
 
   /// Petite boîte qui garde [schemaVersion].
   static const String _metaBox = 'meta';

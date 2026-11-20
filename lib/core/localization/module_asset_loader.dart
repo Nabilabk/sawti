@@ -26,6 +26,7 @@ class ModuleAssetLoader extends AssetLoader {
     'voice',
     'stories',
     'calm',
+    'profile',
   ];
 
   @override

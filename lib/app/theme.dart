@@ -123,14 +123,47 @@ class AppTheme {
       );
 
   /// Choisit le thème selon les réglages sensoriels.
+    /// Choisit le thème selon les réglages sensoriels, coloré avec la couleur
+  /// préférée de l'enfant ([accent]). Avec le contraste élevé, la couleur
+  /// n'est pas appliquée : on garde le bleu foncé, plus lisible.
   static ThemeData forSettings({
     required bool sombre,
     required bool contraste,
+    Color? accent,
   }) {
-    if (sombre) return contraste ? darkHighContrast : dark;
-    return contraste ? highContrast : light;
+    final ThemeData theme;
+    if (sombre) {
+      theme = contraste ? darkHighContrast : dark;
+    } else {
+      theme = contraste ? highContrast : light;
+    }
+    if (accent == null || contraste) return theme;
+    return withAccent(theme, accent);
   }
 
+  /// [base] avec [accent] sur les boutons et les en-têtes.
+  static ThemeData withAccent(ThemeData base, Color accent) {
+    // Texte foncé sur une couleur claire, blanc sur une couleur foncée.
+    final onAccent =
+        ThemeData.estimateBrightnessForColor(accent) == Brightness.dark
+            ? Colors.white
+            : text;
+    return base.copyWith(
+      colorScheme: base.colorScheme.copyWith(
+        primary: accent,
+        onPrimary: onAccent,
+        primaryContainer: accent.withValues(alpha: 0.3),
+      ),
+      appBarTheme: base.appBarTheme.copyWith(
+        // En-tête teinté de la couleur préférée, sans être criard.
+        backgroundColor: Color.alphaBlend(
+          accent.withValues(alpha: 0.25),
+          base.scaffoldBackgroundColor,
+        ),
+      ),
+    );
+  }
+  
   static ThemeData _dark({
     required Color background,
     required Color card,

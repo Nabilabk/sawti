@@ -16,6 +16,7 @@ import 'features/settings/settings_provider.dart';
 import 'firebase_options.dart';
 import 'features/calm/calm_button.dart';
 import 'features/mood/mood_checkin_host.dart';
+import 'features/profile/child_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -65,11 +66,16 @@ class AutismApp extends ConsumerWidget {
     final animations = ref.watch(
       settingsProvider.select((s) => s.animationsActives),
     );
+    final accent = ref.watch(childThemeProvider);
 
     return MaterialApp.router(
       title: 'Sawti',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.forSettings(sombre: sombre, contraste: contraste),
+      theme: AppTheme.forSettings(
+        sombre: sombre,
+        contraste: contraste,
+        accent: accent,
+      ),
       // Animations coupées : le changement de thème est instantané.
       themeAnimationDuration: animations
           ? kThemeAnimationDuration
