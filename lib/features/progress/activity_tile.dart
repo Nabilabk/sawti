@@ -29,6 +29,12 @@ class ActivityTile extends StatelessWidget {
         children: [
           activity.isGame
               ? const IconBadge(icon: Icons.extension_outlined)
+              : activity.isBonus
+              ? const IconBadge(
+                  icon: Icons.emoji_events_outlined,
+                  background: ParentColors.greenSoft,
+                  foreground: ParentColors.green,
+                )
               : activity.isStory
               ? const IconBadge(icon: Icons.menu_book_outlined)
               : const IconBadge(

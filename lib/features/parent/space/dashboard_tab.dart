@@ -15,6 +15,7 @@ import '../../../data/repositories/notes_repository.dart';
 import '../../../data/repositories/pictogram_repository.dart';
 import '../../../data/repositories/progress_repository.dart';
 import '../../../data/repositories/routine_repository.dart';
+import '../../goals/goals_screen.dart';
 import '../../notes/notes_screen.dart';
 import '../../progress/activity_tile.dart';
 import '../../progress/progress_pdf.dart';
@@ -217,6 +218,11 @@ class _ChildDashboard extends ConsumerWidget {
               label: 'notes.open'.tr(),
               badge: unread,
               onTap: () => openNotes(context, key, child.firstName),
+            ),
+            _QuickAction(
+              icon: Icons.flag_outlined,
+              label: 'goals.open'.tr(),
+              onTap: () => openGoals(context, key, child.firstName),
             ),
             _QuickAction(
               icon: Icons.person_add_alt_1_outlined,

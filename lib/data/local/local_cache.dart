@@ -13,6 +13,7 @@ import 'hive_adapters.dart';
 /// - `children` : clé = id du parent ;
 /// - `pictograms`, `routines`, `progress`, `stories`, `notes` : clé = id
 ///   de l'enfant ;
+/// - `goals` : clé = `{id de l'enfant}|{semaine}` ;
 /// - `pending` : les écritures en attente d'envoi.
 class LocalCache {
   const LocalCache();
@@ -23,12 +24,13 @@ class LocalCache {
   static const String progressBox = 'progress';
   static const String storiesBox = 'stories';
   static const String notesBox = 'notes';
+  static const String goalsBox = 'goals';
 
   /// Écritures pas encore envoyées à Firestore (voir `SyncService`).
   static const String pendingBox = 'pending';
 
   /// À augmenter à chaque changement d'un adaptateur Hive.
-  static const int schemaVersion = 11;
+  static const int schemaVersion = 12;
 
   /// Petite boîte qui garde [schemaVersion].
   static const String _metaBox = 'meta';
@@ -40,6 +42,7 @@ class LocalCache {
     progressBox,
     storiesBox,
     notesBox,
+    goalsBox,
     pendingBox,
   ];
 
@@ -113,6 +116,13 @@ class LocalCache {
       notesBox,
     ]) {
       if (Hive.isBoxOpen(box)) await Hive.box<dynamic>(box).delete(childId);
+    }
+    // Objectifs : une clé par semaine, `{childId}|{semaine}`.
+    if (Hive.isBoxOpen(goalsBox)) {
+      final goals = Hive.box<dynamic>(goalsBox);
+      await goals.deleteAll(
+        goals.keys.where((key) => '$key'.startsWith('$childId|')).toList(),
+      );
     }
   }
 

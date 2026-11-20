@@ -1,0 +1,30 @@
+{
+  "open": "Objectifs de la semaine",
+  "title": "Objectifs · {}",
+  "intro": "Chaque objectif avance tout seul quand l'enfant termine l'activité. Objectif atteint : {} étoiles bonus.",
+  "empty": "Aucun objectif cette semaine.\nAppuyez sur « Ajouter un objectif ».",
+  "loadError": "Impossible de charger les objectifs.",
+  "add": "Ajouter un objectif",
+  "edit": "Modifier l'objectif",
+  "delete": "Supprimer",
+  "save": "Enregistrer",
+  "deleteTitle": "Supprimer cet objectif ?",
+  "typeLabel": "Type d'activité",
+  "targetLabel": "Activité",
+  "countLabel": "Nombre de fois dans la semaine",
+  "less": "Moins",
+  "more": "Plus",
+  "progress": "{} sur {}",
+  "reached": "Objectif atteint · +{} étoiles",
+  "bonusActivity": "Objectif atteint : {}",
+  "types": {
+    "routine": "Routine",
+    "jeu": "Jeu",
+    "histoire": "Histoire"
+  },
+  "any": {
+    "routine": "N'importe quelle routine",
+    "jeu": "N'importe quel jeu",
+    "histoire": "N'importe quelle histoire"
+  }
+}

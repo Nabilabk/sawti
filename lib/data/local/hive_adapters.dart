@@ -1,6 +1,7 @@
 import 'package:hive/hive.dart';
 
 import '../models/child.dart';
+import '../models/goal.dart';
 import '../models/note.dart';
 import '../models/pictogram.dart';
 import '../models/progress.dart';
@@ -250,6 +251,34 @@ class NoteAdapter extends TypeAdapter<Note> {
   }
 }
 
+class GoalAdapter extends TypeAdapter<Goal> {
+  @override
+  final int typeId = 8;
+
+  @override
+  Goal read(BinaryReader reader) {
+    return Goal(
+      id: reader.readString(),
+      type: reader.readString(),
+      target: reader.readString(),
+      count: reader.readInt(),
+      done: reader.readInt(),
+      authorId: reader.readString(),
+    );
+  }
+
+  @override
+  void write(BinaryWriter writer, Goal obj) {
+    writer
+      ..writeString(obj.id)
+      ..writeString(obj.type)
+      ..writeString(obj.target)
+      ..writeInt(obj.count)
+      ..writeInt(obj.done)
+      ..writeString(obj.authorId);
+  }
+}
+
 /// Enregistre tous les adaptateurs (sans effet s'ils le sont déjà).
 /// Chaque appel garde son type (`<Child>`, ...) : Hive s'en sert pour
 /// choisir le bon adaptateur à l'écriture.
@@ -262,6 +291,7 @@ void registerHiveAdapters() {
   _register<StoryPage>(StoryPageAdapter());
   _register<Story>(StoryAdapter());
   _register<Note>(NoteAdapter());
+  _register<Goal>(GoalAdapter());
 }
 
 void _register<T>(TypeAdapter<T> adapter) {

@@ -11,6 +11,7 @@ import '../../data/models/routine.dart';
 import '../../data/repositories/notes_repository.dart';
 import '../../data/repositories/progress_repository.dart';
 import '../../data/repositories/therapist_repository.dart';
+import '../goals/goals_screen.dart';
 import '../notes/notes_screen.dart';
 import '../progress/progress_screen.dart';
 
@@ -68,6 +69,12 @@ class TherapistChildScreen extends ConsumerWidget {
                 child: const Icon(Icons.forum_outlined),
               ),
               label: Text('notes.open'.tr()),
+            ),
+            const SizedBox(height: 8),
+            FilledButton.tonalIcon(
+              onPressed: () => openGoals(context, key, child.firstName),
+              icon: const Icon(Icons.flag_outlined),
+              label: Text('goals.open'.tr()),
             ),
             const SizedBox(height: 8),
             FilledButton.tonalIcon(

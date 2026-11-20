@@ -1,12 +1,17 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/monitoring.dart';
 import '../../features/parent/auth_service.dart';
 import '../local/local_cache.dart';
+import '../models/goal.dart';
 import '../models/progress.dart';
 import '../sync/sync_service.dart';
 import 'child_repository.dart';
+import 'goals_repository.dart';
 
 /// Un enfant précis : l'id de son parent et le sien. Le parent voit ses
 /// enfants ; le thérapeute voit des enfants de plusieurs parents.
@@ -60,6 +65,10 @@ class ProgressRepository {
       durationSeconds: duration.inSeconds,
     );
     await _sync.write([WriteOp.set(doc.path, progress.toMap())]);
+    if (progress.isBonus) return progress;
+    // En arrière-plan : la fin de partie n'attend pas la lecture des
+    // objectifs (qui peut être lente avec un mauvais réseau).
+    unawaited(_advanceGoals(childId, progress));
     if (progress.isRoutine) {
       await Monitoring.routineTerminee(name: name, stars: progress.stars);
     } else if (progress.isStory) {
@@ -72,6 +81,32 @@ class ProgressRepository {
       );
     }
     return progress;
+  }
+
+  /// Fait avancer les objectifs de la semaine qui correspondent à
+  /// [progress] ; chaque objectif atteint donne [goalBonusStars] étoiles
+  /// bonus (une activité `bonus`). Une erreur ici n'empêche jamais
+  /// d'enregistrer l'activité.
+  Future<void> _advanceGoals(String childId, Progress progress) async {
+    try {
+      final reached = await GoalsRepository(
+        _firestore,
+        parentId,
+        _cache,
+        _sync,
+      ).applyProgress(childId, progress);
+      for (final goal in reached) {
+        await record(
+          childId: childId,
+          type: progressTypeBonus,
+          name: '${goal.type}:${goal.target}',
+          stars: goalBonusStars,
+          date: progress.date,
+        );
+      }
+    } catch (error) {
+      debugPrint('Objectifs non mis à jour : $error');
+    }
   }
 
   /// Toutes les activités de l'enfant, de la plus récente à la plus

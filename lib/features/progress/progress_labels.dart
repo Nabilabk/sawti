@@ -10,9 +10,27 @@ String gameLabel(String name) {
   return translated == key ? name : translated;
 }
 
-/// Nom affiché d'une activité : le nom de la routine, ou celui du jeu.
-String activityLabel(Progress progress) =>
-    progress.isGame ? gameLabel(progress.name) : progress.name;
+/// Nom affiché d'une activité : le nom de la routine, celui du jeu, le
+/// titre de l'histoire, ou « Objectif atteint » pour un bonus.
+String activityLabel(Progress progress) {
+  if (progress.isGame) return gameLabel(progress.name);
+  if (progress.isBonus) {
+    final separator = progress.name.indexOf(':');
+    final type = separator < 0 ? '' : progress.name.substring(0, separator);
+    final target = separator < 0 ? '' : progress.name.substring(separator + 1);
+    return 'goals.bonusActivity'.tr(
+      args: [goalTargetLabel(type, target)],
+    );
+  }
+  return progress.name;
+}
+
+/// Nom affiché de la cible d'un objectif : « N'importe quel jeu », le nom
+/// du jeu traduit, le nom de la routine ou le titre de l'histoire.
+String goalTargetLabel(String type, String target) {
+  if (target.isEmpty) return 'goals.any.$type'.tr();
+  return type == progressTypeGame ? gameLabel(target) : target;
+}
 
 /// Une durée en « 4 min 30 s ».
 String durationLabel(Duration duration) {
