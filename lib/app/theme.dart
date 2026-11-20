@@ -18,6 +18,9 @@ class AppTheme {
 
   /// Rayon des coins arrondis (boutons, cartes).
   static const double radius = 24;
+  
+  /// Police ronde de l'espace enfant (français et arabe).
+  static const String childFont = 'BalooBhaijaan2';
 
   static final RoundedRectangleBorder _roundedShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(radius),
@@ -48,6 +51,7 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      fontFamily: childFont,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: background,
       textTheme: textTheme,
@@ -202,7 +206,12 @@ class AppTheme {
   /// Toutes les tailles de texte sont à 22 minimum.
   static TextTheme _textTheme() {
     TextStyle style(double size, [FontWeight weight = FontWeight.w400]) =>
-        TextStyle(fontSize: size, fontWeight: weight, color: text);
+        TextStyle(
+          fontFamily: childFont,
+          fontSize: size,
+          fontWeight: weight,
+          color: text,
+        );
 
     return TextTheme(
       displayLarge: style(48),
