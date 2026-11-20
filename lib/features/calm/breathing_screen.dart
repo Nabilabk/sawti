@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:math' show pi;
 
 import '../../core/tts_service.dart';
 import '../../core/widgets/big_button.dart';
@@ -154,7 +155,9 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
   }
 }
 
-/// Dessine le cercle qui respire (0 = petit, 1 = grand).
+/// Un petit ballon souriant qui respire (0 = dégonflé, 1 = gonflé), dans
+/// un ciel clair. Sa couleur est la couleur principale du thème : la
+/// couleur préférée de l'enfant.
 class _BreathPainter extends CustomPainter {
   _BreathPainter(this.progress, this.color) : super(repaint: progress);
 
@@ -163,25 +166,96 @@ class _BreathPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final maxRadius = size.shortestSide / 2;
-    final radius = maxRadius * (0.4 + 0.6 * progress.value);
+    final w = size.width;
+    final h = size.height;
+    final rect = Offset.zero & size;
+
+    // Ciel clair, petits nuages et herbe, dans un cadre arrondi.
+    canvas.save();
+    canvas.clipRRect(
+      RRect.fromRectAndRadius(rect, Radius.circular(size.shortestSide * 0.08)),
+    );
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFCDEBF7), Color(0xFFF2FAFD)],
+        ).createShader(rect),
+    );
+    _cloud(canvas, Offset(w * 0.18, h * 0.15), size.shortestSide * 0.06);
+    _cloud(canvas, Offset(w * 0.82, h * 0.24), size.shortestSide * 0.05);
+    final grass = Path()
+      ..moveTo(0, h * 0.9)
+      ..quadraticBezierTo(w / 2, h * 0.84, w, h * 0.9)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(grass, Paint()..color = const Color(0xFFA9D88B));
+    canvas.restore();
+
+    // Le ballon.
+    final p = progress.value;
+    final center = Offset(w / 2, h * 0.5);
+    final maxR = size.shortestSide * 0.34;
+    final r = maxR * (0.5 + 0.5 * p);
 
     canvas.drawCircle(
       center,
-      maxRadius,
-      Paint()..color = color.withValues(alpha: 0.12),
+      maxR * 1.08,
+      Paint()..color = color.withValues(alpha: 0.15),
     );
+    canvas.drawCircle(center, r, Paint()..color = color);
     canvas.drawCircle(
-      center,
-      radius,
-      Paint()..color = color.withValues(alpha: 0.55),
+      center + Offset(-r * 0.35, -r * 0.4),
+      r * 0.18,
+      Paint()..color = Colors.white.withValues(alpha: 0.45),
     );
-    canvas.drawCircle(
-      center,
-      radius * 0.6,
-      Paint()..color = color.withValues(alpha: 0.85),
+
+    // Visage calme : yeux fermés, joues roses, sourire.
+    final line = Paint()
+      ..color = const Color(0xFF2E3A46)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = r * 0.06
+      ..strokeCap = StrokeCap.round;
+    for (final dx in [-0.3, 0.3]) {
+      canvas.drawArc(
+        Rect.fromCenter(
+          center: center + Offset(r * dx, -r * 0.05),
+          width: r * 0.28,
+          height: r * 0.2,
+        ),
+        0,
+        pi,
+        false,
+        line,
+      );
+    }
+    final cheek = Paint()
+      ..color = const Color(0xFFF4A3A8).withValues(alpha: 0.7);
+    for (final dx in [-0.48, 0.48]) {
+      canvas.drawCircle(center + Offset(r * dx, r * 0.18), r * 0.11, cheek);
+    }
+    canvas.drawArc(
+      Rect.fromCenter(
+        center: center + Offset(0, r * 0.25),
+        width: r * 0.3,
+        height: r * 0.18,
+      ),
+      0,
+      pi,
+      false,
+      line,
     );
+  }
+
+  /// Un petit nuage blanc décoratif.
+  void _cloud(Canvas canvas, Offset c, double s) {
+    final white = Paint()..color = Colors.white;
+    canvas.drawCircle(c + Offset(-s, s * 0.2), s * 0.8, white);
+    canvas.drawCircle(c, s, white);
+    canvas.drawCircle(c + Offset(s, s * 0.2), s * 0.8, white);
   }
 
   @override

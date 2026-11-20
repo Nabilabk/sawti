@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show pi, sin;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -124,22 +125,50 @@ class _SoundsScreenState extends ConsumerState<SoundsScreen> {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            for (final sound in CalmSound.values)
+          for (final sound in CalmSound.values)
               Padding(
                 padding: const EdgeInsets.only(bottom: 16),
-                child: AppCard(
-                  onTap: () => _play(sound),
-                  padding: const EdgeInsets.all(24),
-                  child: Row(
-                    children: [
-                      Icon(sound.icon, size: 48, color: primary),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Text(sound.label, style: textTheme.titleLarge),
-                      ),
-                      if (_current == sound)
-                        Icon(Icons.volume_up, size: 32, color: primary),
-                    ],
+                child: DecoratedBox(
+                  // Le son qui joue est entouré.
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(
+                      color: _current == sound ? primary : Colors.transparent,
+                      width: 4,
+                    ),
+                  ),
+                  child: AppCard(
+                    onTap: () => _play(sound),
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          height: 140,
+                          width: double.infinity,
+                          child: CustomPaint(
+                            painter: _SoundScenePainter(sound),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 12,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  sound.label,
+                                  style: textTheme.titleLarge,
+                                ),
+                              ),
+                              if (_current == sound)
+                                Icon(Icons.volume_up, size: 32, color: primary),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -174,4 +203,145 @@ class _SoundsScreenState extends ConsumerState<SoundsScreen> {
       ),
     );
   }
+}
+
+/// Petite scène illustrée de chaque son.
+class _SoundScenePainter extends CustomPainter {
+  const _SoundScenePainter(this.sound);
+
+  final CalmSound sound;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    switch (sound) {
+      case CalmSound.rain:
+        _rain(canvas, size);
+      case CalmSound.waves:
+        _waves(canvas, size);
+      case CalmSound.whiteNoise:
+        _noise(canvas, size);
+    }
+  }
+
+  /// Un nuage qui pleut doucement.
+  void _rain(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final s = size.height;
+    final cx = size.width / 2;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF9FB4C7), Color(0xFFDCE6EE)],
+        ).createShader(rect),
+    );
+    final cloud = Paint()..color = const Color(0xFFF5F8FB);
+    for (final p in const [
+      Offset(-0.35, 0.05),
+      Offset(-0.12, -0.08),
+      Offset(0.12, -0.05),
+      Offset(0.33, 0.06),
+    ]) {
+      canvas.drawCircle(
+        Offset(cx + p.dx * s, s * 0.32 + p.dy * s),
+        s * 0.17,
+        cloud,
+      );
+    }
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset(cx, s * 0.42),
+          width: s * 0.95,
+          height: s * 0.2,
+        ),
+        Radius.circular(s * 0.1),
+      ),
+      cloud,
+    );
+    final drop = Paint()
+      ..color = const Color(0xFF5B8DB8)
+      ..strokeWidth = s * 0.025
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 9; i++) {
+      final x = cx + (i - 4) * s * 0.12;
+      final y = s * (0.62 + (i.isEven ? 0.0 : 0.12));
+      canvas.drawLine(Offset(x, y), Offset(x - s * 0.03, y + s * 0.1), drop);
+    }
+  }
+
+  /// La mer et le soleil.
+  void _waves(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = const Color(0xFFBFE6F7),
+    );
+    canvas.drawCircle(
+      Offset(w * 0.8, h * 0.3),
+      h * 0.14,
+      Paint()..color = const Color(0xFFFFD65C),
+    );
+    const colors = [Color(0xFF7FC0E3), Color(0xFF4E9DCB), Color(0xFF2F7AAE)];
+    for (var k = 0; k < 3; k++) {
+      final base = h * (0.5 + k * 0.17);
+      final path = Path()..moveTo(0, base);
+      for (var x = 0.0; x <= w; x += 4) {
+        path.lineTo(x, base + sin(x / w * 4 * pi + k) * h * 0.05);
+      }
+      path
+        ..lineTo(w, h)
+        ..lineTo(0, h)
+        ..close();
+      canvas.drawPath(path, Paint()..color = colors[k]);
+    }
+  }
+
+  /// Un ciel de nuit avec des ondes douces (bruit blanc).
+  void _noise(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF2B3A67), Color(0xFF4A5C93)],
+        ).createShader(rect),
+    );
+    final star = Paint()..color = const Color(0xFFFFE9A3);
+    for (final s in const [
+      Offset(0.1, 0.2),
+      Offset(0.25, 0.7),
+      Offset(0.85, 0.75),
+      Offset(0.92, 0.25),
+      Offset(0.7, 0.15),
+    ]) {
+      canvas.drawCircle(Offset(s.dx * w, s.dy * h), 2.5, star);
+    }
+    final center = Offset(w / 2, h / 2);
+    for (var k = 1; k <= 3; k++) {
+      final arc = Paint()
+        ..color = Colors.white.withValues(alpha: 0.7 - k * 0.18)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = h * 0.035
+        ..strokeCap = StrokeCap.round;
+      final box = Rect.fromCircle(center: center, radius: h * 0.12 * k);
+      canvas.drawArc(box, -pi / 4, pi / 2, false, arc);
+      canvas.drawArc(box, pi * 3 / 4, pi / 2, false, arc);
+    }
+    canvas.drawCircle(
+      center,
+      h * 0.06,
+      Paint()..color = Colors.white.withValues(alpha: 0.9),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SoundScenePainter old) => old.sound != sound;
 }
