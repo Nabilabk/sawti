@@ -105,12 +105,13 @@ class AppTheme {
     );
   }
     /// Thème sombre : fond gris foncé doux, texte clair.
+    /// Thème sombre doux, pour le soir : fond bleu nuit, couleurs atténuées.
   static ThemeData get dark => _dark(
-        background: const Color(0xFF1E2329),
-        card: const Color(0xFF2A313A),
-        foreground: const Color(0xFFE8ECEF),
-        primary: primary,
-        onPrimary: const Color(0xFF10151A),
+        background: const Color(0xFF1B2440),
+        card: const Color(0xFF253157),
+        foreground: const Color(0xFFE4E9F2),
+        primary: const Color(0xFF8FAFD3),
+        onPrimary: const Color(0xFF101828),
       );
 
   /// Thème sombre à contraste élevé : fond noir, texte blanc.
