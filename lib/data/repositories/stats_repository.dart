@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/parent/auth_service.dart';
 import '../models/mood.dart';
+import '../models/progress.dart';
 import '../models/week_stats.dart';
 import '../sync/sync_service.dart';
 import 'mood_repository.dart';
@@ -11,18 +15,149 @@ import 'progress_repository.dart';
 /// Un enfant et une période (pour les statistiques avancées).
 typedef StatsKey = ({ChildKey child, StatsPeriod period});
 
+/// Les agrégats hebdomadaires d'un enfant, dans
+/// `parents/{parentId}/children/{childId}/stats/{lundi}` (voir
+/// [WeekStats]). Mis à jour par `progressRepository.record()` ; les
+/// graphiques lisent au plus 13 documents au lieu de toutes les activités.
+///
+/// Le document `stats/info` dit que les agrégats sont complets : sans lui
+/// (activités enregistrées avant la semaine 4, profil importé), ils sont
+/// recalculés une fois depuis les progrès par [rebuild].
+class StatsRepository {
+  StatsRepository(this._firestore, this.parentId, this._sync);
+
+  final FirebaseFirestore _firestore;
+  final String parentId;
+  final SyncService _sync;
+
+  /// Version du calcul : l'augmenter force un nouveau [rebuild].
+  static const int version = 1;
+
+  static String weekKey(DateTime week) => Mood.dateKey(weekStart(week));
+
+  static String docPath(String parentId, String childId, DateTime week) =>
+      'parents/$parentId/children/$childId/stats/${weekKey(week)}';
+
+  CollectionReference<Map<String, dynamic>> _stats(String childId) =>
+      _firestore.collection('parents/$parentId/children/$childId/stats');
+
+  /// `true` quand les agrégats de l'enfant sont complets.
+  Stream<bool> watchReady(String childId) {
+    return _stats(childId).doc('info').snapshots().map((snapshot) {
+      final value = snapshot.data()?['version'];
+      return value is num && value >= version;
+    });
+  }
+
+  /// Les semaines [mondays] (du plus ancien au plus récent) : une seule
+  /// requête sur le champ `semaine`. Une semaine sans document est vide.
+  Stream<List<WeekStats>> watchWeeks(String childId, List<DateTime> mondays) {
+    return _stats(childId)
+        .where('semaine', isGreaterThanOrEqualTo: weekKey(mondays.first))
+        .where('semaine', isLessThanOrEqualTo: weekKey(mondays.last))
+        .snapshots()
+        .map((snapshot) {
+          final byKey = {for (final doc in snapshot.docs) doc.id: doc.data()};
+          return [
+            for (final monday in mondays)
+              WeekStats.fromMap(monday, byKey[weekKey(monday)] ?? const {}),
+          ];
+        });
+  }
+
+  /// Recalcule tous les agrégats depuis les activités de l'enfant (lues
+  /// une fois dans Firestore) et marque `stats/info`. Réservé au parent :
+  /// le thérapeute ne peut pas écrire.
+  Future<void> rebuild(String childId) async {
+    final snapshot = await _firestore
+        .collection('parents/$parentId/children/$childId/progress')
+        .get()
+        .timeout(const Duration(seconds: 30));
+    // Sans réponse du serveur, la liste peut être incomplète : on
+    // réessaiera à la prochaine ouverture.
+    if (snapshot.metadata.isFromCache) return;
+    final all = [
+      for (final doc in snapshot.docs) Progress.fromMap(doc.id, doc.data()),
+    ];
+    final mondays = {for (final p in all) weekStart(p.date)};
+    await _sync.write([
+      for (final monday in mondays)
+        WriteOp.set(docPath(parentId, childId, monday), {
+          ...WeekStats.fromProgress(all, monday).toMap(),
+          'semaine': weekKey(monday),
+        }),
+      WriteOp.set(_stats(childId).doc('info').path, {
+        'version': version,
+        'reconstruitLe': Timestamp.now(),
+      }),
+    ]);
+  }
+}
+
+final statsRepositoryProvider = Provider.family<StatsRepository?, String>((
+  ref,
+  parentId,
+) {
+  final user = ref.watch(authStateProvider).value;
+  if (user == null) return null;
+  return StatsRepository(
+    FirebaseFirestore.instance,
+    parentId.isEmpty ? user.uid : parentId,
+    ref.watch(syncServiceProvider),
+  );
+});
+
+/// `true` quand les agrégats de l'enfant sont complets.
+final statsReadyProvider = StreamProvider.family<bool, ChildKey>((ref, key) {
+  final repository = ref.watch(statsRepositoryProvider(key.parentId));
+  if (repository == null) return Stream.value(false);
+  return repository.watchReady(key.childId);
+});
+
+final _aggregatedWeeksProvider =
+    StreamProvider.family<List<WeekStats>, StatsKey>((ref, key) {
+      final repository = ref.watch(statsRepositoryProvider(key.child.parentId));
+      if (repository == null) return Stream.value(const []);
+      return repository.watchWeeks(
+        key.child.childId,
+        key.period.mondays(weekStart(DateTime.now())),
+      );
+    });
+
+/// Enfants déjà recalculés pendant cette session (un seul [rebuild]).
+final Set<String> _rebuilt = {};
+
 /// Les semaines de la période, de la plus ancienne à la plus récente
-/// (la dernière est la semaine en cours).
+/// (la dernière est la semaine en cours) : lues dans les agrégats quand
+/// ils sont prêts, sinon calculées depuis les progrès (et, côté parent,
+/// les agrégats sont recalculés une fois).
 final periodStatsProvider =
     Provider.family<AsyncValue<List<WeekStats>>, StatsKey>((ref, key) {
+      final ready = ref.watch(statsReadyProvider(key.child));
+      if (ready.value == true) {
+        return ref.watch(_aggregatedWeeksProvider(key));
+      }
       final mondays = key.period.mondays(weekStart(DateTime.now()));
-      return ref
-          .watch(childProgressProvider(key.child))
-          .whenData(
-            (all) => [
-              for (final monday in mondays) WeekStats.fromProgress(all, monday),
-            ],
-          );
+      final progress = ref.watch(childProgressProvider(key.child));
+      final uid = ref.watch(authStateProvider).value?.uid;
+      final ownChild =
+          uid != null &&
+          (key.child.parentId.isEmpty || key.child.parentId == uid);
+      if (ready.value == false && ownChild && _rebuilt.add(key.child.childId)) {
+        final repository = ref.read(
+          statsRepositoryProvider(key.child.parentId),
+        );
+        unawaited(
+          repository?.rebuild(key.child.childId).catchError((Object error) {
+            debugPrint('Agrégats non recalculés : $error');
+          }),
+        );
+      }
+      return progress.whenData(
+        (all) => [
+          for (final monday in mondays) WeekStats.fromProgress(all, monday),
+        ],
+      );
     });
 
 /// Les humeurs d'un enfant précis (parent ou thérapeute), de la plus

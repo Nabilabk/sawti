@@ -34,5 +34,13 @@
   "pdfScore": "Score",
   "pdfStars": "Étoiles",
   "pdfFooter": "Sawti · bilan créé le {}",
-  "minutesOnly": "{} min"
+  "minutesOnly": "{} min",
+  "historyTitle": "Activités · {}",
+  "filter": {
+    "all": "Toutes",
+    "routine": "Routines",
+    "jeu": "Jeux",
+    "histoire": "Histoires",
+    "bonus": "Objectifs"
+  }
 }

@@ -21,6 +21,16 @@ class WriteOp {
     : kind = 'update';
   const WriteOp.delete(this.path) : kind = 'delete', data = null;
 
+  /// Ajoute des nombres à des champs (chemins avec des points, par exemple
+  /// `jours.2.etoiles`), en créant le document s'il n'existe pas. Les
+  /// valeurs qui ne sont pas des nombres sont simplement écrites.
+  ///
+  /// Seule écriture qui n'est pas rejouable : envoyée deux fois (coupure
+  /// juste après l'envoi), elle compte deux fois. Réservée aux agrégats
+  /// (`stats`), qui peuvent être recalculés depuis les progrès.
+  const WriteOp.increment(this.path, Map<String, dynamic> this.data)
+    : kind = 'increment';
+
   const WriteOp._(this.kind, this.path, this.data);
 
   final String kind;
@@ -230,10 +240,31 @@ Committer firestoreCommitter(FirebaseFirestore firestore) {
           batch.update(doc, op.data!);
         case 'delete':
           batch.delete(doc);
+        case 'increment':
+          batch.set(doc, incrementTree(op.data!), SetOptions(merge: true));
       }
     }
     return batch.commit();
   };
+}
+
+/// Transforme `{'jours.2.etoiles': 3}` en `{'jours': {'2': {'etoiles':
+/// FieldValue.increment(3)}}}` : avec `merge`, Firestore fusionne les
+/// sous-champs au lieu de remplacer `jours`.
+Map<String, dynamic> incrementTree(Map<String, dynamic> flat) {
+  final tree = <String, dynamic>{};
+  for (final MapEntry(:key, :value) in flat.entries) {
+    final parts = key.split('.');
+    var node = tree;
+    for (final part in parts.take(parts.length - 1)) {
+      node = node.putIfAbsent(
+        part,
+        () => <String, dynamic>{},
+      ) as Map<String, dynamic>;
+    }
+    node[parts.last] = value is num ? FieldValue.increment(value) : value;
+  }
+  return tree;
 }
 
 bool _isOnline(List<ConnectivityResult> results) =>

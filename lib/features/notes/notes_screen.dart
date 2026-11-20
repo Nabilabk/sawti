@@ -36,7 +36,50 @@ class NotesScreen extends ConsumerStatefulWidget {
 
 class _NotesScreenState extends ConsumerState<NotesScreen> {
   final _text = TextEditingController();
+  final _scroll = ScrollController();
   bool _sending = false;
+
+  /// Notes plus anciennes que la première page, chargées au défilement.
+  final List<Note> _older = [];
+  bool _loadingOlder = false;
+  bool _noMoreOlder = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (_scroll.position.extentAfter < 400) _loadOlder();
+  }
+
+  /// Charge la page suivante (les [NotesRepository.pageSize] notes d'avant
+  /// la plus ancienne affichée).
+  Future<void> _loadOlder() async {
+    if (_loadingOlder || _noMoreOlder) return;
+    final firstPage =
+        ref.read(childNotesProvider(widget.childKey)).value ?? const [];
+    // Moins d'une page : il n'y a rien de plus ancien.
+    if (firstPage.length < NotesRepository.pageSize) return;
+    final last = _older.isNotEmpty ? _older.last : firstPage.last;
+    final repository = _repository;
+    if (repository == null) return;
+    setState(() => _loadingOlder = true);
+    try {
+      final page = await repository.fetchOlder(widget.childKey.childId, last);
+      if (!mounted) return;
+      setState(() {
+        _older.addAll(page);
+        _noMoreOlder = page.length < NotesRepository.pageSize;
+      });
+      unawaited(repository.markRead(widget.childKey.childId, page));
+    } catch (error) {
+      debugPrint('Notes plus anciennes : $error');
+    } finally {
+      if (mounted) setState(() => _loadingOlder = false);
+    }
+  }
 
   NotesRepository? get _repository =>
       ref.read(notesRepositoryProvider(widget.childKey.parentId));
@@ -44,6 +87,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
   @override
   void dispose() {
     _text.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -128,12 +172,21 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                       ),
                     );
                   }
-                  final threads = groupNoteThreads(list);
+                  final ids = {for (final note in list) note.id};
+                  final threads = groupNoteThreads([
+                    ...list,
+                    for (final note in _older)
+                      if (!ids.contains(note.id)) note,
+                  ]);
                   return ListView.separated(
+                    controller: _scroll,
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                    itemCount: threads.length,
+                    itemCount: threads.length + (_loadingOlder ? 1 : 0),
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
+                      if (index == threads.length) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
                       final thread = threads[index];
                       return _ThreadCard(
                         thread: thread,
@@ -310,9 +363,7 @@ class _NoteTile extends StatelessWidget {
           ],
         ),
         Text(
-          note.editedAt == null
-              ? date
-              : '$date · ${'notes.edited'.tr()}',
+          note.editedAt == null ? date : '$date · ${'notes.edited'.tr()}',
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 6),

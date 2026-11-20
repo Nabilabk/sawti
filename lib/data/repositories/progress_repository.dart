@@ -9,9 +9,11 @@ import '../../features/parent/auth_service.dart';
 import '../local/local_cache.dart';
 import '../models/goal.dart';
 import '../models/progress.dart';
+import '../models/week_stats.dart';
 import '../sync/sync_service.dart';
 import 'child_repository.dart';
 import 'goals_repository.dart';
+import 'stats_repository.dart';
 
 /// Un enfant précis : l'id de son parent et le sien. Le parent voit ses
 /// enfants ; le thérapeute voit des enfants de plusieurs parents.
@@ -72,7 +74,16 @@ class ProgressRepository {
       found: found,
       missed: missed,
     );
-    await _sync.write([WriteOp.set(doc.path, progress.toMap())]);
+    // L'activité et l'agrégat de sa semaine (`stats/{lundi}`), lu par les
+    // graphiques, partent ensemble.
+    final week = weekStart(progress.date);
+    await _sync.write([
+      WriteOp.set(doc.path, progress.toMap()),
+      WriteOp.increment(StatsRepository.docPath(parentId, childId, week), {
+        'semaine': StatsRepository.weekKey(week),
+        ...WeekStats.increments(progress, week),
+      }),
+    ]);
     if (progress.isBonus) return progress;
     // En arrière-plan : la fin de partie n'attend pas la lecture des
     // objectifs (qui peut être lente avec un mauvais réseau).
@@ -135,6 +146,37 @@ class ProgressRepository {
           ),
       save: (list) => _cache.write(LocalCache.progressBox, childId, list),
     );
+  }
+
+  /// Nombre d'activités lues à la fois dans l'historique.
+  static const int pageSize = 30;
+
+  /// Une page de l'historique, de la plus récente à la plus ancienne :
+  /// les [pageSize] activités après [after] (`startAfterDocument`), de
+  /// type [type] si donné (index composite `type` + `date`).
+  Future<List<Progress>> fetchPage(
+    String childId, {
+    Progress? after,
+    String? type,
+  }) async {
+    Query<Map<String, dynamic>> query = _progress(childId);
+    if (type != null) query = query.where('type', isEqualTo: type);
+    query = query.orderBy('date', descending: true);
+    if (after != null) {
+      final ref = _progress(childId).doc(after.id);
+      DocumentSnapshot<Map<String, dynamic>> cursor;
+      try {
+        cursor = await ref.get(const GetOptions(source: Source.cache));
+      } on FirebaseException {
+        cursor = await ref.get();
+      }
+      if (!cursor.exists) return const [];
+      query = query.startAfterDocument(cursor);
+    }
+    final snapshot = await query.limit(pageSize).get();
+    return [
+      for (final doc in snapshot.docs) Progress.fromMap(doc.id, doc.data()),
+    ];
   }
 
   /// Les activités de la semaine (du lundi au dimanche) qui contient

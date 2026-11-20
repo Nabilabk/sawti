@@ -10,6 +10,9 @@ import 'package:autism_app/data/models/progress.dart';
 import 'package:autism_app/data/models/week_stats.dart';
 import 'package:autism_app/data/repositories/progress_repository.dart';
 import 'package:autism_app/data/repositories/stats_repository.dart';
+import 'package:autism_app/data/sync/sync_service.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:autism_app/features/parent/auth_service.dart';
 import 'package:autism_app/features/progress/advanced_stats_screen.dart';
 
 Progress _game(
@@ -33,6 +36,42 @@ Progress _game(
 
 void main() {
   final monday = DateTime(2026, 11, 16);
+
+  group('Agrégats stats/{semaine}', () {
+    test('incrementTree imbrique les chemins et garde le texte', () {
+      final tree = incrementTree({
+        'semaine': '2026-11-16',
+        'jours.2.etoiles': 3,
+        'jours.2.parties': 1,
+        'emotions.peur.rates': 1,
+      });
+      expect(tree['semaine'], '2026-11-16');
+      final day = (tree['jours'] as Map)['2'] as Map;
+      expect(day['etoiles'], isA<FieldValue>());
+      expect(day.keys, ['etoiles', 'parties']);
+      expect(
+        ((tree['emotions'] as Map)['peur'] as Map)['rates'],
+        isA<FieldValue>(),
+      );
+    });
+
+    test("L'écriture increment se range dans Hive et se relit", () {
+      const op = WriteOp.increment('parents/p/children/c/stats/2026-11-16', {
+        'semaine': '2026-11-16',
+        'jours.0.etoiles': 2,
+      });
+      final back = WriteOp.fromStorable(op.toStorable());
+      expect(back.kind, 'increment');
+      expect(back.data, op.data);
+    });
+
+    test('Le document de la semaine porte le nom du lundi', () {
+      expect(
+        StatsRepository.docPath('p', 'c', DateTime(2026, 11, 20)),
+        'parents/p/children/c/stats/2026-11-16',
+      );
+    });
+  });
 
   group('WeekStats', () {
     test('increments : chemins du document agrégé', () {
@@ -109,9 +148,7 @@ void main() {
           emotions: {'triste': const EmotionStats(found: 1, missed: 1)},
         ),
       ];
-      final order = [
-        for (final e in PeriodTotals(weeks).emotionsByRate) e.key,
-      ];
+      final order = [for (final e in PeriodTotals(weeks).emotionsByRate) e.key];
       expect(order, ['content', 'triste', 'peur']);
     });
 
@@ -149,9 +186,7 @@ void main() {
       ('fr', 'Statistiques · Lina', ['3 mois', '1 semaine']),
       ('ar', 'الإحصائيات · Lina', ['3 أشهر', 'أسبوع']),
     ]) {
-      testWidgets('s’affiche sur un petit téléphone ($locale)', (
-        tester,
-      ) async {
+      testWidgets('s’affiche sur un petit téléphone ($locale)', (tester) async {
         tester.view.physicalSize = const Size(360, 740);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
@@ -164,6 +199,10 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
+              authStateProvider.overrideWith((ref) => Stream.value(null)),
+              statsReadyProvider.overrideWith(
+                (ref, key) => Stream.value(false),
+              ),
               childProgressProvider.overrideWith(
                 (ref, key) => Stream.value(activities),
               ),

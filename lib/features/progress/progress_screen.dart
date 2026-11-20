@@ -10,6 +10,7 @@ import '../../data/models/progress.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/progress_repository.dart';
 import '../parent/space/parent_space_widgets.dart';
+import 'activity_history_screen.dart';
 import 'activity_tile.dart';
 import 'advanced_stats_screen.dart';
 import 'progress_labels.dart';
@@ -147,14 +148,19 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                       ),
                     ),
                   ],
-                  data: (all) => _content(context, all),
+                  data: (all) => _content(context, all, key, name),
                 ),
         ],
       ),
     );
   }
 
-  List<Widget> _content(BuildContext context, List<Progress> all) {
+  List<Widget> _content(
+    BuildContext context,
+    List<Progress> all,
+    ChildKey key,
+    String name,
+  ) {
     final stats = ProgressStats.forWeek(all, _week);
     final previous = ProgressStats.forWeek(
       all,
@@ -345,7 +351,11 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
         ),
       ),
       const SizedBox(height: 24),
-      SectionHeader(title: 'progress.lastActivities'.tr()),
+      SectionHeader(
+        title: 'progress.lastActivities'.tr(),
+        action: all.isEmpty ? null : 'space.seeAll'.tr(),
+        onAction: () => openActivityHistory(context, key, name),
+      ),
       const SizedBox(height: 10),
       ActivityList(
         activities: ProgressStats.latest(all),

@@ -34,5 +34,13 @@
   "pdfScore": "النتيجة",
   "pdfStars": "النجوم",
   "pdfFooter": "صوتي · حصيلة أُنشئت في {}",
-  "minutesOnly": "{} د"
+  "minutesOnly": "{} د",
+  "historyTitle": "الأنشطة · {}",
+  "filter": {
+    "all": "الكلّ",
+    "routine": "الروتينات",
+    "jeu": "الألعاب",
+    "histoire": "القصص",
+    "bonus": "الأهداف"
+  }
 }

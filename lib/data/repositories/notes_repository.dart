@@ -39,13 +39,18 @@ class NotesRepository {
         .collection('notes');
   }
 
-  /// Les notes de l'enfant, de la plus récente à la plus ancienne :
-  /// d'abord celles du cache Hive, puis celles de Firestore.
+  /// Nombre de notes lues à la fois (pagination).
+  static const int pageSize = 30;
+
+  /// Les [pageSize] notes les plus récentes de l'enfant, de la plus
+  /// récente à la plus ancienne : d'abord celles du cache Hive, puis celles
+  /// de Firestore. Les plus anciennes se chargent avec [fetchOlder].
   Stream<List<Note>> watchNotes(String childId) {
     return cacheThenRemote(
       cached: _cache.read<Note>(LocalCache.notesBox, childId),
       remote: _notes(childId)
           .orderBy('date', descending: true)
+          .limit(pageSize)
           .snapshots()
           .map(
             (snapshot) => (
@@ -57,6 +62,25 @@ class NotesRepository {
           ),
       save: (list) => _cache.write(LocalCache.notesBox, childId, list),
     );
+  }
+
+  /// Les [pageSize] notes écrites avant [last] (la plus ancienne déjà
+  /// affichée) : `startAfterDocument`, pour ne lire que la page suivante.
+  Future<List<Note>> fetchOlder(String childId, Note last) async {
+    final ref = _notes(childId).doc(last.id);
+    DocumentSnapshot<Map<String, dynamic>> cursor;
+    try {
+      cursor = await ref.get(const GetOptions(source: Source.cache));
+    } on FirebaseException {
+      cursor = await ref.get();
+    }
+    if (!cursor.exists) return const [];
+    final snapshot = await _notes(childId)
+        .orderBy('date', descending: true)
+        .startAfterDocument(cursor)
+        .limit(pageSize)
+        .get();
+    return [for (final doc in snapshot.docs) Note.fromMap(doc.id, doc.data())];
   }
 
   /// Écrit une nouvelle note, ou une réponse à la note [replyTo].

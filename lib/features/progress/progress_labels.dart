@@ -18,9 +18,7 @@ String activityLabel(Progress progress) {
     final separator = progress.name.indexOf(':');
     final type = separator < 0 ? '' : progress.name.substring(0, separator);
     final target = separator < 0 ? '' : progress.name.substring(separator + 1);
-    return 'goals.bonusActivity'.tr(
-      args: [goalTargetLabel(type, target)],
-    );
+    return 'goals.bonusActivity'.tr(args: [goalTargetLabel(type, target)]);
   }
   return progress.name;
 }
