@@ -114,7 +114,8 @@ class ChildRepository {
     ]);
   }
 
-  /// Supprime l'enfant, ses pictogrammes, ses routines et ses progrès
+  /// Supprime l'enfant et toutes ses sous-collections (pictogrammes,
+  /// routines, progrès, histoires, humeurs, notes, objectifs, agrégats)
   /// (Firestore ne supprime pas les sous-collections tout seul).
   Future<void> deleteChild(String childId) async {
     final path = _childPath(childId);
@@ -128,6 +129,12 @@ class ChildRepository {
       'progress': _cache
           .read<Progress>(LocalCache.progressBox, childId)
           .map((p) => p.id),
+      // Ids lus dans Firestore (ou son cache) seulement.
+      'stories': const <String>[],
+      'moods': const <String>[],
+      'notes': const <String>[],
+      'goals': const <String>[],
+      'stats': const <String>[],
     };
     final ops = <WriteOp>[];
     for (final MapEntry(key: name, value: cachedIds)

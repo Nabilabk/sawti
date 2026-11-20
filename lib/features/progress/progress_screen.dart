@@ -9,12 +9,14 @@ import '../../app/parent_theme.dart';
 import '../../data/models/progress.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/progress_repository.dart';
+import '../../data/repositories/therapist_repository.dart';
 import '../parent/space/parent_space_widgets.dart';
 import 'activity_history_screen.dart';
 import 'activity_tile.dart';
 import 'advanced_stats_screen.dart';
 import 'progress_labels.dart';
 import 'progress_pdf.dart';
+import 'report_extras.dart';
 
 /// Écran « Progrès » : étoiles par jour sur 7 jours (graphique en barres),
 /// comparaison avec la semaine précédente, indicateurs, meilleur score par
@@ -52,7 +54,27 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
     final all = ref.read(childProgressProvider(key)).value;
     if (all == null) return;
     setState(() => _exporting = true);
-    await exportWeekPdf(context, childName: name, all: all, week: _week);
+    // L'enfant (pour l'avatar) : l'enfant actif du parent, ou un enfant
+    // suivi par le thérapeute.
+    final selected = ref.read(selectedChildProvider);
+    final followed = ref.read(therapistChildrenProvider).value ?? const [];
+    final child = selected?.id == key.childId
+        ? selected
+        : followed.where((c) => c.id == key.childId).firstOrNull;
+    final week = _week;
+    await exportWeekPdf(
+      context,
+      childName: name,
+      all: all,
+      week: week,
+      loadExtras: () => loadReportExtras(
+        ref,
+        key: key,
+        week: week,
+        all: all,
+        child: child,
+      ),
+    );
     if (mounted) setState(() => _exporting = false);
   }
 

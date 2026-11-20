@@ -42,5 +42,10 @@
     "jeu": "Jeux",
     "histoire": "Histoires",
     "bonus": "Objectifs"
-  }
+  },
+  "pdfGoals": "Objectifs de la semaine",
+  "pdfNoGoals": "Aucun objectif cette semaine.",
+  "pdfTrend": "Évolution sur 4 semaines",
+  "pdfNotes": "Notes du thérapeute",
+  "pdfNoNotes": "Aucune note du thérapeute cette semaine."
 }

@@ -19,6 +19,7 @@ import '../../goals/goals_screen.dart';
 import '../../notes/notes_screen.dart';
 import '../../progress/activity_tile.dart';
 import '../../progress/progress_pdf.dart';
+import '../../progress/report_extras.dart';
 import '../auth_service.dart';
 import '../child_actions.dart';
 import 'parent_space_widgets.dart';
@@ -237,6 +238,13 @@ class _ChildDashboard extends ConsumerWidget {
                 childName: child.firstName,
                 all: all,
                 week: week,
+                loadExtras: () => loadReportExtras(
+                  ref,
+                  key: key,
+                  week: week,
+                  all: all,
+                  child: child,
+                ),
               ),
             ),
           ],
