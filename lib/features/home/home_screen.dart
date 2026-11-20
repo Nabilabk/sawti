@@ -14,6 +14,7 @@ import '../../data/repositories/child_repository.dart';
 import '../../core/tts_service.dart';
 import '../../core/widgets/child_avatar.dart';
 import '../../data/models/child.dart';
+import '../../core/widgets/pop_on_tap.dart';
 
 /// Accueil enfant : quatre grandes cartes et un petit bouton parent.
 class HomeScreen extends StatelessWidget {
@@ -117,7 +118,9 @@ class _HomeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return PopOnTap(
+      scale: 1.04,
+      child: Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -146,7 +149,7 @@ class _HomeCard extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 

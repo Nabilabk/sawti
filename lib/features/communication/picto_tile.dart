@@ -6,6 +6,7 @@ import '../../core/pictogram_image.dart';
 import '../../core/voice_player.dart';
 import '../../data/models/pictogram.dart';
 import '../settings/settings_provider.dart';
+import '../../core/widgets/pop_on_tap.dart';
 
 /// Une case du tableau : l'image et le mot. Un appui fait entendre la voix
 /// enregistrée par le parent si elle existe, sinon la synthèse vocale.
@@ -33,7 +34,7 @@ class PictoTile extends ConsumerWidget {
     return Semantics(
       button: true,
       label: label,
-      child: Card(
+      child: PopOnTap(child: Card(
         color: Colors.white,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -68,7 +69,7 @@ class PictoTile extends ConsumerWidget {
             ),
           ),
         ),
-      ),
+      ),)
     );
   }
 }
