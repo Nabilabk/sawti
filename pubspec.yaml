@@ -94,7 +94,6 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-
   assets:
     - assets/pictograms/
     - assets/translations/fr/
@@ -104,7 +103,7 @@ flutter:
     - assets/avatars/
     - assets/animations/
 
-  # Polices de l'espace parent (licence OFL, voir assets/fonts/OFL-*.txt).
+  # Polices (licence OFL, voir assets/fonts/OFL-*.txt).
   fonts:
     - family: Inter
       fonts:
@@ -122,6 +121,16 @@ flutter:
           weight: 700
         - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
           weight: 800
+    - family: BalooBhaijaan2
+      fonts:
+        - asset: assets/fonts/BalooBhaijaan2-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/BalooBhaijaan2-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/BalooBhaijaan2-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/BalooBhaijaan2-Bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

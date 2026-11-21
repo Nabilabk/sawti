@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'pop_on_tap.dart';
 
 /// Carte aux coins arrondis, avec les couleurs du thème.
 /// Si [onTap] est fourni, toute la carte est touchable.
@@ -18,9 +19,11 @@ class AppCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final content = Padding(padding: padding, child: child);
 
-    return Card(
+        final card = Card(
       clipBehavior: Clip.antiAlias,
       child: onTap == null ? content : InkWell(onTap: onTap, child: content),
     );
+    // Seules les cartes qu'on peut toucher ont l'effet « pop ».
+    return onTap == null ? card : PopOnTap(child: card);
   }
 }
