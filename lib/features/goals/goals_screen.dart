@@ -15,6 +15,7 @@ import '../../data/repositories/story_repository.dart';
 import '../../data/repositories/therapist_repository.dart';
 import '../../data/sync/sync_service.dart';
 import '../games/game_type.dart';
+import '../notes/notes_screen.dart';
 import '../parent/auth_service.dart';
 import '../parent/space/parent_space_widgets.dart';
 import '../progress/progress_labels.dart';
@@ -166,7 +167,13 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
           const SizedBox(height: 16),
           ...goals.when(
             loading: () => const [Center(child: CircularProgressIndicator())],
-            error: (_, _) => [Text('goals.loadError'.tr())],
+            error: (error, _) => [
+              LoadErrorView(
+                error: error,
+                messageKey: 'goals.loadError',
+                onRetry: () => ref.invalidate(weekGoalsProvider(_key)),
+              ),
+            ],
             data: (list) => list.isEmpty
                 ? [
                     Padding(
@@ -426,9 +433,7 @@ class _GoalDialogState extends ConsumerState<_GoalDialog> {
               children: [
                 IconButton.outlined(
                   tooltip: 'goals.less'.tr(),
-                  onPressed: _count > 1
-                      ? () => setState(() => _count--)
-                      : null,
+                  onPressed: _count > 1 ? () => setState(() => _count--) : null,
                   icon: const Icon(Icons.remove),
                 ),
                 SizedBox(

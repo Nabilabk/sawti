@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -155,7 +156,12 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
             Expanded(
               child: notes.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (_, _) => Center(child: Text('notes.loadError'.tr())),
+                error: (error, _) => LoadErrorView(
+                  error: error,
+                  messageKey: 'notes.loadError',
+                  onRetry: () =>
+                      ref.invalidate(childNotesProvider(widget.childKey)),
+                ),
                 data: (list) {
                   if (list.isEmpty) {
                     return Center(
@@ -421,4 +427,48 @@ Future<void> openNotes(BuildContext context, ChildKey key, String childName) {
       ),
     ),
   );
+}
+
+/// Message quand une liste ne se charge pas : « accès refusé » (règles
+/// Firestore) ou message général, et un bouton « Réessayer ».
+class LoadErrorView extends StatelessWidget {
+  const LoadErrorView({
+    super.key,
+    required this.error,
+    required this.messageKey,
+    required this.onRetry,
+  });
+
+  final Object error;
+  final String messageKey;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    debugPrint('$messageKey : $error');
+    final denied =
+        error is FirebaseException &&
+        (error as FirebaseException).code == 'permission-denied';
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              denied ? 'common.accessDenied'.tr() : messageKey.tr(),
+              textAlign: TextAlign.center,
+              style: ParentTheme.body(15, color: ParentColors.textMuted),
+            ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh),
+              label: Text('therapist.retry'.tr()),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

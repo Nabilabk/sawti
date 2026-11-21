@@ -14,5 +14,6 @@
   "parentSpace": "Espace parent",
   "comingSoon": "Bientôt disponible",
   "offline": "Hors ligne : vos changements seront envoyés au retour d'Internet.",
-  "offlinePending": "Hors ligne · {} changement(s) en attente d'envoi."
+  "offlinePending": "Hors ligne · {} changement(s) en attente d'envoi.",
+  "accessDenied": "Accès refusé par le serveur. Vérifiez que l’enfant vous est bien partagé, puis réessayez."
 }

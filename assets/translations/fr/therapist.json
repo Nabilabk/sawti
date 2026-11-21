@@ -36,5 +36,20 @@
   },
   "noActivity": "Aucune activité pour l'instant.",
   "lastActivity": "Dernière activité : {} · {}",
-  "thisWeek": "cette semaine"
+  "thisWeek": "cette semaine",
+  "homeSubtitle": "Les enfants que vous suivez, leurs notes et leurs objectifs.",
+  "childrenFollowed": "Enfants suivis",
+  "unreadNotes": "Notes non lues",
+  "myChildren": "Mes enfants",
+  "emptyTitle": "Aucun enfant pour l'instant",
+  "followUp": "Suivi",
+  "readOnlyChip": "Lecture seule",
+  "todayMood": "Humeur du jour",
+  "noMoodToday": "Pas encore répondu aujourd'hui",
+  "notesHint": "Écrire une note",
+  "noGoals": "Aucun objectif",
+  "goalsSummary": "{} / {} atteints",
+  "statsHint": "Courbes, humeurs, jeux",
+  "progressHint": "Activités et PDF",
+  "manage": "Gérer"
 }

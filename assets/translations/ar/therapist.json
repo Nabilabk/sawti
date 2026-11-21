@@ -36,5 +36,20 @@
   },
   "noActivity": "لا يوجد نشاط حتى الآن.",
   "lastActivity": "آخر نشاط: {} · {}",
-  "thisWeek": "هذا الأسبوع"
+  "thisWeek": "هذا الأسبوع",
+  "homeSubtitle": "الأطفال الذين تتابعهم وملاحظاتهم وأهدافهم.",
+  "childrenFollowed": "أطفال تتابعهم",
+  "unreadNotes": "ملاحظات غير مقروءة",
+  "myChildren": "أطفالي",
+  "emptyTitle": "لا يوجد أطفال حاليًا",
+  "followUp": "المتابعة",
+  "readOnlyChip": "قراءة فقط",
+  "todayMood": "مزاج اليوم",
+  "noMoodToday": "لم يُجب بعد اليوم",
+  "notesHint": "كتابة ملاحظة",
+  "noGoals": "لا توجد أهداف",
+  "goalsSummary": "{} / {} تمّ بلوغها",
+  "statsHint": "منحنيات، مزاج، ألعاب",
+  "progressHint": "الأنشطة وملف PDF",
+  "manage": "إدارة"
 }
