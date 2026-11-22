@@ -28,6 +28,9 @@ class TtsService {
   /// Une phrase est en cours de lecture.
   bool _speaking = false;
 
+  /// Terminé à la fin (ou à l'échec) de la phrase en cours.
+  Completer<void>? _done;
+
   /// Texte qui attend la fin de la phrase en cours (web).
   ({String text, String language})? _pending;
 
@@ -80,9 +83,21 @@ class TtsService {
   void _finished() {
     _watchdog?.cancel();
     _speaking = false;
+    final done = _done;
+    _done = null;
+    if (done != null && !done.isCompleted) done.complete();
     final next = _pending;
     _pending = null;
     if (next != null) unawaited(_say(next.text, next.language));
+  }
+
+  /// Attend que la synthèse vocale se taise (phrase en cours, puis celle
+  /// qui attendait son tour sur le web). Rend la main tout de suite si
+  /// elle ne parle pas.
+  Future<void> waitUntilDone() async {
+    while (_speaking) {
+      await (_done ??= Completer<void>()).future;
+    }
   }
 
   /// Arrête la voix. Sur le web, seul le texte en attente est oublié (voir

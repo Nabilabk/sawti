@@ -4,6 +4,10 @@
   applause-2.wav », Wikimedia Commons, licence CC0 (domaine public).
   https://commons.wikimedia.org/wiki/File:277021_sandermotions_applause-2.wav
 - `success.wav` : clochette de bonne réponse, générée pour Sawti.
+- `page_turn.wav` : page qui tourne (histoires) : « book_flip.4.ogg » du pack
+  « 10 Book Page Flips », par StarNinjas, OpenGameArt, licence CC0 (domaine
+  public). Converti en WAV mono, silence du début retiré, volume harmonisé.
+  https://opengameart.org/content/10-book-page-flips
 
 # Sons apaisants (Freesound, licence Creative Commons 0)
 

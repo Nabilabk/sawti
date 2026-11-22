@@ -24,22 +24,71 @@ Future<void> showPictogramSheet(BuildContext context, Pictogram pictogram) {
     isScrollControlled: true,
     showDragHandle: true,
     backgroundColor: ParentColors.surface,
-    builder: (context) => VoiceRecorderSheet(pictogram: pictogram),
+    builder: (context) => Consumer(
+      builder: (context, ref, _) {
+        final arabic = context.locale.languageCode == 'ar';
+        return VoiceRecorderSheet(
+          image: pictogram.image,
+          label: arabic ? pictogram.labelAr : pictogram.labelFr,
+          currentAudio: pictogram.audioUrl,
+          onSave: (audio, mimeType) async {
+            final repository = ref.read(pictogramRepositoryProvider);
+            final child = ref.read(selectedChildProvider);
+            if (repository == null || child == null) return;
+            await repository.setVoice(
+              childId: child.id,
+              pictogramId: pictogram.id,
+              audio: audio,
+              mimeType: mimeType,
+            );
+          },
+          onRemove: () async {
+            final repository = ref.read(pictogramRepositoryProvider);
+            final child = ref.read(selectedChildProvider);
+            if (repository == null || child == null) return;
+            await repository.removeVoice(child.id, pictogram.id);
+          },
+        );
+      },
+    ),
   );
 }
 
 enum _Step { idle, recording, recorded, saving }
 
-/// Enregistrement de la voix du parent pour un pictogramme (5 s au plus).
-/// Permet la darija ou la voix de maman : elle remplace la synthèse
-/// vocale dans le tableau, les jeux et la barre de phrase.
+/// Enregistrement de la voix du parent (darija, voix de maman…) : elle
+/// remplace la synthèse vocale. Sert aux pictogrammes (tableau, jeux,
+/// barre de phrase) et aux pages des histoires.
 class VoiceRecorderSheet extends ConsumerStatefulWidget {
-  const VoiceRecorderSheet({super.key, required this.pictogram});
+  const VoiceRecorderSheet({
+    super.key,
+    required this.image,
+    required this.label,
+    required this.currentAudio,
+    required this.onSave,
+    required this.onRemove,
+    this.maxDuration = defaultMaxDuration,
+  });
 
-  final Pictogram pictogram;
+  /// Image et texte montrés en haut de la feuille.
+  final String image;
+  final String label;
+
+  /// Voix déjà enregistrée (`data:audio/...`), ou vide.
+  final String currentAudio;
+
+  /// Enregistre la nouvelle voix (octets et type, `audio/mp4` ou
+  /// `audio/wav`). Une erreur levée ici est montrée au parent.
+  final Future<void> Function(Uint8List audio, String mimeType) onSave;
+
+  /// Retire la voix enregistrée.
+  final Future<void> Function() onRemove;
 
   /// Durée maximale d'un enregistrement.
-  static const Duration maxDuration = Duration(seconds: 5);
+  final Duration maxDuration;
+
+  /// Pour un mot : 5 s suffisent.
+  static const Duration defaultMaxDuration = Duration(seconds: 5);
 
   @override
   ConsumerState<VoiceRecorderSheet> createState() => _VoiceRecorderSheetState();
@@ -64,10 +113,6 @@ class _VoiceRecorderSheetState extends ConsumerState<VoiceRecorderSheet> {
     _recorder.dispose();
     super.dispose();
   }
-
-  String get _label => context.locale.languageCode == 'ar'
-      ? widget.pictogram.labelAr
-      : widget.pictogram.labelFr;
 
   Future<void> _start() async {
     setState(() => _error = null);
@@ -101,7 +146,7 @@ class _VoiceRecorderSheetState extends ConsumerState<VoiceRecorderSheet> {
     });
     _ticker = Timer.periodic(const Duration(milliseconds: 100), (timer) {
       setState(() => _elapsed += const Duration(milliseconds: 100));
-      if (_elapsed >= VoiceRecorderSheet.maxDuration) _stop();
+      if (_elapsed >= widget.maxDuration) _stop();
     });
   }
 
@@ -129,17 +174,13 @@ class _VoiceRecorderSheetState extends ConsumerState<VoiceRecorderSheet> {
 
   Future<void> _save() async {
     final path = _path;
-    final repository = ref.read(pictogramRepositoryProvider);
-    final child = ref.read(selectedChildProvider);
-    if (path == null || repository == null || child == null) return;
+    if (path == null) return;
     setState(() => _step = _Step.saving);
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await repository.setVoice(
-        childId: child.id,
-        pictogramId: widget.pictogram.id,
-        audio: await _readRecording(path),
-        mimeType: _useWav ? 'audio/wav' : 'audio/mp4',
+      await widget.onSave(
+        await _readRecording(path),
+        _useWav ? 'audio/wav' : 'audio/mp4',
       );
       if (!kIsWeb) unawaited(File(path).delete().catchError((_) => File(path)));
       if (!mounted) return;
@@ -156,16 +197,13 @@ class _VoiceRecorderSheetState extends ConsumerState<VoiceRecorderSheet> {
   }
 
   Future<void> _remove() async {
-    final repository = ref.read(pictogramRepositoryProvider);
-    final child = ref.read(selectedChildProvider);
-    if (repository == null || child == null) return;
-    await repository.removeVoice(child.id, widget.pictogram.id);
+    await widget.onRemove();
     if (mounted) Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    final pictogram = widget.pictogram;
+    final hasVoice = widget.currentAudio.isNotEmpty;
     final error = _error;
 
     return SafeArea(
@@ -184,20 +222,27 @@ class _VoiceRecorderSheetState extends ConsumerState<VoiceRecorderSheet> {
                   color: ParentColors.pictoBackground,
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: PictogramImage(pictogram.image),
+                // Pas encore d'image (page en cours de création) : un
+                // micro plutôt qu'une image cassée.
+                child: widget.image.isEmpty
+                    ? const Icon(
+                        Icons.record_voice_over_rounded,
+                        size: 72,
+                        color: ParentColors.textMuted,
+                      )
+                    : PictogramImage(widget.image),
               ),
             ),
             const SizedBox(height: 12),
-            Text(
-              _label,
-              textAlign: TextAlign.center,
-              style: ParentTheme.display(24),
-            ),
+            if (widget.label.isNotEmpty)
+              Text(
+                widget.label,
+                textAlign: TextAlign.center,
+                style: ParentTheme.display(24),
+              ),
             const SizedBox(height: 4),
             Text(
-              pictogram.hasVoice
-                  ? 'voice.has_voice'.tr()
-                  : 'voice.no_voice'.tr(),
+              hasVoice ? 'voice.has_voice'.tr() : 'voice.no_voice'.tr(),
               textAlign: TextAlign.center,
               style: ParentTheme.body(14, color: ParentColors.textMuted),
             ),
@@ -226,11 +271,11 @@ class _VoiceRecorderSheetState extends ConsumerState<VoiceRecorderSheet> {
             icon: const Icon(Icons.mic_rounded),
             label: Text('voice.record'.tr()),
           ),
-          if (widget.pictogram.hasVoice) ...[
+          if (widget.currentAudio.isNotEmpty) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: () =>
-                  ref.read(voicePlayerProvider).play(widget.pictogram.audioUrl),
+                  ref.read(voicePlayerProvider).play(widget.currentAudio),
               icon: const Icon(Icons.play_arrow_rounded),
               label: Text('voice.play_current'.tr()),
             ),
@@ -244,16 +289,14 @@ class _VoiceRecorderSheetState extends ConsumerState<VoiceRecorderSheet> {
           ],
         ];
       case _Step.recording:
-        final seconds =
-            VoiceRecorderSheet.maxDuration.inSeconds - _elapsed.inSeconds;
+        final seconds = widget.maxDuration.inSeconds - _elapsed.inSeconds;
         return [
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
               minHeight: 10,
               value:
-                  _elapsed.inMilliseconds /
-                  VoiceRecorderSheet.maxDuration.inMilliseconds,
+                  _elapsed.inMilliseconds / widget.maxDuration.inMilliseconds,
             ),
           ),
           const SizedBox(height: 8),
