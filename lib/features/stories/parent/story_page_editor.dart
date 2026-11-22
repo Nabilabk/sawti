@@ -1,7 +1,13 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
+import '../../../app/parent_theme.dart';
 import '../../../data/models/story.dart';
+import '../../../data/repositories/story_repository.dart';
+import '../../parent/voice_recorder_sheet.dart';
 import '../story_reader_screen.dart';
 import 'story_image_picker.dart';
 
@@ -32,6 +38,9 @@ class _StoryPageEditorState extends State<StoryPageEditor> {
   late final _texteFr = TextEditingController(text: widget.page?.texteFr);
   late final _texteAr = TextEditingController(text: widget.page?.texteAr);
   late String _image = widget.page?.image ?? '';
+
+  /// Voix du parent pour cette page (`data:audio/...`), ou vide.
+  late String _audio = widget.page?.audioUrl ?? '';
   late String _previewLanguage = context.locale.languageCode;
   bool _missingImage = false;
 
@@ -56,8 +65,7 @@ class _StoryPageEditorState extends State<StoryPageEditor> {
     image: _image,
     texteFr: _texteFr.text.trim(),
     texteAr: _texteAr.text.trim(),
-    // La voix enregistrée est gardée quand on modifie une page.
-    audioUrl: widget.page?.audioUrl ?? '',
+    audioUrl: _audio,
   );
 
   Future<void> _chooseImage() async {
@@ -67,6 +75,39 @@ class _StoryPageEditorState extends State<StoryPageEditor> {
       _image = image;
       _missingImage = false;
     });
+  }
+
+  /// Durée maximale de la voix d'une page : une phrase courte.
+  static const Duration _maxVoice = Duration(seconds: 8);
+
+  /// Enregistre la voix du parent pour la page (réutilise l'enregistreur
+  /// des pictogrammes). Elle n'est envoyée qu'avec l'histoire.
+  Future<void> _recordVoice() {
+    final language = _previewLanguage;
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: ParentColors.surface,
+      builder: (context) => VoiceRecorderSheet(
+        image: _image,
+        label: _page.text(language),
+        currentAudio: _audio,
+        maxDuration: _maxVoice,
+        onSave: (audio, mimeType) async {
+          if (audio.length > StoryRepository.maxVoiceBytes) {
+            throw ArgumentError('Voix trop lourde : ${audio.length} octets.');
+          }
+          if (!mounted) return;
+          setState(
+            () => _audio = 'data:$mimeType;base64,${base64Encode(audio)}',
+          );
+        },
+        onRemove: () async {
+          if (mounted) setState(() => _audio = '');
+        },
+      ),
+    );
   }
 
   void _validate() {
@@ -130,6 +171,21 @@ class _StoryPageEditorState extends State<StoryPageEditor> {
             ),
             validator: _required,
             onTap: () => setState(() => _previewLanguage = 'ar'),
+          ),
+          const SizedBox(height: 16),
+          Card(
+            margin: EdgeInsets.zero,
+            child: ListTile(
+              leading: Icon(_audio.isEmpty ? Icons.mic_none : Icons.mic),
+              title: Text('stories.editor.voice'.tr()),
+              subtitle: Text(
+                _audio.isEmpty
+                    ? 'stories.editor.voice_none'.tr()
+                    : 'stories.editor.has_voice'.tr(),
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _recordVoice,
+            ),
           ),
         ],
       ),

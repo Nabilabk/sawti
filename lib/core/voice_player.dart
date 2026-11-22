@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -48,6 +49,10 @@ class VoicePlayer {
         } else {
           await player.setFilePath(await _dataToFile(source));
         }
+      } else if (kIsWeb) {
+        // Sur le web : adresse `https://` ou `blob:` (enregistrement pas
+        // encore validé), lue directement.
+        await player.setUrl(source);
       } else {
         final local = await AudioCache.instance.localSource(source);
         local.startsWith('http')
@@ -89,6 +94,34 @@ class VoicePlayer {
 
   /// Petite clochette de bonne réponse.
   Future<void> playSuccess() => _playEffect('assets/sounds/success.wav', 0.5);
+
+  /// Page qui tourne, dans le lecteur d'histoires.
+  Future<void> playPageTurn() =>
+      _playEffect('assets/sounds/page_turn.wav', 0.7);
+
+  /// Attend la fin de la voix en cours (voix enregistrée ou synthèse
+  /// vocale). Rend la main tout de suite si rien n'est joué, et au plus
+  /// tard après [timeout].
+  Future<void> waitUntilDone({
+    Duration timeout = const Duration(seconds: 20),
+  }) async {
+    try {
+      final player = _player;
+      if (player != null && player.playing) {
+        await player.playerStateStream
+            .firstWhere(
+              (state) =>
+                  !state.playing ||
+                  state.processingState == ProcessingState.completed ||
+                  state.processingState == ProcessingState.idle,
+            )
+            .timeout(timeout);
+      }
+      await _ref.read(ttsServiceProvider).waitUntilDone().timeout(timeout);
+    } on TimeoutException {
+      debugPrint('Voix trop longue : on continue.');
+    }
+  }
 
   /// Rien si le son est coupé ; joué plus bas que le volume choisi, pour
   /// ne pas surprendre l'enfant.

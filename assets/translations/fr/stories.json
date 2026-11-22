@@ -58,7 +58,9 @@
     "preview": "Aperçu (comme l'enfant le verra)",
     "validate": "Valider la page",
     "title_fr": "Titre en français",
-    "title_ar": "Titre en arabe"
+    "title_ar": "Titre en arabe",
+    "voice": "Ma voix pour cette page",
+    "voice_none": "Pas de voix : la phrase est lue par la synthèse vocale."
   },
   "image": {
     "arasaac": "ARASAAC",
@@ -81,5 +83,8 @@
     "no_story": "Aucune histoire",
     "choose_story": "Histoire à lire avant cette étape",
     "open_story": "Lire l'histoire"
-  }
+  },
+  "auto_play": "Lecture automatique",
+  "auto_pause": "Mettre en pause",
+  "read_again_page": "Relire la phrase"
 }
