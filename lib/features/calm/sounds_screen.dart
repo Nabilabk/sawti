@@ -7,15 +7,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../../core/widgets/app_card.dart';
-import '../../core/widgets/big_button.dart';
 import '../../core/widgets/empty_state.dart';
 import '../settings/settings_provider.dart';
 
-/// Les trois sons apaisants, avec leur fichier et leur icône.
+/// Les sons apaisants, dans l'ordre de la playlist, avec leur fichier et
+/// leur icône.
 enum CalmSound {
   rain('assets/sounds/rain.mp3', Icons.water_drop_outlined),
   waves('assets/sounds/waves.mp3', Icons.waves),
-  whiteNoise('assets/sounds/white_noise.mp3', Icons.graphic_eq);
+  whiteNoise('assets/sounds/white_noise.mp3', Icons.graphic_eq),
+  forest('assets/sounds/forest.mp3', Icons.forest);
 
   const CalmSound(this.asset, this.icon);
 
@@ -23,13 +24,19 @@ enum CalmSound {
   final IconData icon;
 
   String get label => switch (this) {
-        CalmSound.rain => 'calm.rain'.tr(),
-        CalmSound.waves => 'calm.waves'.tr(),
-        CalmSound.whiteNoise => 'calm.white_noise'.tr(),
-      };
+    CalmSound.rain => 'calm.rain'.tr(),
+    CalmSound.waves => 'calm.waves'.tr(),
+    CalmSound.whiteNoise => 'calm.white_noise'.tr(),
+    CalmSound.forest => 'calm.forest'.tr(),
+  };
 }
 
-/// Sons apaisants en boucle, avec arrêt automatique et fondu du volume.
+/// Sons apaisants : toucher un son le démarre, toucher un autre son le
+/// remplace (avec un petit fondu), toucher le son en cours l'arrête. Après
+/// une minute, la playlist passe au son suivant (pluie, vagues, bruit
+/// blanc, forêt, puis on recommence). Le minuteur arrête tout en baissant
+/// doucement le volume. Le son s'arrête aussi en quittant l'écran ou quand
+/// l'app passe en arrière-plan.
 class SoundsScreen extends ConsumerStatefulWidget {
   const SoundsScreen({super.key});
 
@@ -37,67 +44,177 @@ class SoundsScreen extends ConsumerStatefulWidget {
   ConsumerState<SoundsScreen> createState() => _SoundsScreenState();
 }
 
-class _SoundsScreenState extends ConsumerState<SoundsScreen> {
-  /// Durée du fondu du volume avant l'arrêt.
+class _SoundsScreenState extends ConsumerState<SoundsScreen>
+    with WidgetsBindingObserver {
+  /// Durée de chaque son avant de passer au suivant.
+  static const _segment = Duration(minutes: 1);
+
+  /// Fondu entre deux sons (le son baisse, puis le suivant monte).
+  static const _crossFade = Duration(seconds: 2);
+
+  /// Durée du fondu du volume avant l'arrêt du minuteur.
   static const _fade = Duration(seconds: 10);
 
   final AudioPlayer _player = AudioPlayer();
-  CalmSound? _current;
+
+  /// Position du son en cours dans la playlist (`null` : rien ne joue).
+  int? _index;
   int _minutes = 5;
   Timer? _ticker;
+
+  /// Fin du minuteur.
   DateTime? _endsAt;
+
+  /// Début du son en cours (pour le fondu et le passage au suivant).
+  DateTime? _segmentStart;
+
+  /// Un changement de son est en cours (fondu, chargement).
+  bool _switching = false;
+
+  /// Change à chaque démarrage ou arrêt, pour annuler un changement de
+  /// son devenu inutile.
+  int _session = 0;
+
+  /// Change à chaque clic sur un son : un changement plus récent annule
+  /// celui qui était en cours.
+  int _switchId = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _session++;
+    _switchId++;
     _ticker?.cancel();
     _player.dispose();
     super.dispose();
   }
 
-  Future<void> _play(CalmSound sound) async {
-    _ticker?.cancel();
-    try {
-      await _player.setAsset(sound.asset);
-      await _player.setLoopMode(LoopMode.one);
-      await _player.setVolume(ref.read(settingsProvider).volume);
-    } catch (error) {
-      debugPrint('Son apaisant impossible : $error');
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text('calm.sound_error'.tr())));
-      }
-      return;
+  /// L'app passe en arrière-plan (ou l'onglet est caché sur le web) :
+  /// on arrête le son.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      unawaited(_stop());
     }
-    if (!mounted) return;
-
-    // Pas de await : en boucle, la lecture ne se termine jamais.
-    unawaited(_player.play());
-    _endsAt = DateTime.now().add(Duration(minutes: _minutes));
-    _ticker = Timer.periodic(const Duration(milliseconds: 250), (_) => _tick());
-    setState(() => _current = sound);
   }
 
-  /// Arrête à l'heure prévue, et baisse le volume pendant les 10 dernières
-  /// secondes.
-  void _tick() {
+  /// Démarre la playlist au son [index] et lance le minuteur.
+  void _start(int index) {
+    _session++;
+    _endsAt = DateTime.now().add(Duration(minutes: _minutes));
+    _ticker?.cancel();
+    _ticker = Timer.periodic(const Duration(milliseconds: 250), (_) => _tick());
+    unawaited(_switchTo(index));
+  }
+
+  /// Passe au son [index] : le son actuel baisse vite puis s'arrête, le
+  /// nouveau démarre à volume nul puis monte (voir [_volumeAt]). Un clic
+  /// plus récent annule ce changement.
+  Future<void> _switchTo(int index) async {
+    final id = ++_switchId;
+    final session = _session;
+    bool cancelled() => !mounted || id != _switchId || session != _session;
+
+    _switching = true;
+    setState(() => _index = index);
+    try {
+      if (_player.playing) {
+        final from = _player.volume;
+        for (var step = 3; step >= 0; step--) {
+          await _player.setVolume(from * step / 3);
+          await Future<void>.delayed(const Duration(milliseconds: 80));
+          if (cancelled()) return;
+        }
+      }
+      // On arrête l'ancien son avant d'en charger un autre (sinon, sur le
+      // web, l'ancien peut continuer de jouer).
+      await _player.stop();
+      if (cancelled()) return;
+      await _player.setAsset(CalmSound.values[index].asset);
+      await _player.setLoopMode(LoopMode.one);
+      await _player.setVolume(0);
+      if (cancelled()) return;
+      // Pas de await : en boucle, la lecture ne se termine jamais.
+      unawaited(_player.play());
+      _segmentStart = DateTime.now();
+    } catch (error) {
+      // Un chargement interrompu par un clic plus récent n'est pas une
+      // erreur à montrer.
+      if (cancelled()) return;
+      debugPrint('Son apaisant impossible : $error');
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('calm.sound_error'.tr())));
+      unawaited(_stop());
+    } finally {
+      if (id == _switchId) _switching = false;
+    }
+  }
+
+  /// Volume à l'instant [now] : celui des réglages, baissé pendant les
+  /// fondus (début et fin de chaque son, fin du minuteur).
+  double _volumeAt(DateTime now) {
+    final base = ref.read(settingsProvider).volume;
+    final start = _segmentStart;
     final end = _endsAt;
-    if (end == null) return;
-    final remaining = end.difference(DateTime.now());
-    if (remaining <= Duration.zero) {
-      _stop();
+    if (start == null || end == null) return base;
+    double ratio(Duration d, Duration over) =>
+        (d.inMilliseconds / over.inMilliseconds).clamp(0.0, 1.0);
+    final sinceStart = now.difference(start);
+    return base *
+        ratio(sinceStart, _crossFade) *
+        ratio(_segment - sinceStart, _crossFade) *
+        ratio(end.difference(now), _fade);
+  }
+
+  /// Toutes les 250 ms : arrêt à la fin du minuteur, passage au son
+  /// suivant après une minute, et volume des fondus.
+  void _tick() {
+    final index = _index;
+    final end = _endsAt;
+    final start = _segmentStart;
+    if (index == null || end == null || start == null || _switching) return;
+    final now = DateTime.now();
+    if (!now.isBefore(end)) {
+      unawaited(_stop());
       return;
     }
-    if (remaining >= _fade) return;
-    final base = ref.read(settingsProvider).volume;
-    _player.setVolume(base * remaining.inMilliseconds / _fade.inMilliseconds);
+    if (now.difference(start) >= _segment) {
+      unawaited(_switchTo((index + 1) % CalmSound.values.length));
+      return;
+    }
+    _player.setVolume(_volumeAt(now));
   }
 
   Future<void> _stop() async {
+    _session++;
+    _switchId++;
+    _switching = false;
     _ticker?.cancel();
+    _ticker = null;
     _endsAt = null;
+    _segmentStart = null;
+    if (mounted) setState(() => _index = null);
     await _player.stop();
-    if (mounted) setState(() => _current = null);
+  }
+
+  /// Toucher un son : le démarre (ou le met à la place du son en cours).
+  /// Toucher le son en cours : l'arrête.
+  void _onTap(int index) {
+    if (_index == index) {
+      unawaited(_stop());
+    } else if (_index == null) {
+      _start(index);
+    } else {
+      unawaited(_switchTo(index));
+    }
   }
 
   @override
@@ -125,7 +242,13 @@ class _SoundsScreenState extends ConsumerState<SoundsScreen> {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-          for (final sound in CalmSound.values)
+            Text(
+              'calm.sounds_hint'.tr(),
+              textAlign: TextAlign.center,
+              style: textTheme.titleMedium,
+            ),
+            const SizedBox(height: 16),
+            for (var i = 0; i < CalmSound.values.length; i++)
               Padding(
                 padding: const EdgeInsets.only(bottom: 16),
                 child: DecoratedBox(
@@ -133,12 +256,12 @@ class _SoundsScreenState extends ConsumerState<SoundsScreen> {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(28),
                     border: Border.all(
-                      color: _current == sound ? primary : Colors.transparent,
+                      color: _index == i ? primary : Colors.transparent,
                       width: 4,
                     ),
                   ),
                   child: AppCard(
-                    onTap: () => _play(sound),
+                    onTap: () => _onTap(i),
                     padding: EdgeInsets.zero,
                     child: Column(
                       children: [
@@ -146,7 +269,7 @@ class _SoundsScreenState extends ConsumerState<SoundsScreen> {
                           height: 140,
                           width: double.infinity,
                           child: CustomPaint(
-                            painter: _SoundScenePainter(sound),
+                            painter: _SoundScenePainter(CalmSound.values[i]),
                           ),
                         ),
                         Padding(
@@ -158,12 +281,27 @@ class _SoundsScreenState extends ConsumerState<SoundsScreen> {
                             children: [
                               Expanded(
                                 child: Text(
-                                  sound.label,
+                                  CalmSound.values[i].label,
                                   style: textTheme.titleLarge,
                                 ),
                               ),
-                              if (_current == sound)
+                              if (_index == i) ...[
                                 Icon(Icons.volume_up, size: 32, color: primary),
+                                const SizedBox(width: 8),
+                              ],
+                              // Triangle pour jouer, carré pour arrêter.
+                              IconButton.filledTonal(
+                                iconSize: 32,
+                                tooltip: _index == i
+                                    ? 'calm.stop'.tr()
+                                    : 'calm.start'.tr(),
+                                onPressed: () => _onTap(i),
+                                icon: Icon(
+                                  _index == i
+                                      ? Icons.stop_rounded
+                                      : Icons.play_arrow_rounded,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -185,19 +323,14 @@ class _SoundsScreenState extends ConsumerState<SoundsScreen> {
                   ),
               ],
               selected: {_minutes},
-              // Le choix ne change pas pendant qu'un son joue.
-              onSelectionChanged: _current != null
-                  ? null
-                  : (selection) => setState(() => _minutes = selection.first),
+              // Pendant la lecture, un nouveau choix relance le minuteur.
+              onSelectionChanged: (selection) {
+                setState(() => _minutes = selection.first);
+                if (_index != null) {
+                  _endsAt = DateTime.now().add(Duration(minutes: _minutes));
+                }
+              },
             ),
-            if (_current != null) ...[
-              const SizedBox(height: 24),
-              BigButton(
-                label: 'calm.stop'.tr(),
-                icon: Icons.stop,
-                onPressed: _stop,
-              ),
-            ],
           ],
         ),
       ),
@@ -220,6 +353,8 @@ class _SoundScenePainter extends CustomPainter {
         _waves(canvas, size);
       case CalmSound.whiteNoise:
         _noise(canvas, size);
+      case CalmSound.forest:
+        _forest(canvas, size);
     }
   }
 
@@ -340,6 +475,88 @@ class _SoundScenePainter extends CustomPainter {
       h * 0.06,
       Paint()..color = Colors.white.withValues(alpha: 0.9),
     );
+  }
+
+  /// Des sapins, une colline et deux oiseaux (forêt).
+  void _forest(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFD4F0DC), Color(0xFFF0F9F2)],
+        ).createShader(rect),
+    );
+    canvas.drawCircle(
+      Offset(w * 0.15, h * 0.25),
+      h * 0.11,
+      Paint()..color = const Color(0xFFFFE08A),
+    );
+    final hill = Path()
+      ..moveTo(0, h * 0.8)
+      ..quadraticBezierTo(w * 0.5, h * 0.68, w, h * 0.8)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(hill, Paint()..color = const Color(0xFF9FD27F));
+
+    final trunk = Paint()..color = const Color(0xFF8B5E3C);
+    const trees = [
+      (0.30, 0.55, Color(0xFF3E8E5A)),
+      (0.48, 0.70, Color(0xFF57A86F)),
+      (0.66, 0.60, Color(0xFF3E8E5A)),
+      (0.84, 0.48, Color(0xFF57A86F)),
+    ];
+    for (final (x, height, color) in trees) {
+      final cx = w * x;
+      final top = h * (0.8 - height);
+      final base = h * 0.78;
+      canvas.drawRect(
+        Rect.fromLTWH(cx - h * 0.025, base - h * 0.06, h * 0.05, h * 0.1),
+        trunk,
+      );
+      final leaves = Paint()..color = color;
+      for (var k = 0; k < 2; k++) {
+        final y0 = top + (base - top) * k * 0.35;
+        final half = h * (0.10 + k * 0.04);
+        canvas.drawPath(
+          Path()
+            ..moveTo(cx, y0)
+            ..lineTo(cx - half, base - h * 0.04 - (1 - k) * h * 0.12)
+            ..lineTo(cx + half, base - h * 0.04 - (1 - k) * h * 0.12)
+            ..close(),
+          leaves,
+        );
+      }
+    }
+
+    final bird = Paint()
+      ..color = const Color(0xFF4A5A6A)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = h * 0.02
+      ..strokeCap = StrokeCap.round;
+    for (final b in const [Offset(0.42, 0.18), Offset(0.55, 0.26)]) {
+      final c = Offset(b.dx * w, b.dy * h);
+      final s = h * 0.05;
+      canvas.drawArc(
+        Rect.fromCenter(center: c - Offset(s / 2, 0), width: s, height: s),
+        pi,
+        pi * 0.8,
+        false,
+        bird,
+      );
+      canvas.drawArc(
+        Rect.fromCenter(center: c + Offset(s / 2, 0), width: s, height: s),
+        pi * 1.2,
+        pi * 0.8,
+        false,
+        bird,
+      );
+    }
   }
 
   @override

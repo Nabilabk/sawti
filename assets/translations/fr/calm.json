@@ -30,5 +30,7 @@
   "breaths_count": "Respirations : {}",
   "stars_won": "Étoiles gagnées : {}",
   "restart": "Recommencer",
-  "continue": "Continuer"
+  "continue": "Continuer",
+  "forest": "Forêt",
+  "sounds_hint": "Touche un son pour l'écouter. Touche-le encore pour l'arrêter."
 }
