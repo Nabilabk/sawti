@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../app/parent_theme.dart';
 import '../../../core/widgets/child_avatar.dart';
+import '../../../core/time_of_day.dart';
 import '../../../data/models/routine.dart';
 import '../../../data/repositories/child_repository.dart';
 import '../../../data/sync/sync_service.dart';
@@ -323,11 +324,7 @@ String momentLabel(String moment) {
 }
 
 /// Le moment de la journée à [now] : matin avant midi, soir dès 18 h.
-String momentAt(DateTime now) => now.hour < 12
-    ? 'matin'
-    : now.hour < 18
-    ? 'apres-midi'
-    : 'soir';
+String momentAt(DateTime now) => momentOfDay(now);
 
 /// La routine à suivre maintenant (même choix que « Ma journée ») : celle
 /// du moment de la journée, sinon la première.

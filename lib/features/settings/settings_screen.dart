@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/pictogram_image.dart';
 import '../../core/tts_service.dart';
+import '../../core/time_of_day.dart';
 import '../../data/models/sensory_settings.dart';
 import '../../data/pictograms_data.dart';
 import 'settings_provider.dart';
@@ -26,6 +27,23 @@ class SettingsScreen extends ConsumerWidget {
           language == 'ar' ? pictogram.labelAr : pictogram.labelFr,
           language,
         );
+  }
+
+  /// Horloge (format 24 h) pour choisir une heure, en minutes depuis minuit.
+  Future<void> _pickTime(
+    BuildContext context,
+    int minutes,
+    void Function(int) onPicked,
+  ) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (picked != null) onPicked(picked.hour * 60 + picked.minute);
   }
 
   String _sizeLabel(TailleImages taille) => switch (taille) {
@@ -114,11 +132,61 @@ class SettingsScreen extends ConsumerWidget {
               value: settings.contrasteEleve,
               onChanged: notifier.setContrasteEleve,
             ),
-            SwitchListTile(
-              title: Text('settings.dark_mode'.tr()),
-              value: settings.modeSombre,
-              onChanged: notifier.setModeSombre,
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                'settings.theme_mode'.tr(),
+                style: textTheme.titleMedium,
+              ),
             ),
+            const SizedBox(height: 8),
+            SegmentedButton<ModeTheme>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: ModeTheme.auto,
+                  icon: const Icon(Icons.brightness_auto),
+                  label: Text('settings.theme_auto'.tr()),
+                ),
+                ButtonSegment(
+                  value: ModeTheme.clair,
+                  icon: const Icon(Icons.light_mode),
+                  label: Text('settings.theme_light'.tr()),
+                ),
+                ButtonSegment(
+                  value: ModeTheme.sombre,
+                  icon: const Icon(Icons.dark_mode),
+                  label: Text('settings.theme_dark'.tr()),
+                ),
+              ],
+              selected: {settings.modeTheme},
+              onSelectionChanged: (selection) =>
+                  notifier.setModeTheme(selection.first),
+            ),
+            // En automatique : les heures de passage, modifiables.
+            if (settings.modeTheme == ModeTheme.auto) ...[
+              ListTile(
+                leading: const Icon(Icons.wb_sunny_outlined),
+                title: Text('settings.light_from'.tr()),
+                trailing: Text(
+                  formatMinutes(settings.clairDe),
+                  style: textTheme.titleMedium,
+                ),
+                onTap: () =>
+                    _pickTime(context, settings.clairDe, notifier.setClairDe),
+              ),
+              ListTile(
+                leading: const Icon(Icons.nightlight_outlined),
+                title: Text('settings.dark_from'.tr()),
+                trailing: Text(
+                  formatMinutes(settings.sombreDe),
+                  style: textTheme.titleMedium,
+                ),
+                onTap: () =>
+                    _pickTime(context, settings.sombreDe, notifier.setSombreDe),
+              ),
+            ],
             SwitchListTile(
               title: Text('settings.mood_checkin'.tr()),
               value: settings.checkinHumeur,

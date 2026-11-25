@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../core/language_sync.dart';
+import '../../core/time_of_day.dart';
 import '../../core/tts_service.dart';
 import '../../core/widgets/child_avatar.dart';
 import '../../core/widgets/pop_on_tap.dart';
@@ -445,13 +446,17 @@ bool _greetedThisLaunch = false;
 /// est reconstruit quand la langue change.
 bool _homeWasCovered = false;
 
-/// Clé de traduction de la salutation selon l'heure :
-/// 5 h – 12 h bonjour, 12 h – 18 h bon après-midi, sinon bonsoir.
+/// Clé de traduction de la salutation selon le moment de la journée (même
+/// règle que la routine, voir time_of_day.dart). Avant 5 h, on dit
+/// encore « bonsoir ».
 String _greetingKey() {
-  final hour = DateTime.now().hour;
-  if (hour >= 5 && hour < 12) return 'profile.greeting_morning';
-  if (hour >= 12 && hour < 18) return 'profile.greeting_afternoon';
-  return 'profile.greeting_evening';
+  final now = DateTime.now();
+  if (now.hour < 5) return 'profile.greeting_evening';
+  return switch (momentOfDay(now)) {
+    'matin' => 'profile.greeting_morning',
+    'apres-midi' => 'profile.greeting_afternoon',
+    _ => 'profile.greeting_evening',
+  };
 }
 
 /// La mascotte (ou la photo) et la salutation selon l'heure (« Bonjour /

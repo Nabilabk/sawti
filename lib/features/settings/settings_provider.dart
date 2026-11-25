@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/models/sensory_settings.dart';
+import '../../core/time_of_day.dart';
 
 /// L'instance SharedPreferences, chargée une fois dans main().
 /// Elle doit être fournie au démarrage (voir main.dart).
@@ -24,9 +27,7 @@ class SettingsNotifier extends Notifier<SensorySettings> {
     final saved = _prefs.getString(_settingsKey);
     if (saved == null) return const SensorySettings();
     try {
-      return SensorySettings.fromMap(
-        jsonDecode(saved) as Map<String, dynamic>,
-      );
+      return SensorySettings.fromMap(jsonDecode(saved) as Map<String, dynamic>);
     } catch (_) {
       // Données abîmées : on repart des valeurs par défaut.
       return const SensorySettings();
@@ -61,24 +62,87 @@ class SettingsNotifier extends Notifier<SensorySettings> {
     state = state.copyWith(contrasteEleve: value);
     _save();
   }
-    void setModeSombre(bool value) {
+
+  void setModeSombre(bool value) {
     state = state.copyWith(modeSombre: value);
     _save();
   }
-    void setCheckinHumeur(bool value) {
+
+  void setCheckinHumeur(bool value) {
     state = state.copyWith(checkinHumeur: value);
     _save();
   }
-    void setModeVerrouille(bool value) {
+
+  void setModeVerrouille(bool value) {
     state = state.copyWith(modeVerrouille: value);
     _save();
   }
-    void setVitesseVoix(VitesseVoix value) {
+
+  void setVitesseVoix(VitesseVoix value) {
     state = state.copyWith(vitesseVoix: value);
+    _save();
+  }
+
+  void setModeTheme(ModeTheme value) {
+    state = state.copyWith(modeTheme: value);
+    _save();
+  }
+
+  /// [minutes] : heure du passage au thème clair, en minutes depuis minuit.
+  void setClairDe(int minutes) {
+    state = state.copyWith(clairDe: minutes % (24 * 60));
+    _save();
+  }
+
+  /// [minutes] : heure du passage au thème sombre, en minutes depuis minuit.
+  void setSombreDe(int minutes) {
+    state = state.copyWith(sombreDe: minutes % (24 * 60));
     _save();
   }
 }
 
 /// Le provider que tout le reste de l'app va lire.
-final settingsProvider =
-    NotifierProvider<SettingsNotifier, SensorySettings>(SettingsNotifier.new);
+final settingsProvider = NotifierProvider<SettingsNotifier, SensorySettings>(
+  SettingsNotifier.new,
+);
+
+/// Thème à afficher : clair ou sombre, selon le choix du parent et, en
+/// automatique, l'heure. L'heure est vérifiée au démarrage, à chaque
+/// retour dans l'app et chaque minute.
+class ThemeModeNotifier extends Notifier<ThemeMode> {
+  @override
+  ThemeMode build() {
+    // Recalcule quand le parent change le mode ou les heures.
+    ref.watch(
+      settingsProvider.select((s) => (s.modeTheme, s.clairDe, s.sombreDe)),
+    );
+    final timer = Timer.periodic(const Duration(minutes: 1), (_) => _refresh());
+    final lifecycle = AppLifecycleListener(onResume: _refresh);
+    ref.onDispose(() {
+      timer.cancel();
+      lifecycle.dispose();
+    });
+    return _compute();
+  }
+
+  ThemeMode _compute() {
+    final s = ref.read(settingsProvider);
+    return switch (s.modeTheme) {
+      ModeTheme.clair => ThemeMode.light,
+      ModeTheme.sombre => ThemeMode.dark,
+      ModeTheme.auto =>
+        isBetween(DateTime.now(), s.clairDe, s.sombreDe)
+            ? ThemeMode.light
+            : ThemeMode.dark,
+    };
+  }
+
+  void _refresh() {
+    final next = _compute();
+    if (next != state) state = next;
+  }
+}
+
+final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
+  ThemeModeNotifier.new,
+);

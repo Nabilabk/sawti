@@ -19,6 +19,15 @@ enum VitesseVoix {
   final double rate;
 }
 
+/// Choix du thème par le parent.
+enum ModeTheme {
+  /// Clair le jour, sombre le soir, selon [SensorySettings.clairDe] et
+  /// [SensorySettings.sombreDe].
+  auto,
+  clair,
+  sombre,
+}
+
 /// La "fiche" des réglages sensoriels choisis par le parent.
 class SensorySettings {
   final bool sonActive;
@@ -26,12 +35,25 @@ class SensorySettings {
   final bool animationsActives;
   final TailleImages tailleImages;
   final bool contrasteEleve;
+
+  /// Ancien interrupteur « Mode sombre », gardé pour la compatibilité :
+  /// le thème est maintenant choisi par [modeTheme].
   final bool modeSombre;
   final VitesseVoix vitesseVoix;
 
   /// Écran « Comment je me sens ? » à la première ouverture du jour.
   final bool checkinHumeur;
   final bool modeVerrouille;
+
+  /// Automatique (par défaut), toujours clair ou toujours sombre.
+  final ModeTheme modeTheme;
+
+  /// En automatique : heure du passage au thème clair (minutes depuis
+  /// minuit, 420 = 7 h).
+  final int clairDe;
+
+  /// En automatique : heure du passage au thème sombre (1140 = 19 h).
+  final int sombreDe;
 
   const SensorySettings({
     this.sonActive = true,
@@ -43,6 +65,9 @@ class SensorySettings {
     this.vitesseVoix = VitesseVoix.normale,
     this.checkinHumeur = true,
     this.modeVerrouille = false,
+    this.modeTheme = ModeTheme.auto,
+    this.clairDe = 7 * 60,
+    this.sombreDe = 19 * 60,
   });
 
   /// Copie la fiche en changeant seulement certaines valeurs.
@@ -56,6 +81,9 @@ class SensorySettings {
     VitesseVoix? vitesseVoix,
     bool? checkinHumeur,
     bool? modeVerrouille,
+    ModeTheme? modeTheme,
+    int? clairDe,
+    int? sombreDe,
   }) {
     return SensorySettings(
       sonActive: sonActive ?? this.sonActive,
@@ -67,6 +95,9 @@ class SensorySettings {
       vitesseVoix: vitesseVoix ?? this.vitesseVoix,
       checkinHumeur: checkinHumeur ?? this.checkinHumeur,
       modeVerrouille: modeVerrouille ?? this.modeVerrouille,
+      modeTheme: modeTheme ?? this.modeTheme,
+      clairDe: clairDe ?? this.clairDe,
+      sombreDe: sombreDe ?? this.sombreDe,
     );
   }
 
@@ -75,18 +106,22 @@ class SensorySettings {
       animationsActives ? normal : Duration.zero;
 
   Map<String, dynamic> toMap() => {
-        'sonActive': sonActive,
-        'volume': volume,
-        'animationsActives': animationsActives,
-        'tailleImages': tailleImages.name,
-        'contrasteEleve': contrasteEleve,
-        'modeSombre': modeSombre,
-        'vitesseVoix': vitesseVoix.name,
-        'checkinHumeur': checkinHumeur,
-        'modeVerrouille': modeVerrouille,
-      };
+    'sonActive': sonActive,
+    'volume': volume,
+    'animationsActives': animationsActives,
+    'tailleImages': tailleImages.name,
+    'contrasteEleve': contrasteEleve,
+    'modeSombre': modeSombre,
+    'vitesseVoix': vitesseVoix.name,
+    'checkinHumeur': checkinHumeur,
+    'modeVerrouille': modeVerrouille,
+    'modeTheme': modeTheme.name,
+    'clairDe': clairDe,
+    'sombreDe': sombreDe,
+  };
 
   factory SensorySettings.fromMap(Map<String, dynamic> map) {
+    final ancienSombre = map['modeSombre'] as bool? ?? false;
     return SensorySettings(
       sonActive: map['sonActive'] as bool? ?? true,
       volume: (map['volume'] as num?)?.toDouble() ?? 1.0,
@@ -96,13 +131,21 @@ class SensorySettings {
         orElse: () => TailleImages.moyenne,
       ),
       contrasteEleve: map['contrasteEleve'] as bool? ?? false,
-      modeSombre: map['modeSombre'] as bool? ?? false,
+      modeSombre: ancienSombre,
       vitesseVoix: VitesseVoix.values.firstWhere(
         (v) => v.name == map['vitesseVoix'],
         orElse: () => VitesseVoix.normale,
       ),
       checkinHumeur: map['checkinHumeur'] as bool? ?? true,
       modeVerrouille: map['modeVerrouille'] as bool? ?? false,
+      // Réglage absent (ancienne version de l'app) : un parent qui avait
+      // activé « Mode sombre » reste en sombre, sinon automatique.
+      modeTheme: ModeTheme.values.firstWhere(
+        (m) => m.name == map['modeTheme'],
+        orElse: () => ancienSombre ? ModeTheme.sombre : ModeTheme.auto,
+      ),
+      clairDe: (map['clairDe'] as num?)?.toInt() ?? 7 * 60,
+      sombreDe: (map['sombreDe'] as num?)?.toInt() ?? 19 * 60,
     );
   }
 }

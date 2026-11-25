@@ -25,6 +25,7 @@ import 'package:easy_localization/easy_localization.dart';
 
 import '../games/game_finish.dart';
 import '../settings/settings_provider.dart';
+import '../../core/time_of_day.dart';
 
 /// « Ma journée » : les étapes de la routine de l'enfant actif, lues
 /// depuis Firestore (voir [routinesProvider]).
@@ -36,12 +37,7 @@ class ScheduleScreen extends ConsumerWidget {
   /// routine pour ce moment-là, on prend la première de la liste.
   static Routine? _selectRoutine(List<Routine> routines) {
     if (routines.isEmpty) return null;
-    final hour = DateTime.now().hour;
-    final moment = hour < 12
-        ? 'matin'
-        : hour < 18
-        ? 'apres-midi'
-        : 'soir';
+    final moment = momentOfDay(DateTime.now());
     return routines.firstWhere(
       (routine) => routine.moment == moment,
       orElse: () => routines.first,
@@ -300,7 +296,8 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                                    final wide = constraints.maxWidth >= 900 &&
+                  final wide =
+                      constraints.maxWidth >= 900 &&
                       constraints.maxWidth > constraints.maxHeight;
                   if (wide) {
                     return SingleChildScrollView(
@@ -313,8 +310,11 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
                             for (var i = 0; i < total; i++)
                               _StepView(
                                 key: _keys[i],
-                                pictogram: pictogramsById[
-                                    widget.routine.steps[i].pictogramId],
+                                pictogram:
+                                    pictogramsById[widget
+                                        .routine
+                                        .steps[i]
+                                        .pictogramId],
                                 onOpenStory: _storyOpener(i, storyIds),
                                 status: _statusOf(i),
                                 animation: settings.duration(

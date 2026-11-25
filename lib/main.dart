@@ -60,7 +60,8 @@ class AutismApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final sombre = ref.watch(settingsProvider.select((s) => s.modeSombre));
+    // Clair ou sombre : choix du parent, ou l'heure en automatique.
+    final sombre = ref.watch(themeModeProvider) == ThemeMode.dark;
     final contraste = ref.watch(
       settingsProvider.select((s) => s.contrasteEleve),
     );
@@ -77,9 +78,10 @@ class AutismApp extends ConsumerWidget {
         contraste: contraste,
         accent: accent,
       ),
-      // Animations coupées : le changement de thème est instantané.
+      // Passage clair ↔ sombre en fondu doux (AnimatedTheme, utilisé par
+      // MaterialApp). Animations coupées : changement instantané.
       themeAnimationDuration: animations
-          ? kThemeAnimationDuration
+          ? const Duration(milliseconds: 600)
           : Duration.zero,
       locale: context.locale,
       supportedLocales: context.supportedLocales,

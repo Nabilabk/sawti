@@ -162,7 +162,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: AppRoutes.onboarding,
-        builder: (context, state) => const OnboardingScreen(),
+        builder: (context, state) =>
+            const LightThemeScope(child: OnboardingScreen()),
       ),
       GoRoute(
         path: AppRoutes.home,
