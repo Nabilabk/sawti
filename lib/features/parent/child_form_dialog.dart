@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/widgets/child_avatar.dart';
 import '../../data/models/child.dart';
+import '../../data/repositories/avatar_photos_repository.dart';
 import '../../app/theme.dart';
 import '../../data/child_profile.dart';
 import '../profile/photo_crop_dialog.dart';
@@ -37,16 +41,16 @@ Future<ChildFormResult?> showChildFormDialog(
   );
 }
 
-class _ChildFormDialog extends StatefulWidget {
+class _ChildFormDialog extends ConsumerStatefulWidget {
   const _ChildFormDialog({this.child});
 
   final Child? child;
 
   @override
-  State<_ChildFormDialog> createState() => _ChildFormDialogState();
+  ConsumerState<_ChildFormDialog> createState() => _ChildFormDialogState();
 }
 
-class _ChildFormDialogState extends State<_ChildFormDialog> {
+class _ChildFormDialogState extends ConsumerState<_ChildFormDialog> {
   final _formKey = GlobalKey<FormState>();
   late final _firstName = TextEditingController(text: widget.child?.firstName);
   late final _age = TextEditingController(
@@ -105,6 +109,27 @@ class _ChildFormDialogState extends State<_ChildFormDialog> {
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
+
+    // Historique des photos : l'ancienne photo (si elle est remplacée) et
+    // la nouvelle, pour pouvoir les remettre plus tard sans les reprendre.
+    final child = widget.child;
+    final history = ref.read(avatarPhotosRepositoryProvider);
+    if (child != null && history != null) {
+      final now = DateTime.now();
+      if (child.photo.isNotEmpty && child.photo != _photo) {
+        unawaited(
+          history.save(
+            child.id,
+            child.photo,
+            date: now.subtract(const Duration(seconds: 1)),
+          ),
+        );
+      }
+      if (_photo.isNotEmpty) {
+        unawaited(history.save(child.id, _photo, date: now));
+      }
+    }
+
     Navigator.of(context).pop<ChildFormResult>((
       firstName: _firstName.text.trim(),
       age: int.parse(_age.text.trim()),
@@ -115,9 +140,37 @@ class _ChildFormDialogState extends State<_ChildFormDialog> {
     ));
   }
 
+  /// Retirer une photo de l'historique (après confirmation).
+  Future<void> _deleteFromHistory(AvatarPhoto photo) async {
+    final child = widget.child;
+    final history = ref.read(avatarPhotosRepositoryProvider);
+    if (child == null || history == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text('profile.delete_photo_question'.tr()),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text('common.cancel'.tr()),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text('profile.delete_photo'.tr()),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) await history.delete(child.id, photo.id);
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final childId = widget.child?.id;
+    final history = childId == null
+        ? const <AvatarPhoto>[]
+        : ref.watch(avatarPhotosProvider(childId)).value ?? const [];
     return AlertDialog(
       title: Text(
         widget.child == null
@@ -222,6 +275,44 @@ class _ChildFormDialogState extends State<_ChildFormDialog> {
                         child: Image(image: photo, fit: BoxFit.cover),
                       ),
                     ),
+                  // Les anciennes photos : toucher pour la remettre,
+                  // la petite croix pour la retirer de l'historique.
+                  for (final old in history)
+                    if (old.photo != _photo)
+                      if (ChildAvatar.imageOf(old.photo) case final image?)
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            _ChoiceCircle(
+                              label: 'profile.old_photo'.tr(),
+                              selected: false,
+                              onTap: () => setState(() {
+                                _photo = old.photo;
+                                _avatar = '';
+                              }),
+                              child: ClipOval(
+                                child: Image(image: image, fit: BoxFit.cover),
+                              ),
+                            ),
+                            PositionedDirectional(
+                              top: -6,
+                              end: -6,
+                              child: Material(
+                                color: Theme.of(context).colorScheme.surface,
+                                shape: const CircleBorder(),
+                                elevation: 1,
+                                child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: () => _deleteFromHistory(old),
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(2),
+                                    child: Icon(Icons.close, size: 16),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                   _ChoiceCircle(
                     label: 'parent.camera'.tr(),
                     selected: false,

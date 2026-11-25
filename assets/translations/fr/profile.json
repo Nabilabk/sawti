@@ -22,7 +22,10 @@
   "crop_hint": "Déplace et agrandis la photo pour la placer dans le cercle (deux doigts ou molette de la souris).",
   "crop_ok": "Valider",
   "my_photo": "Ma photo",
-    "camera_title": "Prendre une photo",
+  "camera_title": "Prendre une photo",
   "camera_take": "Prendre la photo",
-  "camera_error": "La caméra n'est pas disponible. Vérifie qu'elle est branchée et que le navigateur a l'autorisation de l'utiliser."
+  "camera_error": "La caméra n'est pas disponible. Vérifie qu'elle est branchée et que le navigateur a l'autorisation de l'utiliser.",
+  "old_photo": "Ancienne photo",
+  "delete_photo": "Supprimer",
+  "delete_photo_question": "Retirer cette photo de l'historique ?"
 }
