@@ -38,8 +38,7 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final language = context.locale.languageCode;
-    final locked =
-        ref.watch(settingsProvider.select((s) => s.modeVerrouille));
+    final locked = ref.watch(settingsProvider.select((s) => s.modeVerrouille));
 
     final cards = [
       _HomeCard(
@@ -105,8 +104,9 @@ class HomeScreen extends ConsumerWidget {
                           final isPortrait =
                               orientation == Orientation.portrait;
                           return Flex(
-                            direction:
-                                isPortrait ? Axis.vertical : Axis.horizontal,
+                            direction: isPortrait
+                                ? Axis.vertical
+                                : Axis.horizontal,
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               for (var i = 0; i < cards.length; i++) ...[
@@ -147,16 +147,17 @@ class _HomeCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final contrast =
-        ref.watch(settingsProvider.select((s) => s.contrasteEleve));
+    final contrast = ref.watch(
+      settingsProvider.select((s) => s.contrasteEleve),
+    );
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
 
-    final background =
-        (contrast || dark) ? theme.cardTheme.color : colors.background;
+    final background = (contrast || dark)
+        ? theme.cardTheme.color
+        : colors.background;
     final iconColor = contrast ? theme.colorScheme.primary : colors.icon;
-    final circle =
-        dark ? colors.icon.withValues(alpha: 0.25) : Colors.white;
+    final circle = dark ? colors.icon.withValues(alpha: 0.25) : Colors.white;
 
     return PopOnTap(
       scale: 1.04,
@@ -297,11 +298,12 @@ class _SkyPainter extends CustomPainter {
         Path.combine(
           PathOperation.difference,
           Path()..addOval(Rect.fromCircle(center: sky, radius: r)),
-          Path()
-            ..addOval(Rect.fromCircle(
+          Path()..addOval(
+            Rect.fromCircle(
               center: sky + Offset(r * 0.45, -r * 0.2),
               radius: r * 0.85,
-            )),
+            ),
+          ),
         ),
         Paint()..color = const Color(0xFFFFD65C),
       );
@@ -381,8 +383,7 @@ class _StarButton extends ConsumerWidget {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: settings.duration(const Duration(milliseconds: 600)),
-      builder: (context, value, child) =>
-          Opacity(opacity: value, child: child),
+      builder: (context, value, child) => Opacity(opacity: value, child: child),
       child: IconButton(
         tooltip: 'rewards.title'.tr(),
         icon: const Icon(Icons.star_rounded),
@@ -425,10 +426,26 @@ class _ChildLanguageButton extends ConsumerWidget {
   }
 }
 
-/// La mascotte (ou la photo) et « Bonjour + prénom », dit à voix haute une
-/// fois à l'arrivée sur l'accueil (et à chaque changement de langue).
-/// La mascotte se balance doucement et fait un petit bond en disant
-/// bonjour. Animations coupées : elle reste immobile.
+/// La salutation n'est dite qu'UNE fois par ouverture de l'app. Ce drapeau
+/// vit en dehors de l'écran : reconstruire l'accueil (par exemple quand la
+/// langue change en passant à l'espace parent) ne le remet pas à false.
+/// Il ne revient à false qu'au redémarrage de l'app.
+bool _greetedThisLaunch = false;
+
+/// Clé de traduction de la salutation selon l'heure :
+/// 5 h – 12 h bonjour, 12 h – 18 h bon après-midi, sinon bonsoir.
+String _greetingKey() {
+  final hour = DateTime.now().hour;
+  if (hour >= 5 && hour < 12) return 'profile.greeting_morning';
+  if (hour >= 12 && hour < 18) return 'profile.greeting_afternoon';
+  return 'profile.greeting_evening';
+}
+
+/// La mascotte (ou la photo) et la salutation selon l'heure (« Bonjour /
+/// Bon après-midi / Bonsoir + prénom »), dite à voix haute UNE fois par
+/// ouverture de l'app, dans la langue de l'enfant, jamais dans l'espace
+/// parent. La mascotte se balance doucement et fait un petit bond en
+/// saluant. Animations coupées : elle reste immobile.
 class _Greeting extends ConsumerStatefulWidget {
   const _Greeting();
 
@@ -448,8 +465,6 @@ class _GreetingState extends ConsumerState<_Greeting>
     duration: const Duration(milliseconds: 700),
   );
 
-  bool _spoken = false;
-
   @override
   void dispose() {
     _sway.dispose();
@@ -458,14 +473,19 @@ class _GreetingState extends ConsumerState<_Greeting>
   }
 
   void _speakOnce(Child child) {
-    if (_spoken) return;
-    _spoken = true;
+    if (_greetedThisLaunch) return;
+    // Jamais dans l'espace parent : on ne salue que si l'accueil est
+    // l'écran visible (pas recouvert par un écran parent ou l'humeur).
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    // Jamais dans la langue du parent : on attend que l'app soit passée
+    // dans la langue de l'enfant.
+    if (context.locale.languageCode != child.language) return;
+    _greetedThisLaunch = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ref.read(ttsServiceProvider).speak(
-            'profile.hello'.tr(args: [child.firstName]),
-            child.language,
-          );
+      ref
+          .read(ttsServiceProvider)
+          .speak(_greetingKey().tr(args: [child.firstName]), child.language);
       if (ref.read(settingsProvider).animationsActives) {
         _hop.forward(from: 0);
       }
@@ -478,8 +498,9 @@ class _GreetingState extends ConsumerState<_Greeting>
     if (child == null) return const SizedBox.shrink();
     _speakOnce(child);
 
-    final animations =
-        ref.watch(settingsProvider.select((s) => s.animationsActives));
+    final animations = ref.watch(
+      settingsProvider.select((s) => s.animationsActives),
+    );
     if (animations) {
       if (!_sway.isAnimating) _sway.repeat(reverse: true);
     } else {
@@ -490,10 +511,7 @@ class _GreetingState extends ConsumerState<_Greeting>
         ? AnimatedBuilder(
             animation: Listenable.merge([_sway, _hop]),
             builder: (context, badge) => Transform.translate(
-              offset: Offset(
-                0,
-                animations ? -16 * sin(pi * _hop.value) : 0,
-              ),
+              offset: Offset(0, animations ? -16 * sin(pi * _hop.value) : 0),
               child: Transform.rotate(
                 angle: animations
                     ? (Curves.easeInOut.transform(_sway.value) - 0.5) * 0.14
@@ -517,7 +535,7 @@ class _GreetingState extends ConsumerState<_Greeting>
         const SizedBox(width: 12),
         Flexible(
           child: Text(
-            'profile.hello'.tr(args: [child.firstName]),
+            _greetingKey().tr(args: [child.firstName]),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.titleLarge,

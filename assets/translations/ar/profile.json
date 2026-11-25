@@ -14,5 +14,8 @@
   "color_vert": "أخضر",
   "color_violet": "بنفسجي",
   "color_orange": "برتقالي",
-  "color_rose": "وردي"
+  "color_rose": "وردي",
+  "greeting_morning": "صباح الخير {}!",
+  "greeting_afternoon": "مساء الخير {}!",
+  "greeting_evening": "مساء الخير {}!"
 }

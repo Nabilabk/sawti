@@ -14,5 +14,8 @@
   "color_vert": "Vert",
   "color_violet": "Violet",
   "color_orange": "Orange",
-  "color_rose": "Rose"
+  "color_rose": "Rose",
+  "greeting_morning": "Bonjour {} !",
+  "greeting_afternoon": "Bon après-midi {} !",
+  "greeting_evening": "Bonsoir {} !"
 }
