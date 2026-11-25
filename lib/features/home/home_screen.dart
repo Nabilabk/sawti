@@ -30,6 +30,7 @@ const _blue = _TileColors(Color(0xFFDCEBFA), Color(0xFF4A86C5));
 const _yellow = _TileColors(Color(0xFFFFF1C9), Color(0xFFD99A00));
 const _green = _TileColors(Color(0xFFDDF3DD), Color(0xFF3E9A5A));
 const _pink = _TileColors(Color(0xFFFBE1EA), Color(0xFFC8577E));
+const _purple = _TileColors(Color(0xFFEDE4FA), Color(0xFF7E5BC2));
 
 /// Accueil enfant : un paysage doux, la mascotte de l'enfant, quatre
 /// grandes cartes colorées et un petit bouton parent.
@@ -65,6 +66,12 @@ class HomeScreen extends ConsumerWidget {
         icon: Icons.menu_book_rounded,
         colors: _pink,
         onTap: () => context.go(AppRoutes.stories),
+      ),
+      _HomeCard(
+        label: 'games.counting.title'.tr(),
+        icon: Icons.onetwothree_rounded,
+        colors: _purple,
+        onTap: () => context.go(AppRoutes.counting),
       ),
     ];
 

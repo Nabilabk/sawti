@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Résultat d'une saisie du code parent.
@@ -29,16 +30,27 @@ class PinLocked extends PinCheck {
 
 /// Code parent à 4 chiffres, gardé sur l'appareil, un par compte.
 ///
-/// - Le code n'est jamais enregistré en clair : seulement son empreinte
-///   SHA-256, avec un sel tiré au hasard.
+/// - Le code est choisi une seule fois : il reste sur le téléphone après
+///   un redémarrage, et n'est effacé qu'à la déconnexion.
+/// - Il n'est jamais enregistré en clair : seulement son empreinte
+///   SHA-256, avec un sel tiré au hasard, dans le stockage sécurisé du
+///   téléphone (Keystore sur Android, Keychain sur iOS).
 /// - Après 3 erreurs, il faut attendre 1 minute, puis 5, puis 15. Le
 ///   compteur est enregistré : fermer l'app ne le remet pas à zéro.
 class PinStore {
-  PinStore(this._prefs, {DateTime Function()? clock, Random? random})
-    : _clock = clock ?? DateTime.now,
-      _random = random ?? Random.secure();
+  PinStore(
+    this._storage, {
+    this._legacy,
+    DateTime Function()? clock,
+    Random? random,
+  }) : _clock = clock ?? DateTime.now,
+       _random = random ?? Random.secure();
 
-  final SharedPreferencesAsync _prefs;
+  final FlutterSecureStorage _storage;
+
+  /// Les anciennes versions gardaient le code dans les préférences : il
+  /// est déplacé dans le stockage sécurisé à la première lecture.
+  final SharedPreferencesAsync? _legacy;
   final DateTime Function() _clock;
   final Random _random;
 
@@ -60,8 +72,10 @@ class PinStore {
   static bool isValid(String pin) =>
       pin.length == length && RegExp(r'^\d+$').hasMatch(pin);
 
-  Future<bool> hasPin(String uid) async =>
-      await _prefs.getString(_hashKey(uid)) != null;
+  Future<bool> hasPin(String uid) async {
+    await _migrate(uid);
+    return await _storage.read(key: _hashKey(uid)) != null;
+  }
 
   /// Enregistre un nouveau code et remet les erreurs à zéro.
   Future<void> setPin(String uid, String pin) async {
@@ -69,52 +83,88 @@ class PinStore {
     final salt = base64Url.encode(
       List<int>.generate(16, (_) => _random.nextInt(256)),
     );
-    await _prefs.setString(_saltKey(uid), salt);
-    await _prefs.setString(_hashKey(uid), _hash(salt, pin));
+    await _storage.write(key: _saltKey(uid), value: salt);
+    await _storage.write(key: _hashKey(uid), value: _hash(salt, pin));
     await _resetFailures(uid);
   }
 
   /// La fin de l'attente en cours, ou `null` si la saisie est possible.
   Future<DateTime?> lockedUntil(String uid) async {
-    final ms = await _prefs.getInt(_lockedKey(uid));
+    final ms = int.tryParse(await _storage.read(key: _lockedKey(uid)) ?? '');
     if (ms == null) return null;
     final until = DateTime.fromMillisecondsSinceEpoch(ms);
     return until.isAfter(_clock()) ? until : null;
   }
 
   Future<PinCheck> check(String uid, String pin) async {
+    await _migrate(uid);
     final locked = await lockedUntil(uid);
     if (locked != null) return PinLocked(locked);
 
-    final salt = await _prefs.getString(_saltKey(uid));
-    final hash = await _prefs.getString(_hashKey(uid));
+    final salt = await _storage.read(key: _saltKey(uid));
+    final hash = await _storage.read(key: _hashKey(uid));
     if (salt != null && hash != null && _hash(salt, pin) == hash) {
       await _resetFailures(uid);
       return const PinAccepted();
     }
 
-    final fails = (await _prefs.getInt(_failsKey(uid)) ?? 0) + 1;
-    await _prefs.setInt(_failsKey(uid), fails);
+    final previous = int.tryParse(
+      await _storage.read(key: _failsKey(uid)) ?? '',
+    );
+    final fails = (previous ?? 0) + 1;
+    await _storage.write(key: _failsKey(uid), value: '$fails');
     if (fails % triesBeforeLock != 0) {
       return PinRejected(triesBeforeLock - fails % triesBeforeLock);
     }
     final series = fails ~/ triesBeforeLock - 1;
     final wait = lockDurations[min(series, lockDurations.length - 1)];
     final until = _clock().add(wait);
-    await _prefs.setInt(_lockedKey(uid), until.millisecondsSinceEpoch);
+    await _storage.write(
+      key: _lockedKey(uid),
+      value: '${until.millisecondsSinceEpoch}',
+    );
     return PinLocked(until);
   }
 
-  /// Efface le code (compte supprimé).
+  /// Efface le code (déconnexion ou compte supprimé).
   Future<void> clear(String uid) async {
-    await _prefs.remove(_hashKey(uid));
-    await _prefs.remove(_saltKey(uid));
+    await _storage.delete(key: _hashKey(uid));
+    await _storage.delete(key: _saltKey(uid));
     await _resetFailures(uid);
+    await _clearLegacy(uid);
   }
 
   Future<void> _resetFailures(String uid) async {
-    await _prefs.remove(_failsKey(uid));
-    await _prefs.remove(_lockedKey(uid));
+    await _storage.delete(key: _failsKey(uid));
+    await _storage.delete(key: _lockedKey(uid));
+  }
+
+  /// Déplace un code des anciennes préférences vers le stockage sécurisé :
+  /// le parent ne doit pas le choisir une deuxième fois après la mise à jour.
+  Future<void> _migrate(String uid) async {
+    final legacy = _legacy;
+    if (legacy == null) return;
+    final hash = await legacy.getString(_hashKey(uid));
+    final salt = await legacy.getString(_saltKey(uid));
+    if (hash == null || salt == null) return;
+    if (await _storage.read(key: _hashKey(uid)) == null) {
+      await _storage.write(key: _saltKey(uid), value: salt);
+      await _storage.write(key: _hashKey(uid), value: hash);
+    }
+    await _clearLegacy(uid);
+  }
+
+  Future<void> _clearLegacy(String uid) async {
+    final legacy = _legacy;
+    if (legacy == null) return;
+    for (final key in [
+      _hashKey(uid),
+      _saltKey(uid),
+      _failsKey(uid),
+      _lockedKey(uid),
+    ]) {
+      await legacy.remove(key);
+    }
   }
 
   static String _hash(String salt, String pin) =>
@@ -122,5 +172,6 @@ class PinStore {
 }
 
 final pinStoreProvider = Provider<PinStore>(
-  (ref) => PinStore(SharedPreferencesAsync()),
+  (ref) =>
+      PinStore(const FlutterSecureStorage(), legacy: SharedPreferencesAsync()),
 );

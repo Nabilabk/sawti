@@ -2,9 +2,9 @@ import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-/// Une invitation d'un thérapeute à suivre un enfant. Stockée dans
-/// Firestore sous `invitations/{code}` : le code à 6 chiffres est le nom
-/// du document.
+/// Une invitation à suivre un enfant : pour un thérapeute, ou pour
+/// l'autre parent ([forParent]). Stockée dans Firestore sous
+/// `invitations/{code}` : le code à 6 chiffres est le nom du document.
 class Invitation {
   const Invitation({
     required this.code,
@@ -12,7 +12,13 @@ class Invitation {
     required this.childId,
     required this.childName,
     required this.expiresAt,
+    this.forParent = false,
   });
+
+  /// Code pour l'autre parent (champ `role` = `parent`) : il aura les
+  /// mêmes droits. Sinon, code pour un thérapeute (lecture, notes,
+  /// objectifs). Les règles Firestore vérifient ce rôle.
+  final bool forParent;
 
   /// Durée de validité d'un code.
   static const Duration validity = Duration(hours: 48);
@@ -43,6 +49,7 @@ class Invitation {
       'childName': childName,
       'expiresAt': Timestamp.fromDate(expiresAt),
       'createdAt': FieldValue.serverTimestamp(),
+      'role': forParent ? 'parent' : 'therapeute',
     };
   }
 
@@ -56,6 +63,7 @@ class Invitation {
       expiresAt: expiresAt is Timestamp
           ? expiresAt.toDate()
           : DateTime.fromMillisecondsSinceEpoch(0),
+      forParent: map['role'] == 'parent',
     );
   }
 }

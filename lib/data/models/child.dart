@@ -1,3 +1,5 @@
+import 'counting_profile.dart';
+
 /// Un enfant suivi par un parent. Stocké dans Firestore sous
 /// `parents/{parentId}/children/{id}`.
 class Child {
@@ -12,6 +14,9 @@ class Child {
     this.gameLevels = const {},
     this.avatar = '',
     this.favoriteColor = '',
+    this.counting = const CountingProfile(),
+    this.parents = const [],
+    this.parentNames = const {},
   });
 
   final String id;
@@ -38,7 +43,7 @@ class Child {
   /// `niveauxJeux`. Gardé dans Firestore pour ne pas être perdu quand
   /// l'app est réinstallée ou ouverte sur un autre appareil.
   final Map<String, int> gameLevels;
-  
+
   /// Avatar choisi (id de `avatarIds`, par exemple `chat`), ou vide.
   /// Champ `profil.avatar`.
   final String avatar;
@@ -46,6 +51,22 @@ class Child {
   /// Couleur préférée (clé de `favoriteColors`, par exemple `vert`), ou
   /// vide. Champ `profil.couleurPreferee`.
   final String favoriteColor;
+
+  /// Réglages et progrès de l'espace « Compter » (champ `compter`).
+  final CountingProfile counting;
+
+  /// Uid des autres parents (co-parents) qui ont les mêmes droits que le
+  /// parent qui a créé la fiche (champ `parents`). Ils rejoignent l'enfant
+  /// avec un code ; chacun garde son propre code PIN sur son téléphone.
+  final List<String> parents;
+
+  /// Prénom de chaque co-parent, écrit par lui en rejoignant l'enfant
+  /// (champ `parentsNoms`, uid → nom).
+  final Map<String, String> parentNames;
+
+  /// Vrai si la fiche a été créée par un autre parent que [uid] : [uid]
+  /// est co-parent (il peut quitter la fiche, pas la supprimer).
+  bool sharedWith(String uid) => parentId.isNotEmpty && parentId != uid;
 
   Child copyWith({
     String? firstName,
@@ -56,6 +77,9 @@ class Child {
     Map<String, int>? gameLevels,
     String? avatar,
     String? favoriteColor,
+    CountingProfile? counting,
+    List<String>? parents,
+    Map<String, String>? parentNames,
   }) {
     return Child(
       id: id,
@@ -68,6 +92,9 @@ class Child {
       gameLevels: gameLevels ?? this.gameLevels,
       avatar: avatar ?? this.avatar,
       favoriteColor: favoriteColor ?? this.favoriteColor,
+      counting: counting ?? this.counting,
+      parents: parents ?? this.parents,
+      parentNames: parentNames ?? this.parentNames,
     );
   }
 
@@ -81,6 +108,9 @@ class Child {
       'therapeutes': therapists,
       'niveauxJeux': gameLevels,
       'profil': {'avatar': avatar, 'couleurPreferee': favoriteColor},
+      'compter': counting.toMap(),
+      'parents': parents,
+      'parentsNoms': parentNames,
     };
   }
 
@@ -90,6 +120,8 @@ class Child {
     String parentId = '',
   }) {
     final therapists = map['therapeutes'] as List<dynamic>? ?? const [];
+    final parents = map['parents'] as List<dynamic>? ?? const [];
+    final names = map['parentsNoms'];
     final levels = map['niveauxJeux'];
     final profil = map['profil'];
     return Child(
@@ -107,8 +139,16 @@ class Child {
               entry.key as String: (entry.value as num).toInt(),
       },
       avatar: profil is Map ? profil['avatar'] as String? ?? '' : '',
-      favoriteColor:
-          profil is Map ? profil['couleurPreferee'] as String? ?? '' : '',
+      favoriteColor: profil is Map
+          ? profil['couleurPreferee'] as String? ?? ''
+          : '',
+      counting: CountingProfile.fromMap(map['compter']),
+      parents: parents.whereType<String>().toList(),
+      parentNames: {
+        if (names is Map)
+          for (final MapEntry(:key, :value) in names.entries)
+            if (key is String && value is String) key: value,
+      },
     );
   }
 }

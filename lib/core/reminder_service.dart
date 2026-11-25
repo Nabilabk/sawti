@@ -5,11 +5,16 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../data/models/agenda_event.dart';
 import '../data/models/child.dart';
 import '../data/models/routine.dart';
 
 /// Rappels de routine : une notification douce au parent, chaque jour à
-/// l'heure choisie (« C'est l'heure de la routine du matin »).
+/// l'heure choisie (« C'est l'heure de la routine du matin »). Rappels de
+/// l'agenda : la veille de chaque événement, à 18 h.
+///
+/// Le `payload` dit à quoi sert chaque notification : `{enfant}/{routine}`
+/// pour une routine, `event:{enfant}/{événement}` pour l'agenda.
 ///
 /// Seulement sur Android et iOS ; ailleurs (web, tests), sans effet.
 class ReminderService {
@@ -103,9 +108,72 @@ class ReminderService {
   Future<void> keepOnlyChildren(Set<String> childIds) async {
     if (!_ready) return;
     for (final request in await _plugin.pendingNotificationRequests()) {
-      final childId = (request.payload ?? '').split('/').first;
+      var payload = request.payload ?? '';
+      if (payload.startsWith(_eventPrefix)) {
+        payload = payload.substring(_eventPrefix.length);
+      }
+      final childId = payload.split('/').first;
       if (!childIds.contains(childId)) await _plugin.cancel(id: request.id);
     }
+  }
+
+  static const String _eventPrefix = 'event:';
+
+  /// Met les rappels de l'agenda de [child] en accord avec [events] : un
+  /// rappel la veille de chaque événement à venir, à 18 h ; les rappels
+  /// d'événements supprimés ou passés sont annulés.
+  Future<void> syncEvents(
+    Child child,
+    List<AgendaEvent> events, {
+    DateTime? now,
+  }) async {
+    if (!_ready) return;
+    try {
+      final current = now ?? DateTime.now();
+      final wanted = {
+        for (final event in events)
+          if (event.reminderAt.isAfter(current)) event.id: event,
+      };
+      final prefix = '$_eventPrefix${child.id}/';
+      for (final request in await _plugin.pendingNotificationRequests()) {
+        final payload = request.payload ?? '';
+        if (!payload.startsWith(prefix)) continue;
+        if (!wanted.containsKey(payload.substring(prefix.length))) {
+          await _plugin.cancel(id: request.id);
+        }
+      }
+      for (final event in wanted.values) {
+        await _scheduleEvent(child, event);
+      }
+    } catch (error) {
+      debugPrint('Rappels de l’agenda de ${child.firstName} : $error');
+    }
+  }
+
+  Future<void> _scheduleEvent(Child child, AgendaEvent event) async {
+    // Le titre dans la langue de l'enfant, celle de la famille.
+    final title = event.title(child.language);
+    await _plugin.zonedSchedule(
+      id: notificationId(child.id, '$_eventPrefix${event.id}'),
+      scheduledDate: tz.TZDateTime.from(event.reminderAt, tz.local),
+      title: 'reminders.eventTitle'.tr(args: [title]),
+      body: event.time.isEmpty
+          ? 'reminders.eventBody'.tr(args: [child.firstName, title])
+          : 'reminders.eventBodyTime'.tr(
+              args: [child.firstName, title, event.time],
+            ),
+      payload: '$_eventPrefix${child.id}/${event.id}',
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'agenda_reminders',
+          'reminders.eventChannelName'.tr(),
+          channelDescription: 'reminders.eventChannelDescription'.tr(),
+          playSound: false,
+        ),
+        iOS: const DarwinNotificationDetails(presentSound: false),
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    );
   }
 
   /// Annule tous les rappels (déconnexion du parent).

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/child_profile.dart';
 import '../../data/models/child.dart';
+import '../../data/models/counting_profile.dart';
 import '../../data/models/goal.dart';
 import '../../data/models/mood.dart';
 import '../../data/models/note.dart';
@@ -25,6 +26,7 @@ class ReportExtras {
     this.moods = const [],
     this.therapistNotes = const [],
     this.trend = const [],
+    this.counting,
   });
 
   /// Image de l'avatar (PNG) ou de la photo de l'enfant, ou `null`.
@@ -40,6 +42,9 @@ class ReportExtras {
 
   /// Les 4 semaines qui finissent par celle du bilan (courbe).
   final List<WeekStats> trend;
+
+  /// Nombres maîtrisés et à retravailler (section « Compter »).
+  final CountingProfile? counting;
 }
 
 /// Les 4 lundis qui finissent par [week].
@@ -95,6 +100,7 @@ Future<ReportExtras> loadReportExtras(
       for (final monday in lastFourWeeks(week))
         WeekStats.fromProgress(all, monday),
     ],
+    counting: child?.counting,
   );
 }
 

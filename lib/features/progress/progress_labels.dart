@@ -27,7 +27,9 @@ String activityLabel(Progress progress) {
 /// du jeu traduit, le nom de la routine ou le titre de l'histoire.
 String goalTargetLabel(String type, String target) {
   if (target.isEmpty) return 'goals.any.$type'.tr();
-  return type == progressTypeGame ? gameLabel(target) : target;
+  return type == progressTypeGame || type == progressTypeCounting
+      ? gameLabel(target)
+      : target;
 }
 
 /// Une durée en « 4 min 30 s ».

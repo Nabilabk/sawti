@@ -4,6 +4,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 const String progressTypeRoutine = 'routine';
 const String progressTypeGame = 'jeu';
 
+/// Une partie d'un jeu de l'espace « Compter ». C'est aussi un jeu
+/// ([Progress.isGame]) : niveaux, scores et étoiles comme les autres.
+const String progressTypeCounting = 'compter';
+
 /// Une histoire sociale lue jusqu'à la dernière page.
 const String progressTypeStory = 'histoire';
 
@@ -61,7 +65,8 @@ class Progress {
   final List<String> missed;
 
   bool get isRoutine => type == progressTypeRoutine;
-  bool get isGame => type == progressTypeGame;
+  bool get isGame => type == progressTypeGame || isCounting;
+  bool get isCounting => type == progressTypeCounting;
   bool get isStory => type == progressTypeStory;
   bool get isBonus => type == progressTypeBonus;
 

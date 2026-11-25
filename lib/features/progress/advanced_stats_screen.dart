@@ -1,3 +1,7 @@
+import '../../data/models/counting_profile.dart';
+import '../../data/repositories/therapist_repository.dart';
+import '../counting/counting_parent_screen.dart';
+
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -149,6 +153,17 @@ class _AdvancedStatsScreenState extends ConsumerState<AdvancedStatsScreen> {
               ),
               const SizedBox(height: 12),
               ..._gameCards(context, PeriodTotals(list)),
+              const SizedBox(height: 12),
+              SectionHeader(title: 'stats.countingTitle'.tr()),
+              const SizedBox(height: 10),
+              CountingProgressCard(
+                profile:
+                    ref
+                        .watch(childDocProvider(widget.childKey))
+                        .value
+                        ?.counting ??
+                    const CountingProfile(),
+              ),
             ],
           ),
         ],

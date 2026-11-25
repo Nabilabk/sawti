@@ -97,11 +97,12 @@ class MoodRepository {
 
 /// Le dépôt du parent connecté, ou `null` si personne n'est connecté.
 final moodRepositoryProvider = Provider<MoodRepository?>((ref) {
-  final user = ref.watch(authStateProvider).value;
-  if (user == null) return null;
+  // Pour un co-parent : chez le parent qui a créé la fiche de l'enfant.
+  final ownerId = ref.watch(dataOwnerIdProvider);
+  if (ownerId == null) return null;
   return MoodRepository(
     FirebaseFirestore.instance,
-    user.uid,
+    ownerId,
     ref.watch(syncServiceProvider),
   );
 });

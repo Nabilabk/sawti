@@ -20,11 +20,13 @@
   "types": {
     "routine": "روتين",
     "jeu": "لعبة",
-    "histoire": "قصة"
+    "histoire": "قصة",
+    "compter": "العدّ"
   },
   "any": {
     "routine": "أيّ روتين",
     "jeu": "أيّ لعبة",
-    "histoire": "أيّ قصة"
+    "histoire": "أيّ قصة",
+    "compter": "أيّ لعبة عدّ"
   }
 }

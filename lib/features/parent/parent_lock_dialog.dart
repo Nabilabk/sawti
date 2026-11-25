@@ -18,7 +18,9 @@ import 'lock/pin_store.dart';
 ///   puis un nouveau code.
 Future<bool> showParentLock(BuildContext context) async {
   final container = ProviderScope.containerOf(context, listen: false);
-  final uid = container.read(authServiceProvider).currentUid;
+  // Après un redémarrage, la session Firebase est relue en arrière-plan :
+  // l'attendre, sinon l'espace parent s'ouvrirait sans code.
+  final uid = await container.read(authServiceProvider).restoredUid();
   if (uid == null) return true;
   final store = container.read(pinStoreProvider);
 
@@ -63,6 +65,38 @@ Future<bool> showCreatePinDialog(
 }
 
 enum ParentLockResult { unlocked, forgot }
+
+/// Juste après la connexion d'un parent : s'il n'a pas encore de code sur
+/// ce téléphone, il le choisit tout de suite (le mot de passe vient d'être
+/// tapé). Ensuite, l'app s'ouvre côté enfant et le code n'est demandé que
+/// pour revenir dans l'espace parent.
+class FirstPinPrompt extends ConsumerStatefulWidget {
+  const FirstPinPrompt({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<FirstPinPrompt> createState() => _FirstPinPromptState();
+}
+
+class _FirstPinPromptState extends ConsumerState<FirstPinPrompt> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _askIfMissing());
+  }
+
+  Future<void> _askIfMissing() async {
+    final uid = ref.read(authServiceProvider).currentUid;
+    if (uid == null) return;
+    if (await ref.read(pinStoreProvider).hasPin(uid)) return;
+    if (!mounted) return;
+    await showCreatePinDialog(context, uid: uid);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
 
 /// Saisie du code parent. Après 3 erreurs, le clavier se bloque et un
 /// compte à rebours s'affiche.

@@ -32,6 +32,12 @@ import '../features/calm/breathing_screen.dart';
 import '../features/calm/calm_home_screen.dart';
 import '../features/calm/counting_screen.dart';
 import '../features/calm/sounds_screen.dart';
+import '../features/agenda/agenda_parent_screen.dart';
+import '../features/agenda/my_week_screen.dart';
+import '../features/counting/counting_parent_screen.dart';
+import '../features/parent/co_parents_screen.dart';
+import '../features/counting/counting_space_screen.dart';
+import '../features/counting/discover_screen.dart';
 import '../features/calm/thermometer_screen.dart';
 import '../features/mood/mood_checkin_screen.dart';
 
@@ -57,6 +63,28 @@ class AppRoutes {
   /// Une partie de [game] au [level] donné.
   static String playGame(GameType game, int level) =>
       '/games/${game.id}?level=$level';
+
+  /// Espace « J'apprends à compter ».
+  static const String counting = '/counting';
+
+  /// « Découvrir » les nombres de 1 à 20.
+  static const String countingDiscover = '/counting/discover';
+
+  /// Une partie d'un jeu de compter ([GameType.isCounting]).
+  static String playCounting(GameType game, int level) =>
+      '/counting/${game.id}?level=$level';
+
+  /// « Ma semaine » : l'agenda de la semaine côté enfant.
+  static const String myWeek = '/schedule/week';
+
+  /// L'agenda de l'enfant actif (côté parent).
+  static const String agenda = '/parent/agenda';
+
+  /// Les parents de l'enfant actif (co-parent : invitation, retrait).
+  static const String coParents = '/parent/parents';
+
+  /// Réglages et progrès de l'espace « Compter » (côté parent).
+  static const String countingSettings = '/parent/counting';
 
   /// Histoires sociales de l'enfant actif.
   static const String stories = '/stories';
@@ -147,6 +175,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'schedule',
             builder: (context, state) => const ScheduleScreen(),
+            routes: [
+              GoRoute(
+                path: 'week',
+                builder: (context, state) => const MyWeekScreen(),
+              ),
+            ],
           ),
           GoRoute(
             path: 'games',
@@ -158,6 +192,31 @@ final routerProvider = Provider<GoRouter>((ref) {
                     GameType.fromId(state.pathParameters['game'] ?? '') == null
                     ? AppRoutes.games
                     : null,
+                builder: (context, state) => GamePlayScreen(
+                  game: GameType.fromId(state.pathParameters['game']!)!,
+                  level:
+                      int.tryParse(state.uri.queryParameters['level'] ?? '') ??
+                      1,
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'counting',
+            builder: (context, state) => const CountingSpaceScreen(),
+            routes: [
+              GoRoute(
+                path: 'discover',
+                builder: (context, state) => const DiscoverScreen(),
+              ),
+              GoRoute(
+                path: ':game',
+                redirect: (context, state) =>
+                    GameType.fromId(state.pathParameters['game'] ?? '')
+                            ?.isCounting ==
+                        true
+                    ? null
+                    : AppRoutes.counting,
                 builder: (context, state) => GamePlayScreen(
                   game: GameType.fromId(state.pathParameters['game']!)!,
                   level:
@@ -244,6 +303,21 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: 'therapists',
                 builder: (context, state) =>
                     const ParentSpace(child: TherapistsScreen()),
+              ),
+              GoRoute(
+                path: 'counting',
+                builder: (context, state) =>
+                    const ParentSpace(child: CountingParentScreen()),
+              ),
+              GoRoute(
+                path: 'parents',
+                builder: (context, state) =>
+                    const ParentSpace(child: CoParentsScreen()),
+              ),
+              GoRoute(
+                path: 'agenda',
+                builder: (context, state) =>
+                    const ParentSpace(child: AgendaParentScreen()),
               ),
               GoRoute(
                 path: 'progress',

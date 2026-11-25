@@ -119,6 +119,9 @@ Future<Uint8List> buildProgressPdf({
         _sectionTitle('progress.pdfNotes'.tr()),
         _notes(extras, dateFormat),
         pw.SizedBox(height: 20),
+        _sectionTitle('progress.pdfCounting'.tr()),
+        _counting(stats.weekActivities, extras),
+        pw.SizedBox(height: 20),
         _sectionTitle('progress.bestScores'.tr()),
         stats.bestScoreByGame.isEmpty
             ? pw.Text('progress.noGames'.tr())
@@ -406,6 +409,30 @@ pw.Widget _notes(ReportExtras extras, DateFormat dateFormat) {
             ],
           ),
         ),
+    ],
+  );
+}
+
+/// Section « Compter » : parties de la semaine, nombres maîtrisés, en
+/// cours et à retravailler.
+pw.Widget _counting(List<Progress> week, ReportExtras extras) {
+  final games = week.where((p) => p.isCounting).length;
+  final profile = extras.counting;
+  String numbers(List<int> list) => list.isEmpty ? '-' : list.join(', ');
+  return pw.Column(
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      pw.Text(
+        games == 0
+            ? 'progress.pdfCountingNone'.tr()
+            : 'progress.pdfCountingGames'.tr(args: ['$games']),
+      ),
+      if (profile != null && profile.streaks.isNotEmpty) ...[
+        pw.SizedBox(height: 6),
+        pw.Text('progress.pdfMastered'.tr(args: [numbers(profile.mastered)])),
+        pw.Text('progress.pdfLearning'.tr(args: [numbers(profile.learning)])),
+        pw.Text('progress.pdfToRework'.tr(args: [numbers(profile.toRework)])),
+      ],
     ],
   );
 }

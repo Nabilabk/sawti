@@ -80,7 +80,10 @@ class _SchedulePlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('my_day.title'.tr())),
+      appBar: AppBar(
+        title: Text('my_day.title'.tr()),
+        actions: const [MyWeekButton()],
+      ),
       body: SafeArea(
         child: Center(
           child: Padding(padding: const EdgeInsets.all(24), child: child),
@@ -285,7 +288,7 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
     };
 
     return Scaffold(
-      appBar: AppBar(title: Text(_title)),
+      appBar: AppBar(title: Text(_title), actions: const [MyWeekButton()]),
       body: SafeArea(
         child: Column(
           children: [
@@ -699,6 +702,21 @@ class _StepView extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Le bouton « Ma semaine » en haut de « Ma journée ».
+class MyWeekButton extends StatelessWidget {
+  const MyWeekButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: 'agenda.myWeek'.tr(),
+      iconSize: 32,
+      icon: const Icon(Icons.calendar_view_week_rounded),
+      onPressed: () => context.push(AppRoutes.myWeek),
     );
   }
 }

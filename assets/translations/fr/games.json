@@ -4,7 +4,10 @@
     "emotions": "Les émotions",
     "memoire": "Mémoire",
     "image_mot": "Image et mot",
-    "tri": "Couleurs et formes"
+    "tri": "Couleurs et formes",
+    "combien": "Combien ?",
+    "montre_moi": "Montre-moi",
+    "panier": "Remplis le panier"
   },
   "level": "Niveau {level}",
   "level_locked": "Niveau {level} : pas encore débloqué",
@@ -72,5 +75,81 @@
       "etoile": "étoile"
     }
   },
-  "no_child": "Pas encore de jeux, demande à papa ou maman."
+  "no_child": "Pas encore de jeux, demande à papa ou maman.",
+  "score_of": "{score} bonnes réponses sur {total}",
+  "counting": {
+    "title": "Compter",
+    "discover": "Découvrir",
+    "numbers": {
+      "0": "zéro",
+      "1": "un",
+      "2": "deux",
+      "3": "trois",
+      "4": "quatre",
+      "5": "cinq",
+      "6": "six",
+      "7": "sept",
+      "8": "huit",
+      "9": "neuf",
+      "10": "dix",
+      "11": "onze",
+      "12": "douze",
+      "13": "treize",
+      "14": "quatorze",
+      "15": "quinze",
+      "16": "seize",
+      "17": "dix-sept",
+      "18": "dix-huit",
+      "19": "dix-neuf",
+      "20": "vingt"
+    },
+    "how_many": {
+      "pomme": "Combien de pommes ?",
+      "etoile": "Combien d'étoiles ?",
+      "ballon": "Combien de ballons ?",
+      "picto": "Combien de « {name} » ?"
+    },
+    "show_me": "Montre-moi {n}",
+    "touch_digit": "Écoute et touche le bon chiffre",
+    "touch_digit_say": "Touche le chiffre {n}",
+    "touch_each": "Touche chaque image pour compter",
+    "total": "Ça fait {n} !",
+    "previous": "Avant",
+    "next": "Après",
+    "put": {
+      "pomme": "Mets {n} pommes dans le panier",
+      "etoile": "Mets {n} étoiles dans le panier",
+      "ballon": "Mets {n} ballons dans le panier",
+      "picto": "Mets {n} « {name} » dans le panier"
+    },
+    "put_one": {
+      "pomme": "Mets une pomme dans le panier",
+      "etoile": "Mets une étoile dans le panier",
+      "ballon": "Mets un ballon dans le panier",
+      "picto": "Mets un seul « {name} » dans le panier"
+    },
+    "basket_retry": "Il y en a {k}. Il en faut {n}.",
+    "finished": "J'ai fini",
+    "objects": {
+      "pomme": "Pommes",
+      "etoile": "Étoiles",
+      "ballon": "Ballons"
+    },
+    "parent": {
+      "open": "Compter",
+      "title": "Compter – {}",
+      "objects": "Objets à compter",
+      "objectsHint": "Ce que l'enfant compte dans les jeux : un dessin, ou l'un de ses pictogrammes (ses jouets, ses aliments préférés…).",
+      "digits": "Chiffres",
+      "easternDigits": "Chiffres arabes orientaux (١ ٢ ٣)",
+      "easternDigitsHint": "Quand l'enfant utilise l'app en arabe. Sinon : 1 2 3.",
+      "progress": "Progrès",
+      "noProgress": "Pas encore de partie de compter.",
+      "mastered": "Nombres maîtrisés ({})",
+      "learning": "En cours ({})",
+      "toRework": "À retravailler ({})",
+      "reworkHint": "Maîtrisé : trouvé du premier coup 3 fois de suite. Les nombres à retravailler reviennent plus souvent dans les jeux.",
+      "saveError": "Le réglage n'a pas pu être enregistré."
+    }
+  }
 }

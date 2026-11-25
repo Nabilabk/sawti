@@ -1,9 +1,13 @@
+import 'dart:convert';
 import 'dart:math';
+
+import 'package:crypto/crypto.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -35,7 +39,12 @@ void main() {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
     now = DateTime(2026, 11, 14, 10);
-    store = PinStore(SharedPreferencesAsync(), clock: () => now);
+    FlutterSecureStorage.setMockInitialValues({});
+    store = PinStore(
+      const FlutterSecureStorage(),
+      legacy: SharedPreferencesAsync(),
+      clock: () => now,
+    );
   });
 
   group('PinStore', () {
@@ -45,9 +54,37 @@ void main() {
       expect(await store.hasPin('p'), isTrue);
       expect(await store.check('p', '4827'), isA<PinAccepted>());
 
-      final saved = await SharedPreferencesAsync().getAll();
-      expect(saved.values.whereType<String>(), isNot(contains('4827')));
-      expect(saved.values.any((v) => '$v'.contains('4827')), isFalse);
+      final saved = await const FlutterSecureStorage().readAll();
+      expect(saved, isNotEmpty);
+      expect(saved.values.any((v) => v.contains('4827')), isFalse);
+      // Plus rien dans les préférences, qui ne sont pas chiffrées.
+      expect(await SharedPreferencesAsync().getKeys(), isEmpty);
+    });
+
+    test('code gardé après un redémarrage de l\'app', () async {
+      await store.setPin('p', '4827');
+      // Nouvelle instance, comme au prochain lancement.
+      final restarted = PinStore(
+        const FlutterSecureStorage(),
+        legacy: SharedPreferencesAsync(),
+        clock: () => now,
+      );
+      expect(await restarted.hasPin('p'), isTrue);
+      expect(await restarted.check('p', '4827'), isA<PinAccepted>());
+    });
+
+    test('un ancien code (préférences) est repris, pas redemandé', () async {
+      // Ce que gardait l'ancienne version : sel + empreinte SHA-256.
+      final legacy = SharedPreferencesAsync();
+      await legacy.setString('parent_pin_salt_p', 'sel');
+      await legacy.setString(
+        'parent_pin_hash_p',
+        '${sha256.convert(utf8.encode('sel:4827'))}',
+      );
+
+      expect(await store.hasPin('p'), isTrue);
+      expect(await store.check('p', '4827'), isA<PinAccepted>());
+      expect(await legacy.getKeys(), isEmpty);
     });
 
     test('3 erreurs : 1 minute d\'attente, même avec le bon code', () async {
@@ -176,6 +213,30 @@ void main() {
       expect(unlocked, isFalse);
     });
 
+    testWidgets('juste après le démarrage : le code est bien demandé', (
+      tester,
+    ) async {
+      // La session n'est pas encore relue (currentUid vide), mais le
+      // parent est connecté et a un code : pas d'entrée sans code.
+      await tester.runAsync(() => store.setPin('p', '4827'));
+      var unlocked = false;
+      await _pump(
+        tester,
+        Scaffold(body: ParentLockButton(onUnlocked: () => unlocked = true)),
+        auth: _RestoringSession('p'),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(ParentLockButton)),
+      );
+      await tester.pump(const Duration(seconds: 3, milliseconds: 100));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      await gesture.up();
+      await tester.pump();
+      expect(find.byType(PinLockDialog), findsOneWidget);
+      expect(unlocked, isFalse);
+    });
+
     testWidgets('3 secondes appuyé : le verrou s\'ouvre', (tester) async {
       var unlocked = false;
       await _pump(
@@ -232,20 +293,43 @@ class _OpenerState extends State<_Opener> {
   }
 }
 
+/// Un parent connecté, dont la session n'est pas encore relue par
+/// Firebase (premières secondes après le démarrage).
+class _RestoringSession implements AuthService {
+  _RestoringSession(this.uid);
+  final String uid;
+
+  @override
+  String? get currentUid => null;
+
+  @override
+  Future<String?> restoredUid() async => uid;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 /// Personne n'est connecté.
 class _SignedOut implements AuthService {
   @override
   String? get currentUid => null;
 
   @override
+  Future<String?> restoredUid() async => null;
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Future<void> _pump(WidgetTester tester, Widget child) async {
+Future<void> _pump(
+  WidgetTester tester,
+  Widget child, {
+  AuthService? auth,
+}) async {
   await tester.pumpWidget(
     ProviderScope(
       key: UniqueKey(),
-      overrides: [authServiceProvider.overrideWithValue(_SignedOut())],
+      overrides: [authServiceProvider.overrideWithValue(auth ?? _SignedOut())],
       child: EasyLocalization(
         supportedLocales: const [Locale('fr'), Locale('ar')],
         path: 'assets/translations',

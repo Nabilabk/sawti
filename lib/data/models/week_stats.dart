@@ -105,11 +105,14 @@ class WeekStats {
         // Un score de 0 compte quand même la partie (déjà ajoutée).
         add('$base.score', progress.score);
       }
-      for (final emotion in progress.found) {
-        add('emotions.$emotion.trouves', 1);
-      }
-      for (final emotion in progress.missed) {
-        add('emotions.$emotion.rates', 1);
+      // Les jeux de compter gardent des nombres, pas des émotions.
+      if (!progress.isCounting) {
+        for (final emotion in progress.found) {
+          add('emotions.$emotion.trouves', 1);
+        }
+        for (final emotion in progress.missed) {
+          add('emotions.$emotion.rates', 1);
+        }
       }
     }
     return result;

@@ -14,6 +14,7 @@ import '../../../data/repositories/child_repository.dart';
 import '../auth_service.dart';
 import '../backup_actions.dart';
 import '../child_actions.dart';
+import '../co_parents_screen.dart';
 import '../delete_account_dialog.dart';
 import '../parent_lock_dialog.dart';
 import 'parent_space_widgets.dart';
@@ -128,18 +129,39 @@ class AccountTab extends ConsumerWidget {
                       .select(child.id),
                   trailing: PopupMenuButton<String>(
                     tooltip: 'space.more'.tr(),
-                    onSelected: (value) => value == 'edit'
-                        ? editChild(context, ref, child)
-                        : deleteChild(context, ref, child),
+                    onSelected: (value) async {
+                      switch (value) {
+                        case 'edit':
+                          await editChild(context, ref, child);
+                        case 'parents':
+                          await ref
+                              .read(selectedChildIdProvider.notifier)
+                              .select(child.id);
+                          if (context.mounted) {
+                            await context.push(AppRoutes.coParents);
+                          }
+                        default:
+                          await deleteChild(context, ref, child);
+                      }
+                    },
                     itemBuilder: (context) => [
                       PopupMenuItem(
                         value: 'edit',
                         child: Text('common.edit'.tr()),
                       ),
                       PopupMenuItem(
+                        value: 'parents',
+                        child: Text('parent.coParent.open'.tr()),
+                      ),
+                      PopupMenuItem(
                         value: 'delete',
                         child: Text(
-                          'common.delete'.tr(),
+                          // Co-parent : il quitte la fiche de l'autre parent.
+                          child.sharedWith(
+                                ref.read(authServiceProvider).currentUid ?? '',
+                              )
+                              ? 'parent.coParent.leave'.tr()
+                              : 'common.delete'.tr(),
                           style: const TextStyle(color: ParentColors.error),
                         ),
                       ),
@@ -153,6 +175,14 @@ class AccountTab extends ConsumerWidget {
                 leading: const IconBadge(icon: Icons.add),
                 title: Text('space.addChild'.tr()),
                 onTap: () => addChild(context, ref),
+              ),
+              const Divider(indent: 16, endIndent: 16),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                leading: const IconBadge(icon: Icons.vpn_key_outlined),
+                title: Text('parent.coParent.join'.tr()),
+                subtitle: Text('parent.coParent.joinSubtitle'.tr()),
+                onTap: () => showJoinChildDialog(context),
               ),
             ],
           ),

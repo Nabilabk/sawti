@@ -211,6 +211,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
 IconData goalIcon(String type) => switch (type) {
   goalTypeGame => Icons.extension_outlined,
   goalTypeStory => Icons.menu_book_outlined,
+  goalTypeCounting => Icons.onetwothree_rounded,
   _ => Icons.wb_sunny_outlined,
 };
 
@@ -349,7 +350,12 @@ class _GoalDialogState extends ConsumerState<_GoalDialog> {
     switch (_type) {
       case goalTypeGame:
         return [
-          for (final game in GameType.values) (game.id, gameLabel(game.id)),
+          for (final game in GameType.menuGames) (game.id, gameLabel(game.id)),
+        ];
+      case goalTypeCounting:
+        return [
+          for (final game in GameType.countingGames)
+            (game.id, gameLabel(game.id)),
         ];
       case goalTypeStory:
         final stories =

@@ -20,11 +20,13 @@
   "types": {
     "routine": "Routine",
     "jeu": "Jeu",
-    "histoire": "Histoire"
+    "histoire": "Histoire",
+    "compter": "Compter"
   },
   "any": {
     "routine": "N'importe quelle routine",
     "jeu": "N'importe quel jeu",
-    "histoire": "N'importe quelle histoire"
+    "histoire": "N'importe quelle histoire",
+    "compter": "N'importe quel jeu de compter"
   }
 }

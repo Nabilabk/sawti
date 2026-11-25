@@ -14,6 +14,9 @@ import '../../data/models/pictogram.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/pictogram_repository.dart';
 import '../../data/seed/base_pictograms.dart';
+import '../counting/basket_game_screen.dart';
+import '../counting/counting.dart';
+import '../counting/counting_games.dart';
 import 'emotions/emotions_game.dart';
 import 'game_progress_store.dart';
 import 'game_screen.dart';
@@ -72,7 +75,8 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
   String get _roundKey =>
       '${widget.game.id}_${_category}_${_round}_${ref.read(selectedChildProvider)?.language}';
 
-  void _back() => context.go(AppRoutes.games);
+  void _back() =>
+      context.go(widget.game.isCounting ? AppRoutes.counting : AppRoutes.games);
 
   void _replay() => setState(() => _round++);
 
@@ -176,6 +180,47 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
               pool: pool.length >= 4 ? pool : basePictograms,
               level: _level,
               random: _random,
+            ),
+          ),
+          onReplay: _replay,
+          onBack: _back,
+        );
+
+      case GameType.howMany:
+      case GameType.showMe:
+        final profile = ref.read(countingProfileProvider);
+        final item = ref.read(countItemProvider);
+        final build = widget.game == GameType.howMany
+            ? buildHowManyQuestions
+            : buildShowMeQuestions;
+        return GameScreen(
+          game: widget.game,
+          level: _level,
+          strings: strings,
+          questions: _memoize(
+            _roundKey,
+            () => build(
+              level: _level,
+              item: item,
+              profile: profile,
+              strings: strings,
+              random: _random,
+            ),
+          ),
+          onReplay: _replay,
+          onBack: _back,
+        );
+
+      case GameType.basket:
+        return BasketGameScreen(
+          level: _level,
+          strings: strings,
+          targets: _memoize(
+            _roundKey,
+            () => BasketGameScreen.drawTargets(
+              level: _level,
+              random: _random,
+              rework: ref.read(countingProfileProvider).toRework,
             ),
           ),
           onReplay: _replay,
