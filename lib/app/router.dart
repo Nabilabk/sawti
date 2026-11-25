@@ -32,6 +32,7 @@ import '../features/calm/breathing_screen.dart';
 import '../features/calm/calm_home_screen.dart';
 import '../features/calm/counting_screen.dart';
 import '../features/calm/sounds_screen.dart';
+import '../features/calm/thermometer_screen.dart';
 import '../features/mood/mood_checkin_screen.dart';
 
 /// Chemins de navigation de l'application.
@@ -65,13 +66,15 @@ class AppRoutes {
 
   /// Mes étoiles (autocollants).
   static const String stars = '/stars';
-  
+
   /// Coin calme et ses outils.
   static const String calm = '/calm';
   static const String calmBreathing = '/calm/breathing';
   static const String calmCounting = '/calm/counting';
   static const String calmSounds = '/calm/sounds';
-    /// « Comment je me sens ? »
+  static const String calmThermometer = '/calm/thermometer';
+
+  /// « Comment je me sens ? »
   static const String mood = '/mood';
 
   /// À propos et confidentialité.
@@ -170,9 +173,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: ':story',
-                builder: (context, state) => StoryReaderScreen(
-                  storyId: state.pathParameters['story']!,
-                ),
+                builder: (context, state) =>
+                    StoryReaderScreen(storyId: state.pathParameters['story']!),
               ),
             ],
           ),
@@ -184,6 +186,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'calm',
             builder: (context, state) => const CalmHomeScreen(),
             routes: [
+              GoRoute(
+                path: 'thermometer',
+                builder: (context, state) => const ThermometerScreen(),
+              ),
               GoRoute(
                 path: 'breathing',
                 builder: (context, state) => const BreathingScreen(),
