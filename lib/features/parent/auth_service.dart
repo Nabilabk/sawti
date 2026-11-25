@@ -8,19 +8,27 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/reminder_service.dart';
 import '../../data/local/local_cache.dart';
 import '../../data/models/parent.dart';
+import 'lock/pin_store.dart';
 
 /// Inscription, connexion et déconnexion des parents.
 class AuthService {
-  AuthService(this._auth, this._firestore, this._cache);
+  AuthService(this._auth, this._firestore, this._cache, this._pins);
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
   final LocalCache _cache;
+  final PinStore _pins;
 
   Stream<User?> authStateChanges() => _auth.authStateChanges();
 
   /// L'identifiant du compte connecté sur l'appareil, ou `null`.
   String? get currentUid => _auth.currentUser?.uid;
+
+  /// Comme [currentUid], mais attend que Firebase ait relu la session
+  /// enregistrée : juste après le démarrage, [currentUid] peut encore
+  /// être `null` alors que le parent est bien connecté.
+  Future<String?> restoredUid() async =>
+      (await _auth.authStateChanges().first)?.uid;
 
   /// Vérifie le mot de passe du compte connecté (il faut Internet).
   /// Lance une [FirebaseAuthException] s'il est faux.
@@ -61,9 +69,12 @@ class AuthService {
     await _auth.signInWithEmailAndPassword(email: email, password: password);
   }
 
-  /// Déconnecte le parent puis vide le cache Hive : le prochain parent
-  /// connecté sur cet appareil ne voit rien de ses données.
+  /// Déconnecte le parent, efface son code parent puis vide le cache
+  /// Hive : le prochain parent connecté sur cet appareil ne voit rien de
+  /// ses données et choisit son propre code.
   Future<void> signOut() async {
+    final uid = currentUid;
+    if (uid != null) await _pins.clear(uid);
     await _auth.signOut();
     await _cache.clear();
     await ReminderService.instance.cancelAll();
@@ -114,6 +125,7 @@ class AuthService {
 
     // 3. Authentication, puis le cache de l'appareil.
     await user.delete();
+    await _pins.clear(uid);
     await _cache.clear();
     await ReminderService.instance.cancelAll();
   }
@@ -169,6 +181,7 @@ final authServiceProvider = Provider<AuthService>((ref) {
     FirebaseAuth.instance,
     FirebaseFirestore.instance,
     ref.watch(localCacheProvider),
+    ref.watch(pinStoreProvider),
   );
 });
 
