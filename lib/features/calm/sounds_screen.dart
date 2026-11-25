@@ -147,7 +147,7 @@ class _SoundsScreenState extends ConsumerState<SoundsScreen>
     } catch (error) {
       // Un chargement interrompu par un clic plus récent n'est pas une
       // erreur à montrer.
-      if (cancelled()) return;
+      if (!mounted || cancelled()) return;
       debugPrint('Son apaisant impossible : $error');
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
