@@ -240,6 +240,23 @@ final childRoutinesProvider = StreamProvider.family<List<Routine>, ChildKey>((
   ).watchRoutines(key.childId);
 });
 
+/// La fiche d'un enfant précis (réglages et progrès de « Compter »...),
+/// pour son parent comme pour son thérapeute.
+final childDocProvider = StreamProvider.family<Child?, ChildKey>((ref, key) {
+  final user = ref.watch(authStateProvider).value;
+  if (user == null) return Stream.value(null);
+  final parentId = key.parentId.isEmpty ? user.uid : key.parentId;
+  return FirebaseFirestore.instance
+      .doc('parents/$parentId/children/${key.childId}')
+      .snapshots()
+      .map((doc) {
+        final data = doc.data();
+        return data == null
+            ? null
+            : Child.fromMap(doc.id, data, parentId: parentId);
+      });
+});
+
 /// Les pictogrammes d'un enfant précis (pour afficher ses routines).
 final childPictogramsProvider =
     StreamProvider.family<List<Pictogram>, ChildKey>((ref, key) {

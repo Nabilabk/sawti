@@ -81,6 +81,11 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   GameQuestion get _question => widget.questions[_index];
 
+  /// Les réponses sont gardées dans les progrès : émotions trouvées ou
+  /// ratées, nombres réussis ou à retravailler.
+  bool get _keepsAnswers =>
+      widget.game == GameType.emotions || widget.game.isCounting;
+
   @override
   void initState() {
     super.initState();
@@ -166,12 +171,12 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       score: _score,
       duration: _stopwatch.elapsed,
       found: [
-        if (widget.game == GameType.emotions)
+        if (_keepsAnswers)
           for (final (id, firstTry) in _answers)
             if (firstTry) id,
       ],
       missed: [
-        if (widget.game == GameType.emotions)
+        if (_keepsAnswers)
           for (final (id, firstTry) in _answers)
             if (!firstTry) id,
       ],
@@ -240,9 +245,19 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final target = question.target;
-                  final targetSize = target == null
+                  final targetVisual = question.targetVisual;
+                  final hasTarget = target != null || targetVisual != null;
+                  final targetSize = !hasTarget
                       ? 0.0
                       : (constraints.maxHeight * 0.38).clamp(100.0, 240.0);
+                  // Un dessin (objets à compter) peut prendre plus de
+                  // largeur qu'une image carrée.
+                  final targetWidth = targetVisual == null
+                      ? targetSize
+                      : (constraints.maxWidth - 48).clamp(
+                          targetSize,
+                          targetSize * 2,
+                        );
                   final choicesHeight = constraints.maxHeight - targetSize - 32;
                   // La taille choisie dans les réglages, agrandie pour le
                   // jeu, sans dépasser l'espace disponible.
@@ -260,9 +275,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
                   return Column(
                     children: [
-                      if (target != null)
+                      if (hasTarget)
                         Container(
-                          width: targetSize,
+                          width: targetWidth,
                           height: targetSize,
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
@@ -271,7 +286,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                               AppTheme.radius,
                             ),
                           ),
-                          child: PictogramImage(target),
+                          child: targetVisual != null
+                              ? Builder(builder: targetVisual)
+                              : PictogramImage(target!),
                         ),
                       Expanded(
                         child: Center(
@@ -331,8 +348,12 @@ class _ChoiceCard extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final image = choice.image;
     final label = choice.label;
+    final visual = choice.visual;
+    final square = image != null || visual != null;
 
-    Widget content = image != null
+    Widget content = visual != null
+        ? Builder(builder: visual)
+        : image != null
         ? PictogramImage(image)
         : Center(
             child: FittedBox(
@@ -364,7 +385,7 @@ class _ChoiceCard extends ConsumerWidget {
           child: AnimatedContainer(
             duration: settings.duration(const Duration(milliseconds: 250)),
             width: size,
-            height: image != null ? size : size * 0.6,
+            height: square ? size : size * 0.6,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: Colors.white,

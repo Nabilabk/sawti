@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/parent/auth_service.dart';
 import '../local/local_cache.dart';
 import '../models/child.dart';
+import '../models/counting_profile.dart';
 import '../models/pictogram.dart';
 import '../models/progress.dart';
 import '../models/routine.dart';
@@ -94,6 +95,30 @@ class ChildRepository {
   Future<void> saveGameLevel(String childId, String game, int level) {
     return _sync.write([
       WriteOp.update(_childPath(childId), {'niveauxJeux.$game': level}),
+    ]);
+  }
+
+  /// Réglages de l'espace « Compter » choisis par le parent : les objets à
+  /// compter et la façon d'écrire les chiffres en arabe.
+  Future<void> saveCountingSettings(
+    String childId, {
+    required String objects,
+    required bool easternDigits,
+  }) {
+    return _sync.write([
+      WriteOp.update(_childPath(childId), {
+        'compter.objets': objects,
+        'compter.chiffres': easternDigits ? 'orientaux' : 'occidentaux',
+      }),
+    ]);
+  }
+
+  /// Les réussites de suite de chaque nombre, après une partie de compter.
+  Future<void> saveCountingStreaks(String childId, Map<int, int> streaks) {
+    return _sync.write([
+      WriteOp.update(_childPath(childId), {
+        'compter.series': CountingProfile.streaksToMap(streaks),
+      }),
     ]);
   }
 

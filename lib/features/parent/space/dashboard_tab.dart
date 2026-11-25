@@ -226,6 +226,11 @@ class _ChildDashboard extends ConsumerWidget {
               onTap: () => openGoals(context, key, child.firstName),
             ),
             _QuickAction(
+              icon: Icons.onetwothree_rounded,
+              label: 'games.counting.parent.open'.tr(),
+              onTap: () => context.push(AppRoutes.countingSettings),
+            ),
+            _QuickAction(
               icon: Icons.person_add_alt_1_outlined,
               label: 'space.inviteTherapist'.tr(),
               onTap: () => context.push(AppRoutes.therapists),

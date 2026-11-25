@@ -1,3 +1,5 @@
+import 'counting_profile.dart';
+
 /// Un enfant suivi par un parent. Stocké dans Firestore sous
 /// `parents/{parentId}/children/{id}`.
 class Child {
@@ -12,6 +14,7 @@ class Child {
     this.gameLevels = const {},
     this.avatar = '',
     this.favoriteColor = '',
+    this.counting = const CountingProfile(),
   });
 
   final String id;
@@ -38,7 +41,7 @@ class Child {
   /// `niveauxJeux`. Gardé dans Firestore pour ne pas être perdu quand
   /// l'app est réinstallée ou ouverte sur un autre appareil.
   final Map<String, int> gameLevels;
-  
+
   /// Avatar choisi (id de `avatarIds`, par exemple `chat`), ou vide.
   /// Champ `profil.avatar`.
   final String avatar;
@@ -46,6 +49,9 @@ class Child {
   /// Couleur préférée (clé de `favoriteColors`, par exemple `vert`), ou
   /// vide. Champ `profil.couleurPreferee`.
   final String favoriteColor;
+
+  /// Réglages et progrès de l'espace « Compter » (champ `compter`).
+  final CountingProfile counting;
 
   Child copyWith({
     String? firstName,
@@ -56,6 +62,7 @@ class Child {
     Map<String, int>? gameLevels,
     String? avatar,
     String? favoriteColor,
+    CountingProfile? counting,
   }) {
     return Child(
       id: id,
@@ -68,6 +75,7 @@ class Child {
       gameLevels: gameLevels ?? this.gameLevels,
       avatar: avatar ?? this.avatar,
       favoriteColor: favoriteColor ?? this.favoriteColor,
+      counting: counting ?? this.counting,
     );
   }
 
@@ -81,6 +89,7 @@ class Child {
       'therapeutes': therapists,
       'niveauxJeux': gameLevels,
       'profil': {'avatar': avatar, 'couleurPreferee': favoriteColor},
+      'compter': counting.toMap(),
     };
   }
 
@@ -107,8 +116,10 @@ class Child {
               entry.key as String: (entry.value as num).toInt(),
       },
       avatar: profil is Map ? profil['avatar'] as String? ?? '' : '',
-      favoriteColor:
-          profil is Map ? profil['couleurPreferee'] as String? ?? '' : '',
+      favoriteColor: profil is Map
+          ? profil['couleurPreferee'] as String? ?? ''
+          : '',
+      counting: CountingProfile.fromMap(map['compter']),
     );
   }
 }

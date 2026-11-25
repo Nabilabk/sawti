@@ -5,8 +5,14 @@ import 'progress.dart';
 const String goalTypeRoutine = progressTypeRoutine;
 const String goalTypeGame = progressTypeGame;
 const String goalTypeStory = progressTypeStory;
+const String goalTypeCounting = progressTypeCounting;
 
-const List<String> goalTypes = [goalTypeRoutine, goalTypeGame, goalTypeStory];
+const List<String> goalTypes = [
+  goalTypeRoutine,
+  goalTypeGame,
+  goalTypeStory,
+  goalTypeCounting,
+];
 
 /// Étoiles bonus quand un objectif est atteint.
 const int goalBonusStars = 3;
@@ -27,7 +33,8 @@ class Goal {
   /// Identifiant dans la liste (pour modifier ou supprimer).
   final String id;
 
-  /// [goalTypeRoutine], [goalTypeGame] ou [goalTypeStory].
+  /// [goalTypeRoutine], [goalTypeGame], [goalTypeStory] ou
+  /// [goalTypeCounting].
   final String type;
 
   /// Nom de la routine, id du jeu ou titre de l'histoire (champ `cible`).

@@ -32,6 +32,9 @@ import '../features/calm/breathing_screen.dart';
 import '../features/calm/calm_home_screen.dart';
 import '../features/calm/counting_screen.dart';
 import '../features/calm/sounds_screen.dart';
+import '../features/counting/counting_parent_screen.dart';
+import '../features/counting/counting_space_screen.dart';
+import '../features/counting/discover_screen.dart';
 import '../features/mood/mood_checkin_screen.dart';
 
 /// Chemins de navigation de l'application.
@@ -57,6 +60,19 @@ class AppRoutes {
   static String playGame(GameType game, int level) =>
       '/games/${game.id}?level=$level';
 
+  /// Espace « J'apprends à compter ».
+  static const String counting = '/counting';
+
+  /// « Découvrir » les nombres de 1 à 20.
+  static const String countingDiscover = '/counting/discover';
+
+  /// Une partie d'un jeu de compter ([GameType.isCounting]).
+  static String playCounting(GameType game, int level) =>
+      '/counting/${game.id}?level=$level';
+
+  /// Réglages et progrès de l'espace « Compter » (côté parent).
+  static const String countingSettings = '/parent/counting';
+
   /// Histoires sociales de l'enfant actif.
   static const String stories = '/stories';
 
@@ -65,13 +81,14 @@ class AppRoutes {
 
   /// Mes étoiles (autocollants).
   static const String stars = '/stars';
-  
+
   /// Coin calme et ses outils.
   static const String calm = '/calm';
   static const String calmBreathing = '/calm/breathing';
   static const String calmCounting = '/calm/counting';
   static const String calmSounds = '/calm/sounds';
-    /// « Comment je me sens ? »
+
+  /// « Comment je me sens ? »
   static const String mood = '/mood';
 
   /// À propos et confidentialité.
@@ -165,14 +182,38 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           GoRoute(
+            path: 'counting',
+            builder: (context, state) => const CountingSpaceScreen(),
+            routes: [
+              GoRoute(
+                path: 'discover',
+                builder: (context, state) => const DiscoverScreen(),
+              ),
+              GoRoute(
+                path: ':game',
+                redirect: (context, state) =>
+                    GameType.fromId(state.pathParameters['game'] ?? '')
+                            ?.isCounting ==
+                        true
+                    ? null
+                    : AppRoutes.counting,
+                builder: (context, state) => GamePlayScreen(
+                  game: GameType.fromId(state.pathParameters['game']!)!,
+                  level:
+                      int.tryParse(state.uri.queryParameters['level'] ?? '') ??
+                      1,
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
             path: 'stories',
             builder: (context, state) => const StoriesListScreen(),
             routes: [
               GoRoute(
                 path: ':story',
-                builder: (context, state) => StoryReaderScreen(
-                  storyId: state.pathParameters['story']!,
-                ),
+                builder: (context, state) =>
+                    StoryReaderScreen(storyId: state.pathParameters['story']!),
               ),
             ],
           ),
@@ -238,6 +279,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: 'therapists',
                 builder: (context, state) =>
                     const ParentSpace(child: TherapistsScreen()),
+              ),
+              GoRoute(
+                path: 'counting',
+                builder: (context, state) =>
+                    const ParentSpace(child: CountingParentScreen()),
               ),
               GoRoute(
                 path: 'progress',

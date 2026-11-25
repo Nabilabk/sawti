@@ -18,10 +18,14 @@ class GameResult {
     required this.stars,
     required this.levelUnlocked,
     this.newStickers = const [],
+    this.total = GameRules.questionsPerGame,
   });
 
-  /// Bonnes réponses du premier coup, sur 10.
+  /// Bonnes réponses du premier coup, sur [total].
   final int score;
+
+  /// Nombre de questions de la partie (10, ou 5 pour « Remplis le panier »).
+  final int total;
 
   /// Étoiles gagnées (1 à 3).
   final int stars;
@@ -75,33 +79,43 @@ Future<List<Sticker>> recordActivity(
 
 /// Fin de partie : calcule les étoiles, débloque le niveau suivant
 /// (8/10), enregistre la partie avec `progressRepository.record(...)`.
+///
+/// Une partie de [total] questions autre que 10 est enregistrée avec un
+/// score ramené sur 10, comme les autres jeux (statistiques, rapport).
+/// Pour un jeu de compter, [found] et [missed] sont les nombres demandés :
+/// ils mettent à jour les nombres maîtrisés et à retravailler.
 Future<GameResult> finishGame(
   WidgetRef ref, {
   required GameType game,
   required int level,
   required int score,
   required Duration duration,
+  int total = GameRules.questionsPerGame,
   List<String> found = const [],
   List<String> missed = const [],
 }) async {
-  final stars = GameRules.starsForScore(score);
+  final stars = GameRules.starsForScore(score, total: total);
+  final scoreOn10 = total == GameRules.questionsPerGame
+      ? score
+      : (score * GameRules.questionsPerGame / total).round();
   final levelUnlocked = await ref
       .read(gameProgressStoreProvider)
       .saveResult(
         ref.read(playingChildIdProvider),
         game,
         playedLevel: level,
-        score: score,
+        score: scoreOn10,
       );
+  if (game.isCounting) await _saveCountingStreaks(ref, found, missed);
   // Le menu des jeux reste ouvert sous la partie et ne se redessine pas
   // tout seul : on recrée le store pour qu'il affiche le nouveau niveau.
   if (levelUnlocked) ref.invalidate(gameProgressStoreProvider);
   final stickers = await recordActivity(
     ref,
-    type: progressTypeGame,
+    type: game.isCounting ? progressTypeCounting : progressTypeGame,
     name: game.id,
     stars: stars,
-    score: score,
+    score: scoreOn10,
     duration: duration,
     level: level,
     found: found,
@@ -109,10 +123,39 @@ Future<GameResult> finishGame(
   );
   return GameResult(
     score: score,
+    total: total,
     stars: stars,
     levelUnlocked: levelUnlocked,
     newStickers: stickers,
   );
+}
+
+/// Met à jour les réussites de suite de chaque nombre sur la fiche de
+/// l'enfant (marche aussi sans Internet : envoyé plus tard).
+Future<void> _saveCountingStreaks(
+  WidgetRef ref,
+  List<String> found,
+  List<String> missed,
+) async {
+  final child = ref.read(selectedChildProvider);
+  if (child == null) return;
+  List<int> numbers(List<String> ids) => [
+    for (final id in ids)
+      if (int.tryParse(id) case final int number) number,
+  ];
+  try {
+    await ref
+        .read(childRepositoryProvider)
+        ?.saveCountingStreaks(
+          child.id,
+          child.counting.streaksAfter(
+            found: numbers(found),
+            missed: numbers(missed),
+          ),
+        );
+  } catch (error) {
+    debugPrint('Séries de compter non enregistrées : $error');
+  }
 }
 
 /// Montre, l'un après l'autre, les messages doux des nouveaux autocollants.

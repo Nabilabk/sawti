@@ -32,7 +32,7 @@ class _GamesMenuScreenState extends ConsumerState<GamesMenuScreen> {
     // Images des jeux (dont celles en ligne du jeu des émotions) mises en
     // cache tout de suite : elles resteront visibles sans Internet.
     precachePictograms(context, [
-      for (final game in GameType.values) ?game.cover,
+      for (final game in GameType.menuGames) ?game.cover,
       ...emotionNetworkImages,
     ]);
   }
@@ -80,8 +80,8 @@ class _GamesMenuScreenState extends ConsumerState<GamesMenuScreen> {
               crossAxisSpacing: 24,
               childAspectRatio: columns == 1 ? 1.25 : 0.85,
               children: [
-                for (final game in GameType.values)
-                  _GameCard(
+                for (final game in GameType.menuGames)
+                  GameMenuCard(
                     game: game,
                     level: store.level(childId, game),
                     onPlay: (level) => _play(game, level),
@@ -95,14 +95,21 @@ class _GamesMenuScreenState extends ConsumerState<GamesMenuScreen> {
   }
 }
 
-class _GameCard extends StatelessWidget {
-  const _GameCard({
+/// Carte d'un jeu : sa grande image, son nom et les boutons de niveau.
+/// Aussi utilisée par l'espace « Compter ».
+class GameMenuCard extends StatelessWidget {
+  const GameMenuCard({
+    super.key,
     required this.game,
     required this.level,
     required this.onPlay,
+    this.coverWidget,
   });
 
   final GameType game;
+
+  /// Dessin à la place de l'image du jeu.
+  final Widget? coverWidget;
 
   /// Plus haut niveau débloqué.
   final int level;
@@ -129,9 +136,11 @@ class _GameCard extends StatelessWidget {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(AppTheme.radius),
                   ),
-                  child: cover != null
-                      ? PictogramImage(cover)
-                      : const _SortingCover(),
+                  child:
+                      coverWidget ??
+                      (cover != null
+                          ? PictogramImage(cover)
+                          : const _SortingCover()),
                 ),
               ),
               const SizedBox(height: 12),
