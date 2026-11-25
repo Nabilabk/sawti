@@ -98,6 +98,7 @@ flutter:
     - assets/stickers/
     - assets/sounds/
     - assets/avatars/
+    - assets/avatar_parts/
     - assets/animations/
 
   # Polices (licence OFL, voir assets/fonts/OFL-*.txt).

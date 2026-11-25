@@ -12,6 +12,7 @@ import '../../data/repositories/avatar_photos_repository.dart';
 import '../../app/theme.dart';
 import '../../data/child_profile.dart';
 import '../profile/photo_crop_dialog.dart';
+import '../profile/avatar_creator_screen.dart';
 import '../profile/web_camera_dialog.dart';
 
 /// Ce que le parent a saisi dans le formulaire. [photo] est
@@ -105,6 +106,18 @@ class _ChildFormDialogState extends ConsumerState<_ChildFormDialog> {
     } catch (_) {
       if (mounted) setState(() => _photoError = 'parent.photoError'.tr());
     }
+  }
+
+  /// Ouvre le créateur d'avatar. L'avatar composé devient la photo (et
+  /// entrera dans l'historique à l'enregistrement).
+  Future<void> _createAvatar() async {
+    final created = await showAvatarCreator(context);
+    if (created == null || !mounted) return;
+    setState(() {
+      _photo = created;
+      _avatar = '';
+      _photoError = null;
+    });
   }
 
   void _submit() {
@@ -324,6 +337,12 @@ class _ChildFormDialogState extends ConsumerState<_ChildFormDialog> {
                     selected: false,
                     onTap: () => _pickPhoto(ImageSource.gallery),
                     child: const Icon(Icons.photo_library_outlined, size: 28),
+                  ),
+                  _ChoiceCircle(
+                    label: 'profile.creator_open'.tr(),
+                    selected: false,
+                    onTap: _createAvatar,
+                    child: const Icon(Icons.palette_outlined, size: 28),
                   ),
                 ],
               ),
