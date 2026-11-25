@@ -129,6 +129,7 @@ class ChildSwitcherButton extends ConsumerWidget {
                     : ChildAvatar(
                         firstName: child.firstName,
                         photo: child.photo,
+                        avatar: child.avatar,
                         radius: 18,
                       ),
                 const SizedBox(width: 10),
@@ -212,6 +213,7 @@ class _ChildSwitcherSheet extends ConsumerWidget {
                 leading: ChildAvatar(
                   firstName: child.firstName,
                   photo: child.photo,
+                  avatar: child.avatar,
                 ),
                 title: Text(child.firstName),
                 subtitle: Text(childSubtitle(child)),
