@@ -17,5 +17,9 @@
   "color_rose": "Rose",
   "greeting_morning": "Bonjour {} !",
   "greeting_afternoon": "Bon après-midi {} !",
-  "greeting_evening": "Bonsoir {} !"
+  "greeting_evening": "Bonsoir {} !",
+  "crop_title": "Recadrer la photo",
+  "crop_hint": "Déplace et agrandis la photo pour la placer dans le cercle (deux doigts ou molette de la souris).",
+  "crop_ok": "Valider",
+  "my_photo": "Ma photo"
 }
