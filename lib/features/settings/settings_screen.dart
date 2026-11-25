@@ -7,6 +7,7 @@ import '../../core/tts_service.dart';
 import '../../data/models/sensory_settings.dart';
 import '../../data/pictograms_data.dart';
 import 'settings_provider.dart';
+import '../calm/calm_strategies.dart';
 
 /// Écran où le parent adapte l'app à la sensibilité de son enfant.
 class SettingsScreen extends ConsumerWidget {
@@ -28,16 +29,17 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   String _sizeLabel(TailleImages taille) => switch (taille) {
-        TailleImages.petite => 'settings.size_small'.tr(),
-        TailleImages.moyenne => 'settings.size_medium'.tr(),
-        TailleImages.grande => 'settings.size_large'.tr(),
-      };
+    TailleImages.petite => 'settings.size_small'.tr(),
+    TailleImages.moyenne => 'settings.size_medium'.tr(),
+    TailleImages.grande => 'settings.size_large'.tr(),
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final notifier = ref.read(settingsProvider.notifier);
     final textTheme = Theme.of(context).textTheme;
+    final strategies = ref.watch(calmStrategiesProvider);
 
     return Scaffold(
       appBar: AppBar(title: Text('settings.title'.tr())),
@@ -89,7 +91,7 @@ class SettingsScreen extends ConsumerWidget {
               onChanged: notifier.setAnimationsActives,
             ),
             const SizedBox(height: 8),
-                        Padding(
+            Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
                 'settings.image_size'.tr(),
@@ -122,6 +124,43 @@ class SettingsScreen extends ConsumerWidget {
               value: settings.checkinHumeur,
               onChanged: notifier.setCheckinHumeur,
             ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                'calm.thermo_strategies'.tr(),
+                style: textTheme.titleMedium,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: Text(
+                'calm.thermo_strategies_hint'.tr(),
+                style: textTheme.bodyMedium,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final s in CalmStrategy.parentChoices)
+                    FilterChip(
+                      avatar: SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: PictogramImage(s.picto),
+                      ),
+                      label: Text(s.label),
+                      selected: strategies.contains(s),
+                      onSelected: (on) => ref
+                          .read(calmStrategiesProvider.notifier)
+                          .toggle(s, on),
+                    ),
+                ],
+              ),
+            ),
             SwitchListTile(
               title: Text('settings.lock_mode'.tr()),
               subtitle: Text('settings.lock_mode_hint'.tr()),
@@ -142,15 +181,17 @@ class SettingsScreen extends ConsumerWidget {
                 child: GestureDetector(
                   onTap: () => _speakPreview(context, ref),
                   child: AnimatedContainer(
-                // Si les animations sont coupées, le changement est instantané.
-                duration: settings.duration(const Duration(milliseconds: 300)),
-                width: settings.tailleImages.pixels,
-                height: settings.tailleImages.pixels,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const PictogramImage(_previewImage),
+                    // Si les animations sont coupées, le changement est instantané.
+                    duration: settings.duration(
+                      const Duration(milliseconds: 300),
+                    ),
+                    width: settings.tailleImages.pixels,
+                    height: settings.tailleImages.pixels,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const PictogramImage(_previewImage),
                   ),
                 ),
               ),
