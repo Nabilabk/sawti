@@ -88,8 +88,9 @@ class _CoParentsScreenState extends ConsumerState<CoParentsScreen> {
     if (confirmed != true || repository == null) return;
     try {
       await repository.removeParent(child, uid);
-      if (leaving)
+      if (leaving) {
         await ref.read(selectedChildIdProvider.notifier).select(null);
+      }
     } catch (_) {
       _showMessage('parent.coParent.removeError'.tr());
     }
