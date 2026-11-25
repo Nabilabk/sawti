@@ -32,6 +32,8 @@ import '../features/calm/breathing_screen.dart';
 import '../features/calm/calm_home_screen.dart';
 import '../features/calm/counting_screen.dart';
 import '../features/calm/sounds_screen.dart';
+import '../features/agenda/agenda_parent_screen.dart';
+import '../features/agenda/my_week_screen.dart';
 import '../features/counting/counting_parent_screen.dart';
 import '../features/parent/co_parents_screen.dart';
 import '../features/counting/counting_space_screen.dart';
@@ -70,6 +72,12 @@ class AppRoutes {
   /// Une partie d'un jeu de compter ([GameType.isCounting]).
   static String playCounting(GameType game, int level) =>
       '/counting/${game.id}?level=$level';
+
+  /// « Ma semaine » : l'agenda de la semaine côté enfant.
+  static const String myWeek = '/schedule/week';
+
+  /// L'agenda de l'enfant actif (côté parent).
+  static const String agenda = '/parent/agenda';
 
   /// Les parents de l'enfant actif (co-parent : invitation, retrait).
   static const String coParents = '/parent/parents';
@@ -165,6 +173,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'schedule',
             builder: (context, state) => const ScheduleScreen(),
+            routes: [
+              GoRoute(
+                path: 'week',
+                builder: (context, state) => const MyWeekScreen(),
+              ),
+            ],
           ),
           GoRoute(
             path: 'games',
@@ -293,6 +307,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: 'parents',
                 builder: (context, state) =>
                     const ParentSpace(child: CoParentsScreen()),
+              ),
+              GoRoute(
+                path: 'agenda',
+                builder: (context, state) =>
+                    const ParentSpace(child: AgendaParentScreen()),
               ),
               GoRoute(
                 path: 'progress',

@@ -7,5 +7,10 @@
   "title": "Sawti · rappel de routine",
   "body": "C'est l'heure de la routine « {} » de {}.",
   "channelName": "Rappels de routine",
-  "channelDescription": "Un rappel doux à l'heure de chaque routine."
+  "channelDescription": "Un rappel doux à l'heure de chaque routine.",
+  "eventTitle": "Demain : {}",
+  "eventBody": "{} : {} demain.",
+  "eventBodyTime": "{} : {} demain à {}.",
+  "eventChannelName": "Rappels de l'agenda",
+  "eventChannelDescription": "Un rappel la veille de chaque événement de l'agenda."
 }

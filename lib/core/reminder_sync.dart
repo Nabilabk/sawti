@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/repositories/child_repository.dart';
+import '../data/repositories/event_repository.dart';
 import '../data/repositories/therapist_repository.dart';
 import 'reminder_service.dart';
 
@@ -21,6 +22,12 @@ final reminderSyncProvider = Provider<void>((ref) {
         )
         .value;
     if (routines != null) unawaited(service.syncChild(child, routines));
+    final events = ref
+        .watch(
+          childEventsProvider((parentId: child.parentId, childId: child.id)),
+        )
+        .value;
+    if (events != null) unawaited(service.syncEvents(child, events));
   }
 });
 

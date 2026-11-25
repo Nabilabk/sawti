@@ -239,6 +239,11 @@ class _ChildDashboard extends ConsumerWidget {
               onTap: () => context.push(AppRoutes.countingSettings),
             ),
             _QuickAction(
+              icon: Icons.event_note_outlined,
+              label: 'agenda.open'.tr(),
+              onTap: () => context.push(AppRoutes.agenda),
+            ),
+            _QuickAction(
               icon: Icons.family_restroom_outlined,
               label: 'parent.coParent.open'.tr(),
               onTap: () => context.push(AppRoutes.coParents),
