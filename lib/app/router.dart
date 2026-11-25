@@ -35,6 +35,7 @@ import '../features/calm/sounds_screen.dart';
 import '../features/counting/counting_parent_screen.dart';
 import '../features/counting/counting_space_screen.dart';
 import '../features/counting/discover_screen.dart';
+import '../features/calm/thermometer_screen.dart';
 import '../features/mood/mood_checkin_screen.dart';
 
 /// Chemins de navigation de l'application.
@@ -87,6 +88,7 @@ class AppRoutes {
   static const String calmBreathing = '/calm/breathing';
   static const String calmCounting = '/calm/counting';
   static const String calmSounds = '/calm/sounds';
+  static const String calmThermometer = '/calm/thermometer';
 
   /// « Comment je me sens ? »
   static const String mood = '/mood';
@@ -225,6 +227,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'calm',
             builder: (context, state) => const CalmHomeScreen(),
             routes: [
+              GoRoute(
+                path: 'thermometer',
+                builder: (context, state) => const ThermometerScreen(),
+              ),
               GoRoute(
                 path: 'breathing',
                 builder: (context, state) => const BreathingScreen(),
