@@ -17,5 +17,16 @@
   "color_rose": "وردي",
   "greeting_morning": "صباح الخير {}!",
   "greeting_afternoon": "مساء الخير {}!",
-  "greeting_evening": "مساء الخير {}!"
+  "greeting_evening": "مساء الخير {}!",
+  "crop_title": "ضبط الصورة",
+  "crop_hint": "حرّك الصورة وكبّرها لوضعها داخل الدائرة (بإصبعين أو بعجلة الفأرة).",
+  "crop_ok": "تأكيد",
+  "my_photo": "صورتي",
+  "camera_title": "التقاط صورة",
+  "camera_take": "التقط الصورة",
+  "camera_error": "الكاميرا غير متاحة. تأكد من توصيلها ومن سماح المتصفح باستخدامها.",
+  "old_photo": "صورة سابقة",
+  "delete_photo": "حذف",
+  "delete_photo_question": "إزالة هذه الصورة من السجل؟"
+
 }

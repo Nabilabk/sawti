@@ -1,13 +1,18 @@
-import 'dart:convert';
+import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/widgets/child_avatar.dart';
 import '../../data/models/child.dart';
+import '../../data/repositories/avatar_photos_repository.dart';
 import '../../app/theme.dart';
 import '../../data/child_profile.dart';
+import '../profile/photo_crop_dialog.dart';
+import '../profile/web_camera_dialog.dart';
 
 /// Ce que le parent a saisi dans le formulaire. [photo] est
 /// `data:image/jpeg;base64,...` ou vide.
@@ -36,16 +41,16 @@ Future<ChildFormResult?> showChildFormDialog(
   );
 }
 
-class _ChildFormDialog extends StatefulWidget {
+class _ChildFormDialog extends ConsumerStatefulWidget {
   const _ChildFormDialog({this.child});
 
   final Child? child;
 
   @override
-  State<_ChildFormDialog> createState() => _ChildFormDialogState();
+  ConsumerState<_ChildFormDialog> createState() => _ChildFormDialogState();
 }
 
-class _ChildFormDialogState extends State<_ChildFormDialog> {
+class _ChildFormDialogState extends ConsumerState<_ChildFormDialog> {
   final _formKey = GlobalKey<FormState>();
   late final _firstName = TextEditingController(text: widget.child?.firstName);
   late final _age = TextEditingController(
@@ -64,32 +69,67 @@ class _ChildFormDialogState extends State<_ChildFormDialog> {
     super.dispose();
   }
 
+  /// Photo de l'appareil photo ou de la galerie, puis recadrage en cercle
+  /// (400 × 400 px, JPEG). Choisir une photo retire l'avatar animal.
   Future<void> _pickPhoto(ImageSource source) async {
     try {
-      // Photo réduite dès la prise : 400 px suffisent pour un avatar.
-      final file = await ImagePicker().pickImage(
-        source: source,
-        maxWidth: 400,
-        maxHeight: 400,
-        imageQuality: 70,
-      );
-      if (file == null) return;
-      final bytes = await file.readAsBytes();
-      if (bytes.length > maxChildPhotoBytes) {
+      final Uint8List? bytes;
+      if (kIsWeb && source == ImageSource.camera) {
+        // Sur ordinateur, image_picker ouvre l'explorateur de fichiers :
+        // on utilise la webcam.
+        bytes = await showWebCameraDialog(context);
+      } else {
+        // Assez grande pour pouvoir zoomer pendant le recadrage.
+        final file = await ImagePicker().pickImage(
+          source: source,
+          maxWidth: 1200,
+          maxHeight: 1200,
+          imageQuality: 90,
+        );
+        bytes = file == null ? null : await file.readAsBytes();
+      }
+      if (bytes == null || !mounted) return;
+      final cropped = await showPhotoCropDialog(context, bytes);
+      if (cropped == null || !mounted) return;
+      // Taille réelle des données (le base64 est 4/3 plus long).
+      final size = (cropped.length - cropped.indexOf(',') - 1) * 3 ~/ 4;
+      if (size > maxChildPhotoBytes) {
         setState(() => _photoError = 'parent.photoTooLarge'.tr());
         return;
       }
       setState(() {
-        _photo = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+        _photo = cropped;
+        _avatar = '';
         _photoError = null;
       });
     } catch (_) {
-      setState(() => _photoError = 'parent.photoError'.tr());
+      if (mounted) setState(() => _photoError = 'parent.photoError'.tr());
     }
   }
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
+
+    // Historique des photos : l'ancienne photo (si elle est remplacée) et
+    // la nouvelle, pour pouvoir les remettre plus tard sans les reprendre.
+    final child = widget.child;
+    final history = ref.read(avatarPhotosRepositoryProvider);
+    if (child != null && history != null) {
+      final now = DateTime.now();
+      if (child.photo.isNotEmpty && child.photo != _photo) {
+        unawaited(
+          history.save(
+            child.id,
+            child.photo,
+            date: now.subtract(const Duration(seconds: 1)),
+          ),
+        );
+      }
+      if (_photo.isNotEmpty) {
+        unawaited(history.save(child.id, _photo, date: now));
+      }
+    }
+
     Navigator.of(context).pop<ChildFormResult>((
       firstName: _firstName.text.trim(),
       age: int.parse(_age.text.trim()),
@@ -100,9 +140,37 @@ class _ChildFormDialogState extends State<_ChildFormDialog> {
     ));
   }
 
+  /// Retirer une photo de l'historique (après confirmation).
+  Future<void> _deleteFromHistory(AvatarPhoto photo) async {
+    final child = widget.child;
+    final history = ref.read(avatarPhotosRepositoryProvider);
+    if (child == null || history == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text('profile.delete_photo_question'.tr()),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text('common.cancel'.tr()),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text('profile.delete_photo'.tr()),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) await history.delete(child.id, photo.id);
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final childId = widget.child?.id;
+    final history = childId == null
+        ? const <AvatarPhoto>[]
+        : ref.watch(avatarPhotosProvider(childId)).value ?? const [];
     return AlertDialog(
       title: Text(
         widget.child == null
@@ -122,33 +190,20 @@ class _ChildFormDialogState extends State<_ChildFormDialog> {
                   builder: (context, value, _) => ChildAvatar(
                     firstName: value.text,
                     photo: _photo,
+                    avatar: _avatar,
                     radius: 40,
                   ),
                 ),
               ),
               const SizedBox(height: 8),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                children: [
-                  TextButton.icon(
-                    onPressed: () => _pickPhoto(ImageSource.camera),
-                    icon: const Icon(Icons.photo_camera_outlined),
-                    label: Text('parent.camera'.tr()),
+              if (_photo.isNotEmpty)
+                Center(
+                  child: TextButton.icon(
+                    onPressed: () => setState(() => _photo = ''),
+                    icon: const Icon(Icons.hide_image_outlined),
+                    label: Text('parent.removePhoto'.tr()),
                   ),
-                  TextButton.icon(
-                    onPressed: () => _pickPhoto(ImageSource.gallery),
-                    icon: const Icon(Icons.photo_library_outlined),
-                    label: Text('parent.gallery'.tr()),
-                  ),
-                  if (_photo.isNotEmpty)
-                    TextButton.icon(
-                      onPressed: () => setState(() => _photo = ''),
-                      icon: const Icon(Icons.hide_image_outlined),
-                      label: Text('parent.removePhoto'.tr()),
-                    ),
-                ],
-              ),
+                ),
               if (_photoError != null)
                 Text(
                   _photoError!,
@@ -210,6 +265,66 @@ class _ChildFormDialogState extends State<_ChildFormDialog> {
                         child: Image.asset(avatarAsset(id)),
                       ),
                     ),
+                  // La photo de l'enfant (ou de son doudou, d'un dessin…).
+                  if (ChildAvatar.imageOf(_photo) case final photo?)
+                    _ChoiceCircle(
+                      label: 'profile.my_photo'.tr(),
+                      selected: _avatar.isEmpty,
+                      onTap: () => setState(() => _avatar = ''),
+                      child: ClipOval(
+                        child: Image(image: photo, fit: BoxFit.cover),
+                      ),
+                    ),
+                  // Les anciennes photos : toucher pour la remettre,
+                  // la petite croix pour la retirer de l'historique.
+                  for (final old in history)
+                    if (old.photo != _photo)
+                      if (ChildAvatar.imageOf(old.photo) case final image?)
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            _ChoiceCircle(
+                              label: 'profile.old_photo'.tr(),
+                              selected: false,
+                              onTap: () => setState(() {
+                                _photo = old.photo;
+                                _avatar = '';
+                              }),
+                              child: ClipOval(
+                                child: Image(image: image, fit: BoxFit.cover),
+                              ),
+                            ),
+                            PositionedDirectional(
+                              top: -6,
+                              end: -6,
+                              child: Material(
+                                color: Theme.of(context).colorScheme.surface,
+                                shape: const CircleBorder(),
+                                elevation: 1,
+                                child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: () => _deleteFromHistory(old),
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(2),
+                                    child: Icon(Icons.close, size: 16),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                  _ChoiceCircle(
+                    label: 'parent.camera'.tr(),
+                    selected: false,
+                    onTap: () => _pickPhoto(ImageSource.camera),
+                    child: const Icon(Icons.photo_camera_outlined, size: 28),
+                  ),
+                  _ChoiceCircle(
+                    label: 'parent.gallery'.tr(),
+                    selected: false,
+                    onTap: () => _pickPhoto(ImageSource.gallery),
+                    child: const Icon(Icons.photo_library_outlined, size: 28),
+                  ),
                 ],
               ),
               const SizedBox(height: 24),
@@ -252,9 +367,8 @@ class _ChildFormDialogState extends State<_ChildFormDialog> {
       ],
     );
   }
-  
-
 }
+
 /// Un rond à choisir (avatar ou couleur), entouré quand il est choisi.
 class _ChoiceCircle extends StatelessWidget {
   const _ChoiceCircle({

@@ -60,5 +60,13 @@
   "thermo_finished": "J'ai fini",
   "thermo_bravo": "Bravo ! Tu as pris soin de toi.",
   "strategy_jouer": "Jouer",
-  "say_jouer": "Allons jouer un peu."
+  "say_jouer": "Allons jouer un peu.",
+  "count_mode_auto": "Automatique",
+  "count_mode_repeat": "Je répète",
+  "count_your_turn": "À toi ! Dis « {} »",
+  "count_next": "Suivant",
+  "count_bravo": "Bravo ! Tu as compté jusqu'à 10 !" ,
+  "count_pause": "Pause",
+  "count_resume": "Reprendre",
+  "count_paused": "En pause"
 }
