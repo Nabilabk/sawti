@@ -73,14 +73,7 @@ class CountingSpaceScreen extends ConsumerWidget {
           subtitle: 'games.counting.station.${game.id}'.tr(),
           tint: tint,
           accent: accent,
-          icon: SizedBox(
-            width: 70,
-            height: 60,
-            child: ObjectTrain(
-              count: game == GameType.basket ? 2 : 3,
-              item: item,
-            ),
-          ),
+          icon: _GameIcon(game: game, item: item, accent: accent),
           level: store.level(childId, game),
           onTap: () => context.go(
             AppRoutes.playCounting(game, store.level(childId, game)),
@@ -96,63 +89,61 @@ class CountingSpaceScreen extends ConsumerWidget {
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
-            child: SizedBox(
-              height: 280,
-              child: Stack(
-                children: [
-                  const Positioned.fill(child: TrainSky()),
-                  SafeArea(
-                    bottom: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              _RoundButton(
-                                tooltip: MaterialLocalizations.of(context)
-                                    .backButtonTooltip,
-                                icon: Icons.arrow_back_rounded,
-                                onPressed: () => context.go(AppRoutes.home),
-                              ),
-                              const Spacer(),
-                              _StarCount(stars: stars),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              const CountingMascot(size: 92),
-                              const SizedBox(width: 12),
-                              Flexible(
-                                child: Padding(
-                                  padding: const EdgeInsets.only(bottom: 32),
-                                  child: SpeechBubble(
-                                    title: 'games.counting.welcome'.tr(
-                                      args: [child.firstName],
-                                    ),
-                                    subtitle: 'games.counting.welcomeHint'.tr(),
+            child: Stack(
+              children: [
+                const Positioned.fill(child: TrainSky()),
+                SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    // En bas : la place des collines.
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            _RoundButton(
+                              tooltip: MaterialLocalizations.of(context)
+                                  .backButtonTooltip,
+                              icon: Icons.arrow_back_rounded,
+                              onPressed: () => context.go(AppRoutes.home),
+                            ),
+                            const Spacer(),
+                            _StarCount(stars: stars),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            const CountingMascot(size: 92),
+                            const SizedBox(width: 12),
+                            Flexible(
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 20),
+                                child: SpeechBubble(
+                                  title: 'games.counting.welcome'.tr(
+                                    args: [child.firstName],
                                   ),
+                                  subtitle: 'games.counting.welcomeHint'.tr(),
                                 ),
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'games.counting.stationTitle'.tr(),
-                            style: theme.textTheme.headlineMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: TrainColors.violetDeep,
                             ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'games.counting.stationTitle'.tr(),
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: TrainColors.violetDeep,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           SliverPadding(
@@ -235,96 +226,193 @@ class _Station extends StatelessWidget {
     final progress = this.progress;
     return PopOnTap(
       scale: 1.03,
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(26),
-        elevation: 0,
-        shadowColor: Colors.transparent,
-        child: InkWell(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Colors.white,
           borderRadius: BorderRadius.circular(26),
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(26),
-              boxShadow: [
-                BoxShadow(
-                  color: TrainColors.violet.withValues(alpha: 0.16),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+          boxShadow: [
+            BoxShadow(
+              color: TrainColors.violet.withValues(alpha: 0.16),
+              blurRadius: 14,
+              offset: const Offset(0, 4),
             ),
-            child: Row(
-              children: [
-                Container(
-                  width: 82,
-                  height: 82,
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: tint,
-                    borderRadius: BorderRadius.circular(20),
+          ],
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(26),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 82,
+                    height: 82,
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: tint,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Center(child: icon),
                   ),
-                  child: Center(child: icon),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        title,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: TrainColors.ink,
-                          height: 1.1,
-                        ),
-                      ),
-                      Text(
-                        subtitle,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: const Color(0xFF4E5B66),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      if (progress != null)
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(5),
-                          child: LinearProgressIndicator(
-                            value: progress,
-                            minHeight: 10,
-                            color: accent,
-                            backgroundColor: tint,
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: TrainColors.ink,
+                            height: 1.1,
                           ),
                         ),
-                      if (level != null)
-                        Row(
-                          children: [
-                            for (var l = 1; l <= GameRules.maxLevel; l++)
-                              Padding(
-                                padding: const EdgeInsetsDirectional.only(
-                                  end: 6,
-                                ),
-                                child: _LevelPill(
-                                  level: l,
-                                  unlocked: l <= level,
-                                  color: accent,
-                                  onTap: () => onLevel?.call(l),
-                                ),
-                              ),
-                          ],
+                        Text(
+                          subtitle,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: const Color(0xFF4E5B66),
+                          ),
                         ),
-                    ],
+                        const SizedBox(height: 6),
+                        if (progress != null)
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(5),
+                            child: LinearProgressIndicator(
+                              value: progress,
+                              minHeight: 10,
+                              color: accent,
+                              backgroundColor: tint,
+                            ),
+                          ),
+                        if (level != null)
+                          Row(
+                            children: [
+                              for (var l = 1; l <= GameRules.maxLevel; l++)
+                                Padding(
+                                  padding: const EdgeInsetsDirectional.only(
+                                    end: 6,
+                                  ),
+                                  child: _LevelPill(
+                                    level: l,
+                                    unlocked: l <= level,
+                                    color: accent,
+                                    onTap: () => onLevel?.call(l),
+                                  ),
+                                ),
+                            ],
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+/// L'image d'un jeu dans sa gare.
+class _GameIcon extends StatelessWidget {
+  const _GameIcon({
+    required this.game,
+    required this.item,
+    required this.accent,
+  });
+
+  final GameType game;
+  final CountItem item;
+  final Color accent;
+
+  Widget _badge(String text) => Container(
+    width: 30,
+    height: 30,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+    child: Text(
+      text,
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 18,
+        fontWeight: FontWeight.w800,
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    switch (game) {
+      case GameType.showMe:
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Icon(Icons.touch_app_rounded, size: 52, color: accent),
+            PositionedDirectional(top: -6, end: -12, child: _badge('5')),
+          ],
+        );
+      case GameType.basket:
+        final (wagon, shadow) = TrainColors.wagons[2];
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CountObjectView(item: item, size: 24),
+                const SizedBox(width: 4),
+                CountObjectView(item: item, size: 24),
+              ],
+            ),
+            Container(
+              width: 60,
+              height: 20,
+              decoration: BoxDecoration(
+                color: wagon,
+                borderRadius: BorderRadius.circular(6),
+                boxShadow: [
+                  BoxShadow(color: shadow, offset: const Offset(0, 3)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 3),
+            const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [_Wheel(), SizedBox(width: 26), _Wheel()],
+            ),
+          ],
+        );
+      default:
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CountObjectView(item: item, size: 30),
+                CountObjectView(item: item, size: 30),
+              ],
+            ),
+            PositionedDirectional(top: -14, end: -14, child: _badge('?')),
+          ],
+        );
+    }
+  }
+}
+
+class _Wheel extends StatelessWidget {
+  const _Wheel();
+
+  @override
+  Widget build(BuildContext context) => const DecoratedBox(
+    decoration: BoxDecoration(color: TrainColors.wheel, shape: BoxShape.circle),
+    child: SizedBox.square(dimension: 12),
+  );
 }
 
 class _LevelPill extends StatelessWidget {

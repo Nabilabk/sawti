@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -137,7 +139,12 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         ? TextDirection.rtl
         : TextDirection.ltr;
     final size = MediaQuery.sizeOf(context);
-    final locoWidth = (size.shortestSide * 0.55).clamp(170.0, 300.0);
+    // Petit écran (ou téléphone en paysage) : la locomotive rétrécit pour
+    // laisser la place aux wagons.
+    final locoWidth = min(
+      size.shortestSide * 0.55,
+      size.height * 0.24,
+    ).clamp(110.0, 300.0);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
