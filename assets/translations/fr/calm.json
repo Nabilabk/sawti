@@ -26,5 +26,9 @@
   "mood_fatigue": "Fatigué",
   "mood_offer_calm": "Veux-tu respirer un peu ?",
   "mood_yes": "Oui",
-  "mood_no": "Non merci"
+  "mood_no": "Non merci",
+  "breaths_count": "Respirations : {}",
+  "stars_won": "Étoiles gagnées : {}",
+  "restart": "Recommencer",
+  "continue": "Continuer"
 }

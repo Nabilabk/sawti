@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
@@ -18,6 +19,12 @@ class TtsService {
     _tts.setCancelHandler(_finished);
     _tts.setErrorHandler((message) {
       debugPrint('Synthèse vocale : $message');
+      // Le navigateur refuse de parler avant le premier clic de
+      // l'utilisateur : on garde la phrase et on la dira à ce clic.
+      final current = _current;
+      if (kIsWeb && current != null && '$message'.contains('not-allowed')) {
+        _replayOnFirstTap(current);
+      }
       _finished();
     });
   }
@@ -33,6 +40,12 @@ class TtsService {
 
   /// Texte qui attend la fin de la phrase en cours (web).
   ({String text, String language})? _pending;
+
+  /// Phrase en cours de lecture.
+  ({String text, String language})? _current;
+
+  /// Phrase refusée par le navigateur, dite au premier clic.
+  ({String text, String language})? _blocked;
 
   /// Filet de sécurité : si le navigateur ne signale jamais la fin d'une
   /// phrase, la voix n'est pas bloquée pour toujours.
@@ -59,6 +72,7 @@ class TtsService {
   Future<void> _say(String texte, String langue) async {
     final settings = _ref.read(settingsProvider);
     _speaking = true;
+    _current = (text: texte, language: langue);
     _watchdog?.cancel();
     _watchdog = Timer(
       Duration(milliseconds: 4000 + texte.length * 150),
@@ -83,12 +97,29 @@ class TtsService {
   void _finished() {
     _watchdog?.cancel();
     _speaking = false;
+    _current = null;
     final done = _done;
     _done = null;
     if (done != null && !done.isCompleted) done.complete();
     final next = _pending;
     _pending = null;
     if (next != null) unawaited(_say(next.text, next.language));
+  }
+
+  /// Garde [phrase] et la dit dès que l'utilisateur touche la page.
+  void _replayOnFirstTap(({String text, String language}) phrase) {
+    final waiting = _blocked != null;
+    _blocked = phrase;
+    if (waiting) return;
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onFirstTap);
+  }
+
+  void _onFirstTap(PointerEvent event) {
+    if (event is! PointerDownEvent) return;
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onFirstTap);
+    final phrase = _blocked;
+    _blocked = null;
+    if (phrase != null) unawaited(speak(phrase.text, phrase.language));
   }
 
   /// Attend que la synthèse vocale se taise (phrase en cours, puis celle

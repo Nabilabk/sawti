@@ -14,6 +14,7 @@ import '../../core/widgets/pop_on_tap.dart';
 import '../../data/child_profile.dart';
 import '../../data/models/child.dart';
 import '../../data/repositories/child_repository.dart';
+import '../mood/mood_checkin_screen.dart';
 import '../parent/lock/parent_lock_button.dart';
 import '../settings/settings_provider.dart';
 
@@ -432,6 +433,11 @@ class _ChildLanguageButton extends ConsumerWidget {
 /// Il ne revient à false qu'au redémarrage de l'app.
 bool _greetedThisLaunch = false;
 
+/// L'accueil a déjà été recouvert (par l'écran d'humeur) depuis
+/// l'ouverture de l'app. Global, comme le drapeau au-dessus : l'accueil
+/// est reconstruit quand la langue change.
+bool _homeWasCovered = false;
+
 /// Clé de traduction de la salutation selon l'heure :
 /// 5 h – 12 h bonjour, 12 h – 18 h bon après-midi, sinon bonsoir.
 String _greetingKey() {
@@ -474,18 +480,38 @@ class _GreetingState extends ConsumerState<_Greeting>
 
   void _speakOnce(Child child) {
     if (_greetedThisLaunch) return;
-    // Jamais dans l'espace parent : on ne salue que si l'accueil est
-    // l'écran visible (pas recouvert par un écran parent ou l'humeur).
-    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
-    // Jamais dans la langue du parent : on attend que l'app soit passée
-    // dans la langue de l'enfant.
-    if (context.locale.languageCode != child.language) return;
+
+    // L'accueil est recouvert (écran d'humeur, espace parent…) : on ne
+    // salue pas, mais on retient qu'il a été recouvert. ModalRoute.of fait
+    // reconstruire ce widget quand l'accueil redevient visible.
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) {
+      _homeWasCovered = true;
+      return;
+    }
+
+    // L'écran « Comment je me sens ? » va s'ouvrir (même règle que
+    // MoodCheckInHost) : on attend qu'il soit passé, pour saluer en
+    // arrivant sur l'accueil, dans les deux langues.
+    final moodComing =
+        !_homeWasCovered &&
+        ref.read(settingsProvider).checkinHumeur &&
+        MoodCheckIn.isDue(ref.read(sharedPreferencesProvider), child.id);
+    if (moodComing) return;
+
+    // Jamais dans une autre langue que celle de l'enfant. On regarde la
+    // langue dont les textes sont VRAIMENT chargés (Localizations), et non
+    // context.locale : au démarrage, context.locale change une fraction de
+    // seconde avant que les textes soient prêts.
+    if (Localizations.localeOf(context).languageCode != child.language) {
+      return;
+    }
+
     _greetedThisLaunch = true;
+    // Le texte est fabriqué maintenant, quand la bonne langue est prête.
+    final text = _greetingKey().tr(args: [child.firstName]);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ref
-          .read(ttsServiceProvider)
-          .speak(_greetingKey().tr(args: [child.firstName]), child.language);
+      ref.read(ttsServiceProvider).speak(text, child.language);
       if (ref.read(settingsProvider).animationsActives) {
         _hop.forward(from: 0);
       }

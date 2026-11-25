@@ -26,5 +26,9 @@
   "mood_fatigue": "متعب",
   "mood_offer_calm": "هل تريد أن نتنفس قليلًا؟",
   "mood_yes": "نعم",
-  "mood_no": "لا، شكرًا"
+  "mood_no": "لا، شكرًا",
+  "breaths_count": "عدد الأنفاس: {}",
+  "stars_won": "النجوم المكتسبة: {}",
+  "restart": "ابدأ من جديد",
+  "continue": "تابع"
 }
