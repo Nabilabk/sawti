@@ -24,5 +24,6 @@
   "level": "المستوى {}",
   "successRate": "{} % · {} ألعاب",
   "bestEmotions": "المشاعر الأفضل تعرّفًا",
-  "worstEmotions": "مشاعر تحتاج إلى تدريب"
+  "worstEmotions": "مشاعر تحتاج إلى تدريب",
+  "countingTitle": "العدّ"
 }

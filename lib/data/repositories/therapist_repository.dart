@@ -72,9 +72,14 @@ class TherapistRepository {
 
   // ---------------------------------------------------------------- parent
 
-  /// Crée un code à 6 chiffres valable 48 h pour [child]. Il faut Internet
-  /// (le code doit exister sur le serveur pour que le thérapeute le lise).
-  Future<Invitation> createInvitation(Child child, {Random? random}) async {
+  /// Crée un code à 6 chiffres valable 48 h pour [child] : pour un
+  /// thérapeute, ou pour l'autre parent si [forParent]. Il faut Internet
+  /// (le code doit exister sur le serveur pour être lu).
+  Future<Invitation> createInvitation(
+    Child child, {
+    bool forParent = false,
+    Random? random,
+  }) async {
     FirebaseException? lastError;
     for (var attempt = 0; attempt < 5; attempt++) {
       final code = Invitation.generateCode(random);
@@ -84,10 +89,13 @@ class TherapistRepository {
         if (existing.exists) continue; // Code déjà pris : on en tire un autre.
         final invitation = Invitation(
           code: code,
-          parentId: uid,
+          // Le parent qui a créé la fiche (aussi quand c'est le co-parent
+          // qui invite) : c'est le chemin des données de l'enfant.
+          parentId: child.parentId.isEmpty ? uid : child.parentId,
           childId: child.id,
           childName: child.firstName,
           expiresAt: DateTime.now().add(Invitation.validity),
+          forParent: forParent,
         );
         await doc.set(invitation.toMap()).timeout(_timeout);
         return invitation;
@@ -150,7 +158,15 @@ class TherapistRepository {
 
   /// Rejoint l'enfant de l'invitation [code]. Renvoie son prénom.
   /// Lève une [InvitationException] si le code ne marche pas.
-  Future<String> joinWithCode(String code) async {
+  ///
+  /// Un thérapeute utilise un code de thérapeute ; l'autre parent
+  /// ([asParent], avec son prénom [name]) un code de parent. Un code de
+  /// l'autre sorte est refusé (`wrongRole`), ici et par les règles.
+  Future<String> joinWithCode(
+    String code, {
+    bool asParent = false,
+    String name = '',
+  }) async {
     code = code.trim();
     if (!Invitation.isValidCode(code)) {
       throw const InvitationException('invalidCode');
@@ -164,14 +180,28 @@ class TherapistRepository {
       if (data == null) throw const InvitationException('notFound');
       final invitation = Invitation.fromMap(code, data);
       if (invitation.isExpired) throw const InvitationException('expired');
+      if (invitation.forParent != asParent) {
+        throw const InvitationException('wrongRole');
+      }
+      if (invitation.parentId == uid) {
+        throw const InvitationException('ownChild');
+      }
 
       // Les règles Firestore vérifient le code avant d'accepter.
       await _firestore
           .doc('parents/${invitation.parentId}/children/${invitation.childId}')
-          .update({
-            'therapeutes': FieldValue.arrayUnion([uid]),
-            'invitation': code,
-          })
+          .update(
+            asParent
+                ? {
+                    'parents': FieldValue.arrayUnion([uid]),
+                    'parentsNoms.$uid': name,
+                    'invitation': code,
+                  }
+                : {
+                    'therapeutes': FieldValue.arrayUnion([uid]),
+                    'invitation': code,
+                  },
+          )
           .timeout(_timeout);
 
       // Code à usage unique.
@@ -238,6 +268,23 @@ final childRoutinesProvider = StreamProvider.family<List<Routine>, ChildKey>((
     ref.watch(localCacheProvider),
     ref.watch(syncServiceProvider),
   ).watchRoutines(key.childId);
+});
+
+/// La fiche d'un enfant précis (réglages et progrès de « Compter »...),
+/// pour son parent comme pour son thérapeute.
+final childDocProvider = StreamProvider.family<Child?, ChildKey>((ref, key) {
+  final user = ref.watch(authStateProvider).value;
+  if (user == null) return Stream.value(null);
+  final parentId = key.parentId.isEmpty ? user.uid : key.parentId;
+  return FirebaseFirestore.instance
+      .doc('parents/$parentId/children/${key.childId}')
+      .snapshots()
+      .map((doc) {
+        final data = doc.data();
+        return data == null
+            ? null
+            : Child.fromMap(doc.id, data, parentId: parentId);
+      });
 });
 
 /// Les pictogrammes d'un enfant précis (pour afficher ses routines).

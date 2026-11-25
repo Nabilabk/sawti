@@ -22,7 +22,10 @@
     "emotions": "Émotions",
     "memoire": "Mémoire",
     "image_mot": "Image–mot",
-    "tri": "Tri couleurs et formes"
+    "tri": "Tri couleurs et formes",
+    "combien": "Compter : Combien ?",
+    "montre_moi": "Compter : Montre-moi",
+    "panier": "Compter : Remplis le panier"
   },
   "exportPdf": "Exporter en PDF",
   "exportError": "Export impossible. Réessayez.",
@@ -41,11 +44,18 @@
     "routine": "Routines",
     "jeu": "Jeux",
     "histoire": "Histoires",
-    "bonus": "Objectifs"
+    "bonus": "Objectifs",
+    "compter": "Compter"
   },
   "pdfGoals": "Objectifs de la semaine",
   "pdfNoGoals": "Aucun objectif cette semaine.",
   "pdfTrend": "Évolution sur 4 semaines",
   "pdfNotes": "Notes du thérapeute",
-  "pdfNoNotes": "Aucune note du thérapeute cette semaine."
+  "pdfNoNotes": "Aucune note du thérapeute cette semaine.",
+  "pdfCounting": "Compter",
+  "pdfCountingGames": "Parties de compter cette semaine : {}",
+  "pdfCountingNone": "Aucune partie de compter cette semaine.",
+  "pdfMastered": "Nombres maîtrisés : {}",
+  "pdfLearning": "En cours : {}",
+  "pdfToRework": "À retravailler : {}"
 }

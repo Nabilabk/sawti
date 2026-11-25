@@ -7,5 +7,10 @@
   "title": "صوتي · تذكير بالروتين",
   "body": "حان وقت روتين « {} » لـ {}.",
   "channelName": "تذكيرات الروتين",
-  "channelDescription": "تذكير لطيف في وقت كل روتين."
+  "channelDescription": "تذكير لطيف في وقت كل روتين.",
+  "eventTitle": "غدًا: {}",
+  "eventBody": "{}: {} غدًا.",
+  "eventBodyTime": "{}: {} غدًا على الساعة {}.",
+  "eventChannelName": "تذكيرات المفكرة",
+  "eventChannelDescription": "تذكير في اليوم السابق لكل حدث في المفكرة."
 }

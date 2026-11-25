@@ -27,7 +27,9 @@ class ActivityTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
-          activity.isGame
+          activity.isCounting
+              ? const IconBadge(icon: Icons.onetwothree_rounded)
+              : activity.isGame
               ? const IconBadge(icon: Icons.extension_outlined)
               : activity.isBonus
               ? const IconBadge(

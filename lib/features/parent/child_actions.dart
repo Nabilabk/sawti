@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/child.dart';
 import '../../data/repositories/child_repository.dart';
+import 'auth_service.dart';
 import 'child_form_dialog.dart';
 
 /// Ajouter, modifier et supprimer un enfant : utilisé par le sélecteur
@@ -56,12 +57,17 @@ Future<void> editChild(BuildContext context, WidgetRef ref, Child child) async {
   }
 }
 
-/// Supprime [child] après confirmation.
+/// Supprime [child] après confirmation. Pour un co-parent, la fiche
+/// appartient à l'autre parent : il la quitte seulement.
 Future<void> deleteChild(
   BuildContext context,
   WidgetRef ref,
   Child child,
 ) async {
+  final me = ref.read(authServiceProvider).currentUid;
+  if (me != null && child.sharedWith(me)) {
+    return _leaveChild(context, ref, child, me);
+  }
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -88,6 +94,41 @@ Future<void> deleteChild(
     await repository.deleteChild(child.id);
   } catch (_) {
     if (context.mounted) _showMessage(context, 'parent.deleteChildError'.tr());
+  }
+}
+
+Future<void> _leaveChild(
+  BuildContext context,
+  WidgetRef ref,
+  Child child,
+  String me,
+) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text('parent.coParent.leaveTitle'.tr(args: [child.firstName])),
+      content: Text('parent.coParent.leaveText'.tr()),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text('common.cancel'.tr()),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text('parent.coParent.leave'.tr()),
+        ),
+      ],
+    ),
+  );
+  final repository = ref.read(childRepositoryProvider);
+  if (confirmed != true || repository == null) return;
+  try {
+    await repository.removeParent(child, me);
+    await ref.read(selectedChildIdProvider.notifier).select(null);
+  } catch (_) {
+    if (context.mounted) {
+      _showMessage(context, 'parent.coParent.removeError'.tr());
+    }
   }
 }
 

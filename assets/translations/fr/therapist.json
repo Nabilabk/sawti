@@ -32,7 +32,9 @@
     "notFound": "Code inconnu ou déjà utilisé.",
     "expired": "Ce code a expiré. Demandez-en un nouveau au parent.",
     "network": "Pas de connexion Internet. Réessayez.",
-    "denied": "Le serveur a refusé l'accès. Réessayez plus tard."
+    "denied": "Le serveur a refusé l'accès. Réessayez plus tard.",
+    "wrongRole": "Ce code n'est pas fait pour ce type de compte.",
+    "ownChild": "Cet enfant est déjà dans votre espace."
   },
   "noActivity": "Aucune activité pour l'instant.",
   "lastActivity": "Dernière activité : {} · {}",

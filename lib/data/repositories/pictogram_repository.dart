@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/monitoring.dart';
-import '../../features/parent/auth_service.dart';
 import '../local/local_cache.dart';
 import '../models/pictogram.dart';
 import '../pictograms_data.dart';
@@ -156,11 +155,12 @@ class PictogramRepository {
 
 /// Le dépôt du parent connecté, ou `null` si personne n'est connecté.
 final pictogramRepositoryProvider = Provider<PictogramRepository?>((ref) {
-  final user = ref.watch(authStateProvider).value;
-  if (user == null) return null;
+  // Pour un co-parent : chez le parent qui a créé la fiche de l'enfant.
+  final ownerId = ref.watch(dataOwnerIdProvider);
+  if (ownerId == null) return null;
   return PictogramRepository(
     FirebaseFirestore.instance,
-    user.uid,
+    ownerId,
     ref.watch(localCacheProvider),
     ref.watch(syncServiceProvider),
   );

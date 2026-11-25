@@ -168,7 +168,12 @@ class GameEndView extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'games.score'.tr(namedArgs: {'score': '${result.score}'}),
+              'games.score_of'.tr(
+                namedArgs: {
+                  'score': '${result.score}',
+                  'total': '${result.total}',
+                },
+              ),
               textAlign: TextAlign.center,
               style: textTheme.titleMedium,
             ),

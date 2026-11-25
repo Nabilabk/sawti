@@ -38,15 +38,22 @@ langue dans `assets/translations/{fr,ar}/` (`common`, `auth`, `parent`,
 parents/{parentId}                      nom, e-mail du parent
   └── children/{childId}                firstName, age, language, photo,
       │                                 therapeutes: [uid], invitation,
-      │                                 profil { avatar, couleurPreferee }
+      │                                 profil { avatar, couleurPreferee },
+      │                                 parents: [uid] (co-parents),
+      │                                 parentsNoms { uid: prénom },
+      │                                 niveauxJeux { jeu: 1..3 },
+      │                                 compter { objets, chiffres,
+      │                                   series { "4": 3 } }
       ├── pictograms/{pictoId}          labelFr, labelAr, image, category
       ├── routines/{routineId}          name, moment, steps[] (storyId),
       │                                 rappel ("07:30")
-      ├── progress/{progressId}         type (routine|jeu|histoire|bonus),
+      ├── progress/{progressId}         type (routine|jeu|compter|histoire|bonus),
       │                                 nom, score, etoiles, date, duree,
       │                                 niveau, trouves[], rates[]
       ├── stories/{storyId}             titreFr, titreAr, pages[], creeLe
       ├── moods/{AAAA-MM-JJ}            humeur, heure
+      ├── events/{eventId}              date, heure, titreFr, titreAr,
+      │                                 pictogramme, storyId (agenda)
       ├── notes/{noteId}                auteurId, auteurNom, role
       │                                 (parent|therapeute), texte, date,
       │                                 reponseA, modifieLe, luPar: [uid]
@@ -57,7 +64,8 @@ parents/{parentId}                      nom, e-mail du parent
           stats/info                    version, reconstruitLe
 therapists/{uid}                        nom, e-mail du thérapeute
 invitations/{code}                      parentId, childId, childName,
-                                        expiresAt (48 h), createdAt
+                                        expiresAt (48 h), createdAt,
+                                        role (therapeute|parent)
 ```
 
 - Les **photos** (pictogrammes du parent, photo de profil) sont rangées
@@ -81,6 +89,22 @@ invitations/{code}                      parentId, childId, childName,
   parent les recalcule une fois depuis `progress`.
 - **Pagination** : notes et historique des activités par pages de 30
   (`limit(30)` + `startAfterDocument`), chargées au défilement.
+- **Compter** : les 3 jeux (`combien`, `montre_moi`, `panier`) enregistrent
+  un progrès `type: compter` (aussi compté comme jeu : niveaux, scores,
+  objectifs de type `compter`). Les nombres demandés vont dans
+  `trouves`/`rates` (pas dans les émotions des agrégats), et
+  `compter.series` garde, pour chaque nombre, les réussites du premier
+  coup de suite : 3 = maîtrisé, 0 = à retravailler (il revient 3 fois plus
+  souvent dans les jeux). « Remplis le panier » a 5 manches : son score est
+  ramené sur 10 dans les progrès.
+- **Co-parent** : la fiche reste sous le parent qui l'a créée ; l'autre
+  parent est dans `parents`. `childrenProvider` donne ses enfants puis
+  ceux partagés avec lui (requête collection group), et
+  `dataOwnerIdProvider` fait lire et écrire toutes les données de l'enfant
+  actif chez le créateur de la fiche. Un co-parent quitte la fiche, il ne
+  la supprime pas.
+- **Agenda** : `events` garde un mois d'historique ; « Ma semaine » montre
+  du lundi au dimanche de la semaine en cours.
 
 ## 3. Stratégie hors ligne
 
@@ -103,7 +127,9 @@ données.
 
 Boîtes Hive : `children` (clé = id du parent), `pictograms`, `routines`,
 `progress`, `stories`, `notes` (clé = id de l'enfant), `goals` (clé =
-`{id de l'enfant}|{lundi}`), `pending` (écritures en attente). Les
+`{id de l'enfant}|{lundi}`), `pending` (écritures en attente). Les humeurs
+(`moods`) et l'agenda (`events`) n'ont pas de boîte Hive : ils comptent sur
+le cache de Firestore, et leurs écritures passent aussi par `SyncService`. Les
 adaptateurs sont écrits à la main (pas de build_runner). Quand un
 adaptateur change, on augmente `LocalCache.schemaVersion` : l'ancien cache
 est effacé au démarrage et Firestore le remplit à nouveau. Les écritures
@@ -147,18 +173,23 @@ appareil ne voit rien.
 
 | Qui | Peut faire |
 |---|---|
-| **Parent** | Tout sous `parents/{son uid}` : profil, enfants, pictogrammes, routines, progrès, histoires, humeurs, notes, objectifs, agrégats. |
-| **Thérapeute** | Lire l'enfant dont le champ `therapeutes` contient son uid (avec son `profil`), et ses `progress`, `routines`, `pictograms`, `stories`, `moods`, `notes`, `goals`, `stats`. |
+| **Parent** | Tout sous `parents/{son uid}` : profil, enfants, pictogrammes, routines, progrès, histoires, humeurs, notes, objectifs, agrégats, agenda. |
+| **Co-parent** | L'enfant dont le champ `parents` contient son uid : lire et modifier la fiche (pas la supprimer), et lire/écrire toutes ses sous-collections. Il peut aussi inviter un thérapeute pour cet enfant. |
+| **Co-parent, avec un code** | S'ajouter lui-même à `parents` (et son prénom dans `parentsNoms`), si l'invitation a `role: parent`, vise ce parent et cet enfant, et n'a pas expiré. |
+| **Thérapeute** | Lire l'enfant dont le champ `therapeutes` contient son uid (avec son `profil`), et ses `progress`, `routines`, `pictograms`, `stories`, `moods`, `notes`, `goals`, `stats`, `events`. |
 | **Thérapeute (notes)** | Créer une note signée de son uid avec `role: therapeute` ; modifier ou supprimer **seulement ses** notes ; sur les autres, seulement s'ajouter à `luPar`. Texte de 1 à 2000 caractères. |
 | **Thérapeute (objectifs)** | Créer, modifier, supprimer `goals/{semaine}` (champs `objectifs` et `modifieLe` seulement, 20 objectifs au plus). |
-| **Thérapeute, avec un code** | S'ajouter lui-même à `therapeutes` (seul changement accepté), si l'invitation existe, vise ce parent et cet enfant, et n'a pas expiré. |
+| **Thérapeute, avec un code** | S'ajouter lui-même à `therapeutes` (seul changement accepté), si l'invitation existe, n'est pas un code de parent, vise ce parent et cet enfant, et n'a pas expiré. |
 | **Tout utilisateur connecté** | Lire un profil `therapists/{uid}` ; lire une invitation dont il connaît le code. |
 | **Parent** | Créer une invitation pour un de ses enfants (code à 6 chiffres) ; supprimer ses invitations. |
 
-- La liste des enfants du thérapeute utilise une requête **collection
-  group** sur `children` (`therapeutes array-contains uid`). L'index est
-  déclaré dans `firestore.indexes.json`, avec l'index composite
-  `progress (type ↑, date ↓)` de l'historique filtré par type.
+- Les listes des enfants du thérapeute et du co-parent utilisent une
+  requête **collection group** sur `children` (`therapeutes` ou `parents`
+  array-contains uid). Les index sont déclarés dans
+  `firestore.indexes.json`, avec l'index composite `progress (type ↑,
+  date ↓)` de l'historique filtré par type.
+- Le rôle de l'invitation est vérifié des deux côtés : un code de
+  thérapeute ne donne jamais les droits de parent, et inversement.
 - Déploiement : `firebase deploy --only firestore` (règles + index).
 - Le parent retire un accès en retirant l'uid de `therapeutes`.
 - « Supprimer mon compte » redemande le mot de passe, puis supprime
@@ -168,7 +199,9 @@ appareil ne voit rien.
 
 | Service | Fichier | Rôle |
 |---|---|---|
-| Rappels de routine | `core/reminder_service.dart`, `core/reminder_sync.dart` | Notification locale quotidienne à l'heure choisie (`flutter_local_notifications`, `timezone`). Replanifiée dès qu'une routine change. |
+| Rappels de routine et d'agenda | `core/reminder_service.dart`, `core/reminder_sync.dart` | Notification locale quotidienne à l'heure de la routine, et la veille à 18 h de chaque événement de l'agenda (`flutter_local_notifications`, `timezone`). Le `payload` (`{enfant}/{routine}` ou `event:{enfant}/{événement}`) sépare les deux. Replanifiées dès qu'une routine ou un événement change. |
+| Code PIN parent | `features/parent/lock/pin_store.dart`, `parent_lock_dialog.dart` | Choisi une seule fois après la connexion ; empreinte SHA-256 salée dans `flutter_secure_storage` (un code par compte et par téléphone). L'app s'ouvre côté enfant ; le code n'est demandé que pour l'espace parent (après la session Firebase restaurée). Effacé à la déconnexion. « Code oublié » : mot de passe du compte, puis nouveau code. |
+| Compter | `features/counting/` | Espace enfant « J'apprends à compter » : Découvrir (1 à 20) et 3 jeux sur le moteur commun (`games/game_screen.dart`, `finishGame`). Objets dessinés ou pictogramme choisi par le parent ; chiffres arabes orientaux en option. |
 | Crashlytics / Analytics | `core/monitoring.dart` | Erreurs Flutter ; événements `routine_terminee`, `jeu_termine`, `picto_ajoute`. Coupés en debug et sur le web. |
 | Export PDF | `features/progress/progress_pdf.dart`, `report_extras.dart` | Bilan de la semaine (`pdf`) : en-tête avec avatar, objectifs, humeurs, courbe sur 4 semaines, notes du thérapeute ; partagé par WhatsApp ou e-mail (`printing`). |
 | Sauvegarde | `data/backup/child_backup.dart`, `features/parent/backup_actions.dart` | Export JSON d'un enfant (pictogrammes, routines, histoires, progrès) partagé avec `share_plus` ; import (`file_picker`) qui recrée l'enfant sur le compte connecté. |
@@ -182,4 +215,6 @@ l'écran Progrès en FR et AR, génération du PDF (simple et enrichi), codes
 d'invitation, calcul des rappels, notes (fils, non lues), objectifs
 (avancement, bonus une seule fois), agrégats hebdomadaires, rendu des
 statistiques avancées en FR et AR, sauvegarde JSON et modèles de
-routines.
+routines, code PIN (redémarrage, ancien code repris), espace Compter
+(séries, questions, rendu téléphone/tablette/arabe), co-parent et agenda
+(modèles).

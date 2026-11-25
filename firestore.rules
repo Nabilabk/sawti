@@ -13,6 +13,33 @@ service cloud.firestore {
           .data.get('therapeutes', []);
     }
 
+    // Le co-parent fait partie du champ `parents` de l'enfant : mêmes
+    // droits que le parent qui a créé la fiche (sauf la supprimer).
+    function isCoParentOf(parentId, childId) {
+      return signedIn() && request.auth.uid in
+        get(/databases/$(database)/documents/parents/$(parentId)/children/$(childId))
+          .data.get('parents', []);
+    }
+
+    // L'autre parent s'ajoute lui-même à l'enfant (avec son prénom), avec
+    // un code d'invitation de parent valable. Rien d'autre ne change.
+    function parentJoins(parentId, childId) {
+      let before = resource.data.get('parents', []);
+      let after = request.resource.data.get('parents', []);
+      let names = request.resource.data.get('parentsNoms', {})
+        .diff(resource.data.get('parentsNoms', {}));
+      let invitation = get(/databases/$(database)/documents/invitations/$(request.resource.data.invitation)).data;
+      return request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['parents', 'parentsNoms', 'invitation'])
+        && after.hasAll(before)
+        && after.hasOnly(before.concat([request.auth.uid]))
+        && names.affectedKeys().hasOnly([request.auth.uid])
+        && invitation.get('role', 'therapeute') == 'parent'
+        && invitation.parentId == parentId
+        && invitation.childId == childId
+        && invitation.expiresAt > request.time;
+    }
+
     // Un thérapeute s'ajoute lui-même à l'enfant, avec un code d'invitation
     // valable (bon parent, bon enfant, pas expiré). Rien d'autre ne change.
     function therapistJoins(parentId, childId) {
@@ -23,6 +50,7 @@ service cloud.firestore {
           .hasOnly(['therapeutes', 'invitation'])
         && after.hasAll(before)
         && after.hasOnly(before.concat([request.auth.uid]))
+        && invitation.get('role', 'therapeute') != 'parent'
         && invitation.parentId == parentId
         && invitation.childId == childId
         && invitation.expiresAt > request.time;
@@ -33,12 +61,24 @@ service cloud.firestore {
       allow read, write: if signedIn() && request.auth.uid == parentId;
     }
 
-    // L'enfant : lu par ses thérapeutes ; un thérapeute peut seulement
-    // s'ajouter avec un code.
+    // L'enfant : lu par ses thérapeutes, lu et modifié par le co-parent.
+    // Un thérapeute ou l'autre parent peut seulement s'ajouter avec un code.
     match /parents/{parentId}/children/{childId} {
       allow read: if signedIn()
-        && request.auth.uid in resource.data.get('therapeutes', []);
-      allow update: if signedIn() && therapistJoins(parentId, childId);
+        && (request.auth.uid in resource.data.get('therapeutes', [])
+          || request.auth.uid in resource.data.get('parents', []));
+      allow update: if signedIn()
+        && (request.auth.uid in resource.data.get('parents', [])
+          || therapistJoins(parentId, childId)
+          || parentJoins(parentId, childId));
+    }
+
+    // Les données de l'enfant (pictogrammes, routines, progrès, histoires,
+    // humeurs, notes, objectifs, agenda...) : tout pour le co-parent.
+    // ({collection} : au moins un segment, donc pas la fiche elle-même,
+    // que seul son créateur peut supprimer.)
+    match /parents/{parentId}/children/{childId}/{collection}/{document=**} {
+      allow read, write: if isCoParentOf(parentId, childId);
     }
 
     // Une note de séance valide : un texte de 1 à 2000 caractères et
@@ -67,7 +107,7 @@ service cloud.firestore {
     // est un champ `profil` du document enfant, déjà lisible.
     match /parents/{parentId}/children/{childId}/{collection}/{docId} {
       allow read: if collection in ['progress', 'routines', 'pictograms',
-          'moods', 'stories', 'notes', 'goals', 'stats']
+          'moods', 'stories', 'notes', 'goals', 'stats', 'events']
         && isTherapistOf(parentId, childId);
     }
 
@@ -106,6 +146,13 @@ service cloud.firestore {
         && request.auth.uid in resource.data.therapeutes;
     }
 
+    // Liste des enfants partagés avec un co-parent
+    // (where('parents', arrayContains: uid)), même forme simple.
+    match /{path=**}/children/{childId} {
+      allow read: if signedIn()
+        && request.auth.uid in resource.data.parents;
+    }
+
     // Profils des thérapeutes : lus par les parents connectés.
     match /therapists/{uid} {
       allow read: if signedIn();
@@ -116,14 +163,19 @@ service cloud.firestore {
     match /invitations/{code} {
       allow get: if signedIn();
       allow list: if signedIn() && resource.data.parentId == request.auth.uid;
+      // Créé par le parent de la fiche ou par le co-parent (`parentId`
+      // reste celui qui a créé la fiche).
       allow create: if signedIn()
         && code.matches('^[0-9]{6}$')
-        && request.resource.data.parentId == request.auth.uid
-        && exists(/databases/$(database)/documents/parents/$(request.auth.uid)/children/$(request.resource.data.childId));
+        && ((request.resource.data.parentId == request.auth.uid
+            && exists(/databases/$(database)/documents/parents/$(request.auth.uid)/children/$(request.resource.data.childId)))
+          || isCoParentOf(request.resource.data.parentId,
+              request.resource.data.childId));
       allow update: if false;
       allow delete: if signedIn()
         && (resource.data.parentId == request.auth.uid
-          || isTherapistOf(resource.data.parentId, resource.data.childId));
+          || isTherapistOf(resource.data.parentId, resource.data.childId)
+          || isCoParentOf(resource.data.parentId, resource.data.childId));
     }
   }
 }
