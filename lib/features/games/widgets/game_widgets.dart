@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme.dart';
 import '../../../core/widgets/big_button.dart';
 import '../../settings/settings_provider.dart';
+import '../../counting/train_widgets.dart';
 import '../game_finish.dart';
 
 /// Barre du haut d'une partie : bouton pause discret, barre de progression
@@ -16,12 +17,16 @@ class GameTopBar extends ConsumerWidget {
     required this.progress,
     required this.onPause,
     this.onListen,
+    this.train = false,
   });
 
   /// Avancement de la partie, entre 0 et 1.
   final double progress;
   final VoidCallback onPause;
   final VoidCallback? onListen;
+
+  /// Jeux de compter : la barre est un rail où avance une locomotive.
+  final bool train;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,22 +44,25 @@ class GameTopBar extends ConsumerWidget {
             onPressed: onPause,
           ),
           const SizedBox(width: 8),
-          Expanded(
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: progress.clamp(0, 1)),
-              duration: settings.duration(const Duration(milliseconds: 500)),
-              curve: Curves.easeOut,
-              builder: (context, value, _) => ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: LinearProgressIndicator(
-                  value: value,
-                  minHeight: 12,
-                  color: color,
-                  backgroundColor: color.withValues(alpha: 0.18),
+          if (train)
+            Expanded(child: RailProgress(progress: progress))
+          else
+            Expanded(
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: progress.clamp(0, 1)),
+                duration: settings.duration(const Duration(milliseconds: 500)),
+                curve: Curves.easeOut,
+                builder: (context, value, _) => ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(
+                    value: value,
+                    minHeight: 12,
+                    color: color,
+                    backgroundColor: color.withValues(alpha: 0.18),
+                  ),
                 ),
               ),
             ),
-          ),
           const SizedBox(width: 8),
           if (onListen != null)
             IconButton(
@@ -116,9 +124,13 @@ class GameEndView extends ConsumerWidget {
     required this.result,
     required this.onReplay,
     required this.onBack,
+    this.celebration,
   });
 
   final GameResult result;
+
+  /// Une scène sous le score (jeux de compter : le train arrive en gare).
+  final Widget? celebration;
   final VoidCallback onReplay;
   final VoidCallback onBack;
 
@@ -186,6 +198,10 @@ class GameEndView extends ConsumerWidget {
                   color: Colors.green.shade700,
                 ),
               ),
+            ],
+            if (celebration case final scene?) ...[
+              const SizedBox(height: 16),
+              SizedBox(width: 360, child: scene),
             ],
             const SizedBox(height: 32),
             Wrap(

@@ -13,6 +13,7 @@ import 'game_question.dart';
 import 'game_rules.dart';
 import 'game_strings.dart';
 import 'game_type.dart';
+import '../counting/train_widgets.dart';
 import 'widgets/game_widgets.dart';
 
 /// Écran de partie réutilisable par les jeux à questions (émotions,
@@ -203,13 +204,21 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   @override
   Widget build(BuildContext context) {
     final result = _result;
+    final counting = widget.game.isCounting;
+    // Jeux de compter : fond crème du train des nombres (sauf mode sombre).
+    final background =
+        counting && Theme.of(context).brightness == Brightness.light
+        ? TrainColors.cream
+        : null;
     if (result != null) {
       return Scaffold(
+        backgroundColor: background,
         body: SafeArea(
           child: GameEndView(
             result: result,
             onReplay: widget.onReplay,
             onBack: widget.onBack,
+            celebration: counting ? const TrainArrival() : null,
           ),
         ),
       );
@@ -220,10 +229,12 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final settings = ref.watch(settingsProvider);
 
     return Scaffold(
+      backgroundColor: background,
       body: SafeArea(
         child: Column(
           children: [
             GameTopBar(
+              train: counting,
               progress:
                   (_index + (_correct == null ? 0 : 1)) /
                   GameRules.questionsPerGame,

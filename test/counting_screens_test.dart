@@ -11,6 +11,7 @@ import 'package:autism_app/data/models/counting_profile.dart';
 import 'package:autism_app/features/counting/basket_game_screen.dart';
 import 'package:autism_app/features/counting/counting.dart';
 import 'package:autism_app/features/counting/counting_games.dart';
+import 'package:autism_app/features/counting/train_widgets.dart';
 import 'package:autism_app/features/games/game_screen.dart';
 import 'package:autism_app/features/games/game_strings.dart';
 import 'package:autism_app/features/games/game_type.dart';
@@ -125,11 +126,11 @@ void main() {
         ),
         size: size,
       );
-      expect(find.byType(ObjectGroup), findsNWidgets(3));
+      expect(find.byType(ObjectTrain), findsNWidgets(3));
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('« Remplis le panier » : toucher ajoute et retire ($size)', (
+    testWidgets('« Remplis le wagon » : toucher ajoute et retire ($size)', (
       tester,
     ) async {
       await _pump(
@@ -151,8 +152,8 @@ void main() {
       await tester.tap(find.byType(CountObjectView).first);
       await tester.pump();
       expect(find.byType(CountObjectView), findsNWidgets(5));
-      expect(find.text('ضع ٢ من التفاح في السلة'), findsNothing);
-      expect(find.text('ضع 2 من التفاح في السلة'), findsOneWidget);
+      expect(find.text('ضع ٢ من التفاح في العربة'), findsNothing);
+      expect(find.text('ضع 2 من التفاح في العربة'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

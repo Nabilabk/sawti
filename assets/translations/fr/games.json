@@ -7,7 +7,7 @@
     "tri": "Couleurs et formes",
     "combien": "Combien ?",
     "montre_moi": "Montre-moi",
-    "panier": "Remplis le panier"
+    "panier": "Remplis le wagon"
   },
   "level": "Niveau {level}",
   "level_locked": "Niveau {level} : pas encore débloqué",
@@ -117,16 +117,16 @@
     "previous": "Avant",
     "next": "Après",
     "put": {
-      "pomme": "Mets {n} pommes dans le panier",
-      "etoile": "Mets {n} étoiles dans le panier",
-      "ballon": "Mets {n} ballons dans le panier",
-      "picto": "Mets {n} « {name} » dans le panier"
+      "pomme": "Mets {n} pommes dans le wagon",
+      "etoile": "Mets {n} étoiles dans le wagon",
+      "ballon": "Mets {n} ballons dans le wagon",
+      "picto": "Mets {n} « {name} » dans le wagon"
     },
     "put_one": {
-      "pomme": "Mets une pomme dans le panier",
-      "etoile": "Mets une étoile dans le panier",
-      "ballon": "Mets un ballon dans le panier",
-      "picto": "Mets un seul « {name} » dans le panier"
+      "pomme": "Mets une pomme dans le wagon",
+      "etoile": "Mets une étoile dans le wagon",
+      "ballon": "Mets un ballon dans le wagon",
+      "picto": "Mets un seul « {name} » dans le wagon"
     },
     "basket_retry": "Il y en a {k}. Il en faut {n}.",
     "finished": "J'ai fini",
@@ -150,6 +150,15 @@
       "toRework": "À retravailler ({})",
       "reworkHint": "Maîtrisé : trouvé du premier coup 3 fois de suite. Les nombres à retravailler reviennent plus souvent dans les jeux.",
       "saveError": "Le réglage n'a pas pu être enregistré."
+    },
+    "welcome": "Tous à bord, {} !",
+    "welcomeHint": "Le train des nombres t'attend.",
+    "stationTitle": "La gare des nombres",
+    "station": {
+      "discover": "Les nombres de 1 à 20",
+      "combien": "Compte les objets du train",
+      "montre_moi": "Écoute et trouve le bon train",
+      "panier": "Fais glisser dans le wagon"
     }
   }
 }

@@ -5,6 +5,7 @@ import '../games/game_question.dart';
 import '../games/game_rules.dart';
 import '../games/game_strings.dart';
 import 'counting.dart';
+import 'train_widgets.dart';
 
 /// Un nombre à retravailler revient [reworkWeight] fois plus souvent.
 const int reworkWeight = 3;
@@ -69,7 +70,8 @@ List<GameQuestion> buildHowManyQuestions({
     ))
       GameQuestion(
         instruction: instruction,
-        targetVisual: (_) => ObjectGroup(count: answer, item: item),
+        targetVisual: (_) =>
+            ObjectTrain(count: answer, item: item, locomotive: true),
         choices: [
           for (final n in nearbyNumbers(
             answer: answer,
@@ -128,7 +130,7 @@ List<GameQuestion> buildShowMeQuestions({
                 : GameChoice(
                     id: '$n',
                     label: strings.digits(n, profile),
-                    visual: (_) => ObjectGroup(count: n, item: item),
+                    visual: (_) => ObjectTrain(count: n, item: item),
                   ),
         ],
         answerId: '$answer',

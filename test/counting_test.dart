@@ -180,7 +180,7 @@ void main() {
     });
   });
 
-  test('« Remplis le panier » : 5 manches, nombres du niveau', () {
+  test('« Remplis le wagon » : 5 manches, nombres du niveau', () {
     for (var level = 1; level <= 3; level++) {
       final targets = BasketGameScreen.drawTargets(
         level: level,

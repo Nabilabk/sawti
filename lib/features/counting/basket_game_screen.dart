@@ -15,6 +15,7 @@ import '../games/widgets/game_widgets.dart';
 import '../settings/settings_provider.dart';
 import 'counting.dart';
 import 'counting_games.dart';
+import 'train_widgets.dart';
 
 /// Manches d'une partie de « Remplis le panier ».
 const int basketRounds = 5;
@@ -205,13 +206,18 @@ class _BasketGameScreenState extends ConsumerState<BasketGameScreen> {
   @override
   Widget build(BuildContext context) {
     final result = _result;
+    final background = Theme.of(context).brightness == Brightness.light
+        ? TrainColors.cream
+        : null;
     if (result != null) {
       return Scaffold(
+        backgroundColor: background,
         body: SafeArea(
           child: GameEndView(
             result: result,
             onReplay: widget.onReplay,
             onBack: widget.onBack,
+            celebration: const TrainArrival(),
           ),
         ),
       );
@@ -225,10 +231,12 @@ class _BasketGameScreenState extends ConsumerState<BasketGameScreen> {
         : TextDirection.ltr;
 
     return Scaffold(
+      backgroundColor: background,
       body: SafeArea(
         child: Column(
           children: [
             GameTopBar(
+              train: true,
               progress: (_round + (_done ? 1 : 0)) / widget.targets.length,
               onPause: _pause,
               onListen: _speakInstruction,
@@ -328,13 +336,16 @@ class _Area extends ConsumerWidget {
       onAcceptWithDetails: (_) => onAccept(),
       builder: (context, candidates, _) {
         final hovering = candidates.isNotEmpty;
-        return AnimatedContainer(
+        final (wagon, wagonShadow) = TrainColors.wagons[0];
+        final box = AnimatedContainer(
           duration: settings.duration(const Duration(milliseconds: 200)),
           decoration: BoxDecoration(
-            color: basket
-                ? const Color(0xFFF3E3C8)
-                : Colors.white.withValues(alpha: 0.6),
+            // Le wagon à remplir ; la réserve est un quai clair.
+            color: basket ? wagon : Colors.white.withValues(alpha: 0.6),
             borderRadius: BorderRadius.circular(AppTheme.radius),
+            boxShadow: basket
+                ? [BoxShadow(color: wagonShadow, offset: const Offset(0, 5))]
+                : const [],
             border: Border.all(
               color: highlight
                   ? Colors.green
@@ -344,24 +355,37 @@ class _Area extends ConsumerWidget {
               width: 5,
             ),
           ),
-          child: Stack(
-            children: [
-              if (basket)
-                Positioned.fill(
-                  child: FittedBox(
-                    child: Icon(
-                      Icons.shopping_basket_rounded,
-                      color: const Color(0xFFB98A4C).withValues(alpha: 0.25),
-                    ),
-                  ),
-                ),
-              Positioned.fill(
-                child: Padding(padding: const EdgeInsets.all(12), child: child),
-              ),
-            ],
-          ),
+          child: Padding(padding: const EdgeInsets.all(12), child: child),
+        );
+        if (!basket) return box;
+        return Column(
+          children: [
+            Expanded(child: box),
+            const SizedBox(height: 4),
+            const _WagonWheels(),
+          ],
         );
       },
+    );
+  }
+}
+
+/// Les roues sous le wagon.
+class _WagonWheels extends StatelessWidget {
+  const _WagonWheels();
+
+  @override
+  Widget build(BuildContext context) {
+    const wheel = DecoratedBox(
+      decoration: BoxDecoration(
+        color: TrainColors.wheel,
+        shape: BoxShape.circle,
+      ),
+      child: SizedBox.square(dimension: 26),
+    );
+    return const Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: [wheel, wheel],
     );
   }
 }
