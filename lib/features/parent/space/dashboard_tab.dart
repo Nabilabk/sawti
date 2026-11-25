@@ -22,6 +22,7 @@ import '../../progress/progress_pdf.dart';
 import '../../progress/report_extras.dart';
 import '../auth_service.dart';
 import '../child_actions.dart';
+import '../co_parents_screen.dart';
 import 'parent_space_widgets.dart';
 
 /// Onglet « Accueil » : le tableau de bord du parent. La routine du
@@ -113,6 +114,13 @@ class _WelcomeCard extends ConsumerWidget {
             onPressed: () => addChild(context, ref),
             icon: const Icon(Icons.add),
             label: Text('space.addChild'.tr()),
+          ),
+          const SizedBox(height: 8),
+          // Le deuxième parent rejoint l'enfant déjà créé par l'autre.
+          TextButton.icon(
+            onPressed: () => showJoinChildDialog(context),
+            icon: const Icon(Icons.vpn_key_outlined),
+            label: Text('parent.coParent.join'.tr()),
           ),
         ],
       ),
@@ -229,6 +237,11 @@ class _ChildDashboard extends ConsumerWidget {
               icon: Icons.onetwothree_rounded,
               label: 'games.counting.parent.open'.tr(),
               onTap: () => context.push(AppRoutes.countingSettings),
+            ),
+            _QuickAction(
+              icon: Icons.family_restroom_outlined,
+              label: 'parent.coParent.open'.tr(),
+              onTap: () => context.push(AppRoutes.coParents),
             ),
             _QuickAction(
               icon: Icons.person_add_alt_1_outlined,

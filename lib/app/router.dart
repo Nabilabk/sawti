@@ -33,6 +33,7 @@ import '../features/calm/calm_home_screen.dart';
 import '../features/calm/counting_screen.dart';
 import '../features/calm/sounds_screen.dart';
 import '../features/counting/counting_parent_screen.dart';
+import '../features/parent/co_parents_screen.dart';
 import '../features/counting/counting_space_screen.dart';
 import '../features/counting/discover_screen.dart';
 import '../features/mood/mood_checkin_screen.dart';
@@ -69,6 +70,9 @@ class AppRoutes {
   /// Une partie d'un jeu de compter ([GameType.isCounting]).
   static String playCounting(GameType game, int level) =>
       '/counting/${game.id}?level=$level';
+
+  /// Les parents de l'enfant actif (co-parent : invitation, retrait).
+  static const String coParents = '/parent/parents';
 
   /// Réglages et progrès de l'espace « Compter » (côté parent).
   static const String countingSettings = '/parent/counting';
@@ -284,6 +288,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: 'counting',
                 builder: (context, state) =>
                     const ParentSpace(child: CountingParentScreen()),
+              ),
+              GoRoute(
+                path: 'parents',
+                builder: (context, state) =>
+                    const ParentSpace(child: CoParentsScreen()),
               ),
               GoRoute(
                 path: 'progress',

@@ -15,6 +15,8 @@ class Child {
     this.avatar = '',
     this.favoriteColor = '',
     this.counting = const CountingProfile(),
+    this.parents = const [],
+    this.parentNames = const {},
   });
 
   final String id;
@@ -53,6 +55,19 @@ class Child {
   /// Réglages et progrès de l'espace « Compter » (champ `compter`).
   final CountingProfile counting;
 
+  /// Uid des autres parents (co-parents) qui ont les mêmes droits que le
+  /// parent qui a créé la fiche (champ `parents`). Ils rejoignent l'enfant
+  /// avec un code ; chacun garde son propre code PIN sur son téléphone.
+  final List<String> parents;
+
+  /// Prénom de chaque co-parent, écrit par lui en rejoignant l'enfant
+  /// (champ `parentsNoms`, uid → nom).
+  final Map<String, String> parentNames;
+
+  /// Vrai si la fiche a été créée par un autre parent que [uid] : [uid]
+  /// est co-parent (il peut quitter la fiche, pas la supprimer).
+  bool sharedWith(String uid) => parentId.isNotEmpty && parentId != uid;
+
   Child copyWith({
     String? firstName,
     int? age,
@@ -63,6 +78,8 @@ class Child {
     String? avatar,
     String? favoriteColor,
     CountingProfile? counting,
+    List<String>? parents,
+    Map<String, String>? parentNames,
   }) {
     return Child(
       id: id,
@@ -76,6 +93,8 @@ class Child {
       avatar: avatar ?? this.avatar,
       favoriteColor: favoriteColor ?? this.favoriteColor,
       counting: counting ?? this.counting,
+      parents: parents ?? this.parents,
+      parentNames: parentNames ?? this.parentNames,
     );
   }
 
@@ -90,6 +109,8 @@ class Child {
       'niveauxJeux': gameLevels,
       'profil': {'avatar': avatar, 'couleurPreferee': favoriteColor},
       'compter': counting.toMap(),
+      'parents': parents,
+      'parentsNoms': parentNames,
     };
   }
 
@@ -99,6 +120,8 @@ class Child {
     String parentId = '',
   }) {
     final therapists = map['therapeutes'] as List<dynamic>? ?? const [];
+    final parents = map['parents'] as List<dynamic>? ?? const [];
+    final names = map['parentsNoms'];
     final levels = map['niveauxJeux'];
     final profil = map['profil'];
     return Child(
@@ -120,6 +143,12 @@ class Child {
           ? profil['couleurPreferee'] as String? ?? ''
           : '',
       counting: CountingProfile.fromMap(map['compter']),
+      parents: parents.whereType<String>().toList(),
+      parentNames: {
+        if (names is Map)
+          for (final MapEntry(:key, :value) in names.entries)
+            if (key is String && value is String) key: value,
+      },
     );
   }
 }

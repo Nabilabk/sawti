@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../features/parent/auth_service.dart';
 import '../local/local_cache.dart';
 import '../models/pictogram.dart';
 import '../models/routine.dart';
@@ -114,11 +113,12 @@ class RoutineRepository {
 
 /// Le dépôt du parent connecté, ou `null` si personne n'est connecté.
 final routineRepositoryProvider = Provider<RoutineRepository?>((ref) {
-  final user = ref.watch(authStateProvider).value;
-  if (user == null) return null;
+  // Pour un co-parent : chez le parent qui a créé la fiche de l'enfant.
+  final ownerId = ref.watch(dataOwnerIdProvider);
+  if (ownerId == null) return null;
   return RoutineRepository(
     FirebaseFirestore.instance,
-    user.uid,
+    ownerId,
     ref.watch(localCacheProvider),
     ref.watch(syncServiceProvider),
   );
