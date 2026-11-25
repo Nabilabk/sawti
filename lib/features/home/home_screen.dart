@@ -444,7 +444,7 @@ bool _greetedThisLaunch = false;
 /// L'accueil a déjà été recouvert (par l'écran d'humeur) depuis
 /// l'ouverture de l'app. Global, comme le drapeau au-dessus : l'accueil
 /// est reconstruit quand la langue change.
-bool _homeWasCovered = false;
+bool _moodShownThisLaunch = false;
 
 /// Clé de traduction de la salutation selon le moment de la journée (même
 /// règle que la routine, voir time_of_day.dart). Avant 5 h, on dit
@@ -497,7 +497,11 @@ class _GreetingState extends ConsumerState<_Greeting>
     // salue pas, mais on retient qu'il a été recouvert. ModalRoute.of fait
     // reconstruire ce widget quand l'accueil redevient visible.
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) {
-      _homeWasCovered = true;
+      // Seul l'ecran d'humeur compte (pas la connexion, un dialogue,
+      // l'espace parent...) : sinon on saluerait avant lui.
+      if (GoRouter.of(context).state.uri.path.startsWith(AppRoutes.mood)) {
+        _moodShownThisLaunch = true;
+      }
       return;
     }
 
@@ -505,7 +509,7 @@ class _GreetingState extends ConsumerState<_Greeting>
     // MoodCheckInHost) : on attend qu'il soit passé, pour saluer en
     // arrivant sur l'accueil, dans les deux langues.
     final moodComing =
-        !_homeWasCovered &&
+        !_moodShownThisLaunch &&
         ref.read(settingsProvider).checkinHumeur &&
         MoodCheckIn.isDue(ref.read(sharedPreferencesProvider), child.id);
     if (moodComing) return;
