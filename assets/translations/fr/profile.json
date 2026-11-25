@@ -21,5 +21,8 @@
   "crop_title": "Recadrer la photo",
   "crop_hint": "Déplace et agrandis la photo pour la placer dans le cercle (deux doigts ou molette de la souris).",
   "crop_ok": "Valider",
-  "my_photo": "Ma photo"
+  "my_photo": "Ma photo",
+    "camera_title": "Prendre une photo",
+  "camera_take": "Prendre la photo",
+  "camera_error": "La caméra n'est pas disponible. Vérifie qu'elle est branchée et que le navigateur a l'autorisation de l'utiliser."
 }

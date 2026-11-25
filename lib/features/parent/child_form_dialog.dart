@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -7,6 +8,7 @@ import '../../data/models/child.dart';
 import '../../app/theme.dart';
 import '../../data/child_profile.dart';
 import '../profile/photo_crop_dialog.dart';
+import '../profile/web_camera_dialog.dart';
 
 /// Ce que le parent a saisi dans le formulaire. [photo] est
 /// `data:image/jpeg;base64,...` ou vide.
@@ -67,16 +69,22 @@ class _ChildFormDialogState extends State<_ChildFormDialog> {
   /// (400 × 400 px, JPEG). Choisir une photo retire l'avatar animal.
   Future<void> _pickPhoto(ImageSource source) async {
     try {
-      // Assez grande pour pouvoir zoomer pendant le recadrage.
-      final file = await ImagePicker().pickImage(
-        source: source,
-        maxWidth: 1200,
-        maxHeight: 1200,
-        imageQuality: 90,
-      );
-      if (file == null) return;
-      final bytes = await file.readAsBytes();
-      if (!mounted) return;
+      final Uint8List? bytes;
+      if (kIsWeb && source == ImageSource.camera) {
+        // Sur ordinateur, image_picker ouvre l'explorateur de fichiers :
+        // on utilise la webcam.
+        bytes = await showWebCameraDialog(context);
+      } else {
+        // Assez grande pour pouvoir zoomer pendant le recadrage.
+        final file = await ImagePicker().pickImage(
+          source: source,
+          maxWidth: 1200,
+          maxHeight: 1200,
+          imageQuality: 90,
+        );
+        bytes = file == null ? null : await file.readAsBytes();
+      }
+      if (bytes == null || !mounted) return;
       final cropped = await showPhotoCropDialog(context, bytes);
       if (cropped == null || !mounted) return;
       // Taille réelle des données (le base64 est 4/3 plus long).
