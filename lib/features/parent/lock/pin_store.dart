@@ -31,7 +31,8 @@ class PinLocked extends PinCheck {
 /// Code parent à 4 chiffres, gardé sur l'appareil, un par compte.
 ///
 /// - Le code est choisi une seule fois : il reste sur le téléphone après
-///   un redémarrage, et n'est effacé qu'à la déconnexion.
+///   un redémarrage et après une déconnexion (un code par compte) ;
+///   il n'est effacé qu'avec le compte.
 /// - Il n'est jamais enregistré en clair : seulement son empreinte
 ///   SHA-256, avec un sel tiré au hasard, dans le stockage sécurisé du
 ///   téléphone (Keystore sur Android, Keychain sur iOS).
@@ -126,7 +127,7 @@ class PinStore {
     return PinLocked(until);
   }
 
-  /// Efface le code (déconnexion ou compte supprimé).
+  /// Efface le code (compte supprimé).
   Future<void> clear(String uid) async {
     await _storage.delete(key: _hashKey(uid));
     await _storage.delete(key: _saltKey(uid));

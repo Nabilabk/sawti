@@ -69,12 +69,13 @@ class AuthService {
     await _auth.signInWithEmailAndPassword(email: email, password: password);
   }
 
-  /// Déconnecte le parent, efface son code parent puis vide le cache
-  /// Hive : le prochain parent connecté sur cet appareil ne voit rien de
-  /// ses données et choisit son propre code.
+  /// Déconnecte le parent puis vide le cache Hive : le prochain parent
+  /// connecté sur cet appareil ne voit rien de ses données.
+  ///
+  /// Le code parent est gardé (un par compte) : en se reconnectant, le
+  /// parent retrouve le même code au lieu d'en choisir un nouveau. Un autre
+  /// parent sur ce téléphone a le sien. Il n'est effacé qu'avec le compte.
   Future<void> signOut() async {
-    final uid = currentUid;
-    if (uid != null) await _pins.clear(uid);
     await _auth.signOut();
     await _cache.clear();
     await ReminderService.instance.cancelAll();
