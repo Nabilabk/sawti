@@ -11,6 +11,7 @@ import 'package:autism_app/data/models/week_stats.dart';
 import 'package:autism_app/features/counting/basket_game_screen.dart';
 import 'package:autism_app/features/counting/counting.dart';
 import 'package:autism_app/features/counting/counting_games.dart';
+import 'package:autism_app/features/counting/train_widgets.dart';
 import 'package:autism_app/features/games/game_rules.dart';
 import 'package:autism_app/features/games/game_strings.dart';
 import 'package:autism_app/features/games/game_type.dart';
@@ -87,6 +88,25 @@ void main() {
     expect(_strings('ar').digits(4, eastern), '٤');
     // En français, toujours 1 2 3.
     expect(_strings('fr').digits(4, eastern), '4');
+  });
+
+  test('mascotte : animal, sinon avatar ou photo, sinon le chat', () {
+    expect(CountingMascot.imageFor('lion', 'data:image/png;base64,AA'), (
+      image: 'assets/avatars/lion.png',
+      photo: false,
+    ));
+    expect(CountingMascot.imageFor('https://x/a.jpg', ''), (
+      image: 'https://x/a.jpg',
+      photo: true,
+    ));
+    expect(CountingMascot.imageFor('', 'data:image/png;base64,AA'), (
+      image: 'data:image/png;base64,AA',
+      photo: true,
+    ));
+    expect(CountingMascot.imageFor('', ''), (
+      image: 'assets/avatars/chat.png',
+      photo: false,
+    ));
   });
 
   test('niveaux : 1 à 5, 1 à 10, 1 à 20', () {

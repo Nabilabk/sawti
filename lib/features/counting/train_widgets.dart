@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/pictogram_image.dart';
 import '../../data/child_profile.dart';
 import '../../data/repositories/child_repository.dart';
 import '../settings/settings_provider.dart';
@@ -171,14 +172,28 @@ class CountingMascot extends ConsumerWidget {
   /// Fait des bonds (fête) au lieu de se balancer.
   final bool hop;
 
+  /// L'image de la mascotte : l'animal choisi, sinon l'avatar personnalisé
+  /// (image en ligne ou en `data:`), sinon la photo de l'enfant, sinon le
+  /// chat. Renvoie aussi si c'est une photo (elle remplit le rond).
+  static ({String image, bool photo}) imageFor(String avatar, String photo) {
+    if (isAvatar(avatar)) return (image: avatarAsset(avatar), photo: false);
+    for (final custom in [avatar, photo]) {
+      if (custom.startsWith('https://') || custom.startsWith('data:image')) {
+        return (image: custom, photo: true);
+      }
+    }
+    return (image: avatarAsset('chat'), photo: false);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final avatar = ref.watch(selectedChildProvider.select((c) => c?.avatar));
-    final id = avatar != null && isAvatar(avatar) ? avatar : 'chat';
+    final child = ref.watch(selectedChildProvider);
+    final mascot = imageFor(child?.avatar ?? '', child?.photo ?? '');
     final badge = Container(
       width: size,
       height: size,
-      padding: EdgeInsets.all(size * 0.12),
+      clipBehavior: Clip.antiAlias,
+      padding: mascot.photo ? EdgeInsets.zero : EdgeInsets.all(size * 0.12),
       decoration: BoxDecoration(
         color: Colors.white,
         shape: BoxShape.circle,
@@ -191,7 +206,9 @@ class CountingMascot extends ConsumerWidget {
           ),
         ],
       ),
-      child: Image.asset(avatarAsset(id), fit: BoxFit.contain),
+      child: mascot.photo
+          ? PictogramImage(mascot.image, fit: BoxFit.cover)
+          : Image.asset(mascot.image, fit: BoxFit.contain),
     );
     return ExcludeSemantics(
       child: hop ? Hop(child: badge) : Sway(child: badge),
