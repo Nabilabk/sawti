@@ -60,5 +60,13 @@
   "thermo_finished": "انتهيت",
   "thermo_bravo": "أحسنت! لقد اعتنيت بنفسك.",
   "strategy_jouer": "ألعب",
-  "say_jouer": "هيا نلعب قليلًا."
+  "say_jouer": "هيا نلعب قليلًا.",
+  "count_mode_auto": "تلقائي",
+  "count_mode_repeat": "أكرّر",
+  "count_your_turn": "دورك! قل «{}»",
+  "count_next": "التالي",
+  "count_bravo": "أحسنت! لقد عددت حتى 10!",
+    "count_pause": "إيقاف مؤقت",
+  "count_resume": "متابعة",
+  "count_paused": "متوقف مؤقتًا"
 }

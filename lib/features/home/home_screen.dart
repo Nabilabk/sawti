@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../core/language_sync.dart';
+import '../../core/time_of_day.dart';
 import '../../core/tts_service.dart';
 import '../../core/widgets/child_avatar.dart';
 import '../../core/widgets/pop_on_tap.dart';
@@ -443,15 +444,19 @@ bool _greetedThisLaunch = false;
 /// L'accueil a déjà été recouvert (par l'écran d'humeur) depuis
 /// l'ouverture de l'app. Global, comme le drapeau au-dessus : l'accueil
 /// est reconstruit quand la langue change.
-bool _homeWasCovered = false;
+bool _moodShownThisLaunch = false;
 
-/// Clé de traduction de la salutation selon l'heure :
-/// 5 h – 12 h bonjour, 12 h – 18 h bon après-midi, sinon bonsoir.
+/// Clé de traduction de la salutation selon le moment de la journée (même
+/// règle que la routine, voir time_of_day.dart). Avant 5 h, on dit
+/// encore « bonsoir ».
 String _greetingKey() {
-  final hour = DateTime.now().hour;
-  if (hour >= 5 && hour < 12) return 'profile.greeting_morning';
-  if (hour >= 12 && hour < 18) return 'profile.greeting_afternoon';
-  return 'profile.greeting_evening';
+  final now = DateTime.now();
+  if (now.hour < 5) return 'profile.greeting_evening';
+  return switch (momentOfDay(now)) {
+    'matin' => 'profile.greeting_morning',
+    'apres-midi' => 'profile.greeting_afternoon',
+    _ => 'profile.greeting_evening',
+  };
 }
 
 /// La mascotte (ou la photo) et la salutation selon l'heure (« Bonjour /
@@ -492,7 +497,11 @@ class _GreetingState extends ConsumerState<_Greeting>
     // salue pas, mais on retient qu'il a été recouvert. ModalRoute.of fait
     // reconstruire ce widget quand l'accueil redevient visible.
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) {
-      _homeWasCovered = true;
+      // Seul l'ecran d'humeur compte (pas la connexion, un dialogue,
+      // l'espace parent...) : sinon on saluerait avant lui.
+      if (GoRouter.of(context).state.uri.path.startsWith(AppRoutes.mood)) {
+        _moodShownThisLaunch = true;
+      }
       return;
     }
 
@@ -500,7 +509,7 @@ class _GreetingState extends ConsumerState<_Greeting>
     // MoodCheckInHost) : on attend qu'il soit passé, pour saluer en
     // arrivant sur l'accueil, dans les deux langues.
     final moodComing =
-        !_homeWasCovered &&
+        !_moodShownThisLaunch &&
         ref.read(settingsProvider).checkinHumeur &&
         MoodCheckIn.isDue(ref.read(sharedPreferencesProvider), child.id);
     if (moodComing) return;

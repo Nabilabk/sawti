@@ -16,5 +16,11 @@
   "preview_hint": "Touchez l'image pour écouter la voix.",
   "mood_checkin": "Comment je me sens ? (chaque jour)",
   "lock_mode": "Mode verrouillé",
-  "lock_mode_hint": "Plein écran. Pour sortir : appui long de 3 secondes sur le cadenas."
+  "lock_mode_hint": "Plein écran. Pour sortir : appui long de 3 secondes sur le cadenas.",
+    "theme_mode": "Thème",
+  "theme_auto": "Automatique",
+  "theme_light": "Toujours clair",
+  "theme_dark": "Toujours sombre",
+  "light_from": "Thème clair à partir de",
+  "dark_from": "Thème sombre à partir de"
 }
