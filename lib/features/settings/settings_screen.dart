@@ -3,14 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/pictogram_image.dart';
-import '../../core/tts_service.dart';
 import '../../core/time_of_day.dart';
+import '../../core/tts_service.dart';
 import '../../data/models/sensory_settings.dart';
 import '../../data/pictograms_data.dart';
-import 'settings_provider.dart';
 import '../calm/calm_strategies.dart';
+import 'settings_provider.dart';
 
-/// Écran où le parent adapte l'app à la sensibilité de son enfant.
+/// Écran où le parent adapte l'app à la sensibilité de son enfant. Les
+/// réglages sont rangés en cartes : son et voix, affichage, enfant, coin
+/// calme, et un aperçu en direct.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -56,223 +58,385 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final notifier = ref.read(settingsProvider.notifier);
-    final textTheme = Theme.of(context).textTheme;
     final strategies = ref.watch(calmStrategiesProvider);
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final muted = theme.colorScheme.outline;
 
     return Scaffold(
       appBar: AppBar(title: Text('settings.title'.tr())),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            SwitchListTile(
-              title: Text('settings.sound'.tr()),
-              value: settings.sonActive,
-              onChanged: notifier.setSonActive,
-            ),
-            ListTile(
-              title: Text('settings.volume'.tr()),
-              subtitle: Slider(
-                value: settings.volume,
-                onChanged: settings.sonActive ? notifier.setVolume : null,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                'settings.voice_speed'.tr(),
-                style: textTheme.titleMedium,
-              ),
-            ),
-            const SizedBox(height: 8),
-            SegmentedButton<VitesseVoix>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(
-                  value: VitesseVoix.lente,
-                  label: Text('settings.speed_slow'.tr()),
-                ),
-                ButtonSegment(
-                  value: VitesseVoix.normale,
-                  label: Text('settings.speed_normal'.tr()),
-                ),
-              ],
-              selected: {settings.vitesseVoix},
-              onSelectionChanged: (selection) =>
-                  notifier.setVitesseVoix(selection.first),
-            ),
-            const SizedBox(height: 8),
-            SwitchListTile(
-              title: Text('settings.animations'.tr()),
-              value: settings.animationsActives,
-              onChanged: notifier.setAnimationsActives,
-            ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                'settings.image_size'.tr(),
-                style: textTheme.titleMedium,
-              ),
-            ),
-            const SizedBox(height: 8),
-            SegmentedButton<TailleImages>(
-              showSelectedIcon: false,
-              segments: [
-                for (final taille in TailleImages.values)
-                  ButtonSegment(value: taille, label: Text(_sizeLabel(taille))),
-              ],
-              selected: {settings.tailleImages},
-              onSelectionChanged: (selection) =>
-                  notifier.setTailleImages(selection.first),
-            ),
-            SwitchListTile(
-              title: Text('settings.high_contrast'.tr()),
-              value: settings.contrasteEleve,
-              onChanged: notifier.setContrasteEleve,
-            ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                'settings.theme_mode'.tr(),
-                style: textTheme.titleMedium,
-              ),
-            ),
-            const SizedBox(height: 8),
-            SegmentedButton<ModeTheme>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(
-                  value: ModeTheme.auto,
-                  icon: const Icon(Icons.brightness_auto),
-                  label: Text('settings.theme_auto'.tr()),
-                ),
-                ButtonSegment(
-                  value: ModeTheme.clair,
-                  icon: const Icon(Icons.light_mode),
-                  label: Text('settings.theme_light'.tr()),
-                ),
-                ButtonSegment(
-                  value: ModeTheme.sombre,
-                  icon: const Icon(Icons.dark_mode),
-                  label: Text('settings.theme_dark'.tr()),
-                ),
-              ],
-              selected: {settings.modeTheme},
-              onSelectionChanged: (selection) =>
-                  notifier.setModeTheme(selection.first),
-            ),
-            // En automatique : les heures de passage, modifiables.
-            if (settings.modeTheme == ModeTheme.auto) ...[
-              ListTile(
-                leading: const Icon(Icons.wb_sunny_outlined),
-                title: Text('settings.light_from'.tr()),
-                trailing: Text(
-                  formatMinutes(settings.clairDe),
-                  style: textTheme.titleMedium,
-                ),
-                onTap: () =>
-                    _pickTime(context, settings.clairDe, notifier.setClairDe),
-              ),
-              ListTile(
-                leading: const Icon(Icons.nightlight_outlined),
-                title: Text('settings.dark_from'.tr()),
-                trailing: Text(
-                  formatMinutes(settings.sombreDe),
-                  style: textTheme.titleMedium,
-                ),
-                onTap: () =>
-                    _pickTime(context, settings.sombreDe, notifier.setSombreDe),
-              ),
-            ],
-            SwitchListTile(
-              title: Text('settings.mood_checkin'.tr()),
-              value: settings.checkinHumeur,
-              onChanged: notifier.setCheckinHumeur,
-            ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                'calm.thermo_strategies'.tr(),
-                style: textTheme.titleMedium,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: Text(
-                'calm.thermo_strategies_hint'.tr(),
-                style: textTheme.bodyMedium,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final s in CalmStrategy.parentChoices)
-                    FilterChip(
-                      avatar: SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: PictogramImage(s.picto),
+        child: Center(
+          // Sur ordinateur, on garde une largeur confortable à lire.
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                // --- Son et voix ---
+                _Section(
+                  icon: Icons.volume_up_rounded,
+                  title: 'settings.section_sound'.tr(),
+                  children: [
+                    _SwitchRow(
+                      title: 'settings.sound'.tr(),
+                      value: settings.sonActive,
+                      onChanged: notifier.setSonActive,
+                    ),
+                    _Label('settings.volume'.tr()),
+                    Row(
+                      children: [
+                        Icon(Icons.volume_mute_rounded, color: muted),
+                        Expanded(
+                          child: Slider(
+                            value: settings.volume,
+                            onChanged: settings.sonActive
+                                ? notifier.setVolume
+                                : null,
+                          ),
+                        ),
+                        Icon(Icons.volume_up_rounded, color: muted),
+                      ],
+                    ),
+                    _Label('settings.voice_speed'.tr()),
+                    SizedBox(
+                      width: double.infinity,
+                      child: SegmentedButton<VitesseVoix>(
+                        showSelectedIcon: false,
+                        segments: [
+                          ButtonSegment(
+                            value: VitesseVoix.lente,
+                            label: Text('settings.speed_slow'.tr()),
+                          ),
+                          ButtonSegment(
+                            value: VitesseVoix.normale,
+                            label: Text('settings.speed_normal'.tr()),
+                          ),
+                        ],
+                        selected: {settings.vitesseVoix},
+                        onSelectionChanged: (selection) =>
+                            notifier.setVitesseVoix(selection.first),
                       ),
-                      label: Text(s.label),
-                      selected: strategies.contains(s),
-                      onSelected: (on) => ref
-                          .read(calmStrategiesProvider.notifier)
-                          .toggle(s, on),
                     ),
-                ],
-              ),
-            ),
-            SwitchListTile(
-              title: Text('settings.lock_mode'.tr()),
-              subtitle: Text('settings.lock_mode_hint'.tr()),
-              value: settings.modeVerrouille,
-              onChanged: notifier.setModeVerrouille,
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'settings.preview'.tr(),
-              textAlign: TextAlign.center,
-              style: textTheme.titleMedium,
-            ),
-            const SizedBox(height: 16),
-            Center(
-              child: Semantics(
-                button: true,
-                label: 'settings.preview_hint'.tr(),
-                child: GestureDetector(
-                  onTap: () => _speakPreview(context, ref),
-                  child: AnimatedContainer(
-                    // Si les animations sont coupées, le changement est instantané.
-                    duration: settings.duration(
-                      const Duration(milliseconds: 300),
+                  ],
+                ),
+
+                // --- Affichage ---
+                _Section(
+                  icon: Icons.palette_outlined,
+                  title: 'settings.section_display'.tr(),
+                  children: [
+                    _SwitchRow(
+                      title: 'settings.animations'.tr(),
+                      value: settings.animationsActives,
+                      onChanged: notifier.setAnimationsActives,
                     ),
-                    width: settings.tailleImages.pixels,
-                    height: settings.tailleImages.pixels,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
+                    _SwitchRow(
+                      title: 'settings.high_contrast'.tr(),
+                      value: settings.contrasteEleve,
+                      onChanged: notifier.setContrasteEleve,
                     ),
-                    child: const PictogramImage(_previewImage),
+                    _Label('settings.image_size'.tr()),
+                    SizedBox(
+                      width: double.infinity,
+                      child: SegmentedButton<TailleImages>(
+                        showSelectedIcon: false,
+                        segments: [
+                          for (final taille in TailleImages.values)
+                            ButtonSegment(
+                              value: taille,
+                              label: Text(_sizeLabel(taille)),
+                            ),
+                        ],
+                        selected: {settings.tailleImages},
+                        onSelectionChanged: (selection) =>
+                            notifier.setTailleImages(selection.first),
+                      ),
+                    ),
+                    _Label('settings.theme_mode'.tr()),
+                    SizedBox(
+                      width: double.infinity,
+                      child: SegmentedButton<ModeTheme>(
+                        showSelectedIcon: false,
+                        segments: [
+                          ButtonSegment(
+                            value: ModeTheme.auto,
+                            icon: const Icon(Icons.brightness_auto),
+                            label: Text('settings.theme_auto'.tr()),
+                          ),
+                          ButtonSegment(
+                            value: ModeTheme.clair,
+                            icon: const Icon(Icons.light_mode),
+                            label: Text('settings.theme_light'.tr()),
+                          ),
+                          ButtonSegment(
+                            value: ModeTheme.sombre,
+                            icon: const Icon(Icons.dark_mode),
+                            label: Text('settings.theme_dark'.tr()),
+                          ),
+                        ],
+                        selected: {settings.modeTheme},
+                        onSelectionChanged: (selection) =>
+                            notifier.setModeTheme(selection.first),
+                      ),
+                    ),
+                    // En automatique : les heures de passage, modifiables.
+                    if (settings.modeTheme == ModeTheme.auto) ...[
+                      const SizedBox(height: 4),
+                      _TimeRow(
+                        icon: Icons.wb_sunny_outlined,
+                        title: 'settings.light_from'.tr(),
+                        time: formatMinutes(settings.clairDe),
+                        onTap: () => _pickTime(
+                          context,
+                          settings.clairDe,
+                          notifier.setClairDe,
+                        ),
+                      ),
+                      _TimeRow(
+                        icon: Icons.nightlight_outlined,
+                        title: 'settings.dark_from'.tr(),
+                        time: formatMinutes(settings.sombreDe),
+                        onTap: () => _pickTime(
+                          context,
+                          settings.sombreDe,
+                          notifier.setSombreDe,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+
+                // --- Pour l'enfant ---
+                _Section(
+                  icon: Icons.child_care_rounded,
+                  title: 'settings.section_child'.tr(),
+                  children: [
+                    _SwitchRow(
+                      title: 'settings.mood_checkin'.tr(),
+                      value: settings.checkinHumeur,
+                      onChanged: notifier.setCheckinHumeur,
+                    ),
+                    _SwitchRow(
+                      title: 'settings.lock_mode'.tr(),
+                      subtitle: 'settings.lock_mode_hint'.tr(),
+                      value: settings.modeVerrouille,
+                      onChanged: notifier.setModeVerrouille,
+                    ),
+                  ],
+                ),
+
+                // --- Coin calme ---
+                _Section(
+                  icon: Icons.spa_outlined,
+                  title: 'settings.section_calm'.tr(),
+                  children: [
+                    _Label('calm.thermo_strategies'.tr()),
+                    Text(
+                      'calm.thermo_strategies_hint'.tr(),
+                      style: textTheme.bodyMedium?.copyWith(color: muted),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final s in CalmStrategy.parentChoices)
+                          FilterChip(
+                            avatar: SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: PictogramImage(s.picto),
+                            ),
+                            label: Text(s.label),
+                            selected: strategies.contains(s),
+                            onSelected: (on) => ref
+                                .read(calmStrategiesProvider.notifier)
+                                .toggle(s, on),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+
+                // --- Aperçu en direct ---
+                _Section(
+                  icon: Icons.visibility_outlined,
+                  title: 'settings.preview'.tr(),
+                  children: [
+                    const SizedBox(height: 8),
+                    Center(
+                      child: Semantics(
+                        button: true,
+                        label: 'settings.preview_hint'.tr(),
+                        child: GestureDetector(
+                          onTap: () => _speakPreview(context, ref),
+                          child: AnimatedContainer(
+                            // Animations coupées : changement instantané.
+                            duration: settings.duration(
+                              const Duration(milliseconds: 300),
+                            ),
+                            width: settings.tailleImages.pixels,
+                            height: settings.tailleImages.pixels,
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: theme.colorScheme.primary,
+                                width: 2,
+                              ),
+                            ),
+                            child: const PictogramImage(_previewImage),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'settings.preview_hint'.tr(),
+                      textAlign: TextAlign.center,
+                      style: textTheme.bodyMedium?.copyWith(color: muted),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Une carte de réglages : une icône dans un rond coloré, un titre, puis
+/// son contenu.
+class _Section extends StatelessWidget {
+  const _Section({
+    required this.icon,
+    required this.title,
+    required this.children,
+  });
+
+  final IconData icon;
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 22, color: scheme.onPrimaryContainer),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
-              ),
+              ],
             ),
             const SizedBox(height: 8),
-            Text(
-              'settings.preview_hint'.tr(),
-              textAlign: TextAlign.center,
-              style: textTheme.bodyMedium,
-            ),
+            ...children,
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Petit titre d'un réglage dans une carte.
+class _Label extends StatelessWidget {
+  const _Label(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12, bottom: 8),
+      child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+    );
+  }
+}
+
+/// Un interrupteur sur toute la largeur de la carte.
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({
+    required this.title,
+    required this.value,
+    required this.onChanged,
+    this.subtitle,
+  });
+
+  final String title;
+  final String? subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(title),
+      subtitle: subtitle == null ? null : Text(subtitle!),
+      value: value,
+      onChanged: onChanged,
+    );
+  }
+}
+
+/// Une heure modifiable (thème automatique).
+class _TimeRow extends StatelessWidget {
+  const _TimeRow({
+    required this.icon,
+    required this.title,
+    required this.time,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String time;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(icon),
+      title: Text(title),
+      trailing: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: scheme.primaryContainer,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(
+          time,
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(color: scheme.onPrimaryContainer),
+        ),
+      ),
+      onTap: onTap,
     );
   }
 }

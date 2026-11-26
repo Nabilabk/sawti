@@ -22,6 +22,10 @@
   "theme_light": "فاتح دائمًا",
   "theme_dark": "داكن دائمًا",
   "light_from": "المظهر الفاتح ابتداءً من",
-  "dark_from": "المظهر الداكن ابتداءً من"
+  "dark_from": "المظهر الداكن ابتداءً من",
+  "section_sound": "الصوت والنطق",
+  "section_display": "العرض",
+  "section_child": "للطفل",
+  "section_calm": "ركن الهدوء"
 
 }

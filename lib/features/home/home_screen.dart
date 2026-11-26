@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
-import '../../app/theme.dart';
 import '../../core/language_sync.dart';
 import '../../core/time_of_day.dart';
 import '../../core/tts_service.dart';
@@ -89,22 +88,45 @@ class HomeScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   children: [
-                    Row(
-                      children: [
-                        const _ChildLanguageButton(),
-                        const SizedBox(width: 8),
-                        const Expanded(child: Center(child: _Greeting())),
-                        Row(
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        // Telephone : la salutation passe sous la ligne du haut,
+                        // sinon elle est coupee (« Bon... »).
+                        final narrow = constraints.maxWidth < 560;
+                        final actions = Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             const _StarButton(),
                             ParentLockButton(
-                              color: AppTheme.text,
+                              color: Theme.of(context).colorScheme.onSurface,
                               onUnlocked: () => context.go(AppRoutes.parent),
                             ),
                           ],
-                        ),
-                      ],
+                        );
+                        if (!narrow) {
+                          return Row(
+                            children: [
+                              const _ChildLanguageButton(),
+                              const SizedBox(width: 8),
+                              const Expanded(child: Center(child: _Greeting())),
+                              actions,
+                            ],
+                          );
+                        }
+                        return Column(
+                          children: [
+                            Row(
+                              children: [
+                                const _ChildLanguageButton(),
+                                const Spacer(),
+                                actions,
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            const _Greeting(),
+                          ],
+                        );
+                      },
                     ),
                     const SizedBox(height: 16),
                     Expanded(
@@ -578,7 +600,8 @@ class _GreetingState extends ConsumerState<_Greeting>
         Flexible(
           child: Text(
             _greetingKey().tr(args: [child.firstName]),
-            maxLines: 1,
+            maxLines: 2,
+            textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.titleLarge,
           ),

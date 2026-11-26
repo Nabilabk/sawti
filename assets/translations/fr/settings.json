@@ -22,5 +22,9 @@
   "theme_light": "Toujours clair",
   "theme_dark": "Toujours sombre",
   "light_from": "Thème clair à partir de",
-  "dark_from": "Thème sombre à partir de"
+  "dark_from": "Thème sombre à partir de",
+    "section_sound": "Son et voix",
+  "section_display": "Affichage",
+  "section_child": "Pour l'enfant",
+  "section_calm": "Coin calme"
 }
