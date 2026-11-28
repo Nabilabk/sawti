@@ -68,5 +68,16 @@
   "count_bravo": "Bravo ! Tu as compté jusqu'à 10 !" ,
   "count_pause": "Pause",
   "count_resume": "Reprendre",
-  "count_paused": "En pause"
+  "count_paused": "En pause",
+  "count_speak": "Je le dis",
+  "count_listening": "Je t'écoute…",
+  "count_voice_bravo": "Bravo ! Tu as dit {} !",
+  "count_try_again": "Essaie encore !",
+  "count_good_try": "Bien essayé ! On continue.",
+    "parent_notified": "On a prévenu ton parent.",
+  "alert_title": "Votre enfant a besoin de vous",
+  "alert_need_calin": "{} a besoin d'un câlin",
+    "alert_need_boire": "{} a besoin d'un verre d'eau",
+  "alert_at": "à {}",
+  "alert_ok": "J'y vais"
 }

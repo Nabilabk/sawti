@@ -15,6 +15,7 @@ import 'data/local/local_cache.dart';
 import 'features/settings/settings_provider.dart';
 import 'firebase_options.dart';
 import 'features/calm/calm_button.dart';
+import 'features/calm/alert_host.dart';
 import 'features/mood/mood_checkin_host.dart';
 import 'features/profile/child_theme.dart';
 import 'features/lock/child_lock_host.dart';
@@ -95,9 +96,12 @@ class AutismApp extends ConsumerWidget {
             router: ref.read(routerProvider),
             child: ChildLockHost(
               router: ref.read(routerProvider),
-              child: CalmButtonOverlay(
+              child: AlertHost(
                 router: ref.read(routerProvider),
-                child: child ?? const SizedBox.shrink(),
+                child: CalmButtonOverlay(
+                  router: ref.read(routerProvider),
+                  child: child ?? const SizedBox.shrink(),
+                ),
               ),
             ),
           ),

@@ -68,5 +68,16 @@
   "count_bravo": "أحسنت! لقد عددت حتى 10!",
     "count_pause": "إيقاف مؤقت",
   "count_resume": "متابعة",
-  "count_paused": "متوقف مؤقتًا"
+  "count_paused": "متوقف مؤقتًا",
+  "count_speak": "أقولها",
+  "count_listening": "أنا أستمع إليك…",
+  "count_voice_bravo": "أحسنت! قلت {}!",
+  "count_try_again": "حاول مرة أخرى!",
+  "count_good_try": "محاولة جيدة! لنكمل.",
+    "parent_notified": "لقد أخبرنا والديك.",
+  "alert_title": "طفلك يحتاج إليك",
+  "alert_need_calin": "{} يحتاج إلى حضن",
+    "alert_need_boire": "{} يحتاج إلى كوب ماء",
+  "alert_at": "على الساعة {}",
+  "alert_ok": "أنا قادم"
 }

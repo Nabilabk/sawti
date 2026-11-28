@@ -12,6 +12,7 @@ import '../../core/tts_service.dart';
 import '../../core/widgets/big_button.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/mood_repository.dart';
+import '../../data/repositories/alert_repository.dart';
 import '../settings/settings_provider.dart';
 import 'calm_strategies.dart';
 
@@ -318,6 +319,9 @@ class _HelpDialogState extends ConsumerState<_HelpDialog> {
   /// L'enfant a appuyé sur « J'ai fini ».
   bool _bravo = false;
 
+  /// Le parent a été prévenu (aide qui a besoin d'un adulte).
+  bool _notified = false;
+
   void _pick(CalmStrategy strategy) {
     if (strategy.opensScreen) {
       Navigator.of(context).pop(strategy);
@@ -327,6 +331,20 @@ class _HelpDialogState extends ConsumerState<_HelpDialog> {
     ref
         .read(ttsServiceProvider)
         .speak(strategy.say, context.locale.languageCode);
+    if (strategy.needsAdult) _notifyParent(strategy);
+  }
+
+  /// Envoie une alerte au parent : « votre enfant a besoin d'un câlin ».
+  void _notifyParent(CalmStrategy strategy) {
+    final repository = ref.read(alertRepositoryProvider);
+    final child = ref.read(selectedChildProvider);
+    if (repository == null || child == null) return;
+    repository.send(
+      childId: child.id,
+      need: strategy.id,
+      level: widget.level.level,
+    );
+    setState(() => _notified = true);
   }
 
   Future<void> _finish() async {
@@ -378,6 +396,23 @@ class _HelpDialogState extends ConsumerState<_HelpDialog> {
             textAlign: TextAlign.center,
             style: textTheme.headlineSmall,
           ),
+          if (_notified) ...[
+            const SizedBox(height: 12),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.mark_email_read_outlined),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'calm.parent_notified'.tr(),
+                    textAlign: TextAlign.center,
+                    style: textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 24),
           BigButton(
             label: 'calm.thermo_finished'.tr(),

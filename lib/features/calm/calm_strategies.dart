@@ -32,6 +32,9 @@ enum CalmStrategy {
       this == CalmStrategy.breathe ||
       this == CalmStrategy.listen ||
       this == CalmStrategy.play;
+
+  /// Cette aide a besoin d'un adulte : le parent est prévenu (alerte).
+  bool get needsAdult => this == CalmStrategy.hug || this == CalmStrategy.drink;
 }
 
 /// Les stratégies choisies par le parent pour les niveaux 4 et 5 (toutes
