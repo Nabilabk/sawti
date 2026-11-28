@@ -8,20 +8,26 @@ import 'package:just_audio/just_audio.dart';
 import '../../core/tts_service.dart';
 import '../../core/widgets/big_button.dart';
 import '../settings/settings_provider.dart';
+import 'number_listener.dart';
 
 /// Les deux façons de compter.
 enum _CountMode {
   /// Les nombres défilent tout seuls, lentement.
   auto,
 
-  /// L'enfant répète chaque nombre, puis touche « Suivant ».
+  /// L'enfant répète chaque nombre (avec sa voix 🎤, ou « Suivant »).
   repeat,
 }
+
+/// Ce que l'app a compris après que l'enfant a parlé.
+enum _Feedback { bravo, retry, goodTry }
 
 /// Compte de 1 à 10 avec des moutons : à chaque nombre, un mouton saute la
 /// barrière, la nuit, avec son numéro sur la laine. Le nombre est dit
 /// doucement (si le son est actif). En mode « Je répète », l'enfant redit
-/// le nombre puis touche « Suivant ». À 10 : bravo et applaudissements.
+/// le nombre : l'app l'écoute (🎤), dit bravo et applaudit s'il est juste,
+/// sinon l'encourage à réessayer. « Suivant » reste toujours possible.
+/// À 10 : bravo et applaudissements.
 class CountingScreen extends ConsumerStatefulWidget {
   const CountingScreen({super.key});
 
@@ -37,6 +43,9 @@ class _CountingScreenState extends ConsumerState<CountingScreen>
   /// Temps minimal entre deux nombres en mode automatique (saut compris).
   static const _step = Duration(milliseconds: 3000);
 
+  /// Essais de voix avant de passer quand même au nombre suivant.
+  static const _maxTries = 2;
+
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: _jump,
@@ -49,7 +58,16 @@ class _CountingScreenState extends ConsumerState<CountingScreen>
   bool _finished = false;
   bool _paused = false;
 
-  /// En mode « Je répète » : terminé quand l'enfant touche « Suivant ».
+  /// L'appareil sait reconnaître la voix (sinon : seulement « Suivant »).
+  /// L'ecouteur, garde dans un champ : ref est interdit dans dispose().
+  late final NumberListener _listener;
+
+  bool _micAvailable = false;
+  bool _listening = false;
+  int _tries = 0;
+  _Feedback? _feedback;
+
+  /// En mode « Je répète » : terminé quand on passe au nombre suivant.
   Completer<void>? _next;
 
   /// Terminé quand on touche « Reprendre ».
@@ -60,10 +78,24 @@ class _CountingScreenState extends ConsumerState<CountingScreen>
   int _run = 0;
 
   @override
+  void initState() {
+    super.initState();
+    _listener = ref.read(numberListenerProvider);
+    _checkMic();
+  }
+
+  /// Demande si la reconnaissance vocale est possible (pour afficher 🎤).
+  Future<void> _checkMic() async {
+    final available = await _listener.init();
+    if (mounted) setState(() => _micAvailable = available);
+  }
+
+  @override
   void dispose() {
     _run++;
     _next?.complete();
     _resume?.complete();
+    _listener.stop();
     _controller.dispose();
     super.dispose();
   }
@@ -102,9 +134,10 @@ class _CountingScreenState extends ConsumerState<CountingScreen>
     }
   }
 
-  /// Arrête le comptage et revient au choix du mode.
+  /// Arrête le comptage (et le micro) et revient au choix du mode.
   void _stopCounting() {
     _run++;
+    _listener.stop();
     _next?.complete();
     _next = null;
     final resume = _resume;
@@ -116,8 +149,67 @@ class _CountingScreenState extends ConsumerState<CountingScreen>
       _running = false;
       _paused = false;
       _finished = false;
+      _listening = false;
+      _feedback = null;
       _n = 0;
     });
+  }
+
+  /// Passe au nombre suivant (bouton « Suivant », ou après la voix).
+  void _goNext() {
+    _listener.stop();
+    final next = _next;
+    if (next != null && !next.isCompleted) next.complete();
+  }
+
+  /// L'enfant touche 🎤 et dit le nombre : on vérifie ce qu'il a dit.
+  Future<void> _listen() async {
+    final next = _next;
+    if (next == null || _listening) return;
+    final language = context.locale.languageCode;
+    final tts = ref.read(ttsServiceProvider);
+    final expected = _n;
+
+    setState(() {
+      _listening = true;
+      _feedback = null;
+    });
+    final heard = await ref
+        .read(numberListenerProvider)
+        .listenOnce(language: language, expected: expected);
+    if (!mounted || _next != next) return;
+
+    final ok = heard != null && saidNumber(heard, expected, language);
+    final tries = _tries + 1;
+    final feedback = ok
+        ? _Feedback.bravo
+        : (tries >= _maxTries ? _Feedback.goodTry : _Feedback.retry);
+    setState(() {
+      _listening = false;
+      _tries = tries;
+      _feedback = feedback;
+    });
+
+    switch (feedback) {
+      case _Feedback.bravo:
+        await tts.speak(
+          'calm.count_voice_bravo'.tr(args: ['$expected']),
+          language,
+        );
+      case _Feedback.goodTry:
+        await tts.speak('calm.count_good_try'.tr(), language);
+      case _Feedback.retry:
+        await tts.speak('calm.count_try_again'.tr(), language);
+    }
+    await _waitVoice(tts);
+    if (!mounted || _next != next) return;
+    // Nombre bien dit : de doux applaudissements avant de continuer.
+    if (feedback == _Feedback.bravo) {
+      await _playApplause();
+      if (!mounted || _next != next) return;
+    }
+    // Bravo, ou 2 essais : on passe tout seul au nombre suivant.
+    if (feedback != _Feedback.retry) _goNext();
   }
 
   Future<void> _count() async {
@@ -137,7 +229,11 @@ class _CountingScreenState extends ConsumerState<CountingScreen>
       await _waitIfPaused(token);
       if (!mounted || token != _run) return;
 
-      setState(() => _n = i);
+      setState(() {
+        _n = i;
+        _tries = 0;
+        _feedback = null;
+      });
       final start = DateTime.now();
       unawaited(tts.speak('$i', language));
 
@@ -151,12 +247,15 @@ class _CountingScreenState extends ConsumerState<CountingScreen>
       if (!mounted || token != _run) return;
 
       if (_mode == _CountMode.repeat) {
-        // « À toi ! » : on attend que l'enfant touche « Suivant ».
+        // « À toi ! » : l'enfant dit le nombre (🎤) ou touche « Suivant ».
         final next = Completer<void>();
         setState(() => _next = next);
         await next.future;
         if (!mounted || token != _run) return;
-        setState(() => _next = null);
+        setState(() {
+          _next = null;
+          _listening = false;
+        });
       } else {
         final rest = _step - DateTime.now().difference(start);
         if (rest > Duration.zero) await _sleep(rest, token);
@@ -189,46 +288,100 @@ class _CountingScreenState extends ConsumerState<CountingScreen>
     }
   }
 
+  /// Le texte de la bulle « À toi ! », selon ce qui s'est passé.
+  String _bubbleText() => switch (_feedback) {
+    null =>
+      _listening
+          ? 'calm.count_listening'.tr()
+          : 'calm.count_your_turn'.tr(args: ['$_n']),
+    _Feedback.bravo => 'calm.count_voice_bravo'.tr(args: ['$_n']),
+    _Feedback.retry => 'calm.count_try_again'.tr(),
+    _Feedback.goodTry => 'calm.count_good_try'.tr(),
+  };
+
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final theme = Theme.of(context);
-    final primary = theme.colorScheme.primary;
+    final scheme = theme.colorScheme;
+    final primary = scheme.primary;
     final next = _next;
 
     final Widget controls;
     if (next != null) {
-      // Mode « Je répète » : bulle « À toi ! », « Suivant » et « Arrêter ».
+      // Mode « Je répète » : bulle, 🎤, « Suivant » et « Arrêter ».
+      final bubbleColor = switch (_feedback) {
+        _Feedback.bravo => const Color(0xFFDDF3DD),
+        _Feedback.retry => const Color(0xFFFFF1C9),
+        _ => scheme.primaryContainer,
+      };
       controls = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
+          AnimatedContainer(
+            duration: settings.duration(const Duration(milliseconds: 250)),
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer,
+              color: bubbleColor,
               borderRadius: BorderRadius.circular(32),
             ),
-            child: Text(
-              'calm.count_your_turn'.tr(args: ['$_n']),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                color: theme.colorScheme.onPrimaryContainer,
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_feedback == _Feedback.bravo)
+                  const Padding(
+                    padding: EdgeInsetsDirectional.only(end: 8),
+                    child: Icon(Icons.check_circle, color: Color(0xFF3E9A5A)),
+                  ),
+                Flexible(
+                  child: Text(
+                    _bubbleText(),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      color: _feedback == null
+                          ? scheme.onPrimaryContainer
+                          : const Color(0xFF2E3A46),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 16),
-          BigButton(
-            label: 'calm.count_next'.tr(),
-            icon: Icons.arrow_forward,
-            onPressed: () {
-              if (!next.isCompleted) next.complete();
-            },
-          ),
-          const SizedBox(height: 8),
-          TextButton.icon(
-            onPressed: _stopCounting,
-            icon: const Icon(Icons.stop),
-            label: Text('calm.stop'.tr()),
+          if (_micAvailable) ...[
+            BigButton(
+              label: _listening
+                  ? 'calm.count_listening'.tr()
+                  : 'calm.count_speak'.tr(),
+              icon: _listening ? Icons.hearing : Icons.mic,
+              onPressed: _listening || _feedback == _Feedback.bravo
+                  ? null
+                  : _listen,
+            ),
+            const SizedBox(height: 8),
+          ],
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            children: [
+              if (_micAvailable)
+                OutlinedButton.icon(
+                  onPressed: _goNext,
+                  icon: const Icon(Icons.arrow_forward),
+                  label: Text('calm.count_next'.tr()),
+                )
+              else
+                BigButton(
+                  label: 'calm.count_next'.tr(),
+                  icon: Icons.arrow_forward,
+                  onPressed: _goNext,
+                ),
+              TextButton.icon(
+                onPressed: _stopCounting,
+                icon: const Icon(Icons.stop),
+                label: Text('calm.stop'.tr()),
+              ),
+            ],
           ),
         ],
       );
