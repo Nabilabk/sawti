@@ -18,7 +18,7 @@ class AppTheme {
 
   /// Rayon des coins arrondis (boutons, cartes).
   static const double radius = 24;
-  
+
   /// Police ronde de l'espace enfant (français et arabe).
   static const String childFont = 'BalooBhaijaan2';
 
@@ -34,9 +34,6 @@ class AppTheme {
       surface: background,
       onSurface: text,
     );
-    
-  
-  
 
     final textTheme = _textTheme();
 
@@ -84,7 +81,8 @@ class AppTheme {
       ),
     );
   }
-    /// Thème à contraste élevé : fond blanc, texte noir.
+
+  /// Thème à contraste élevé : fond blanc, texte noir.
   static ThemeData get highContrast {
     final base = light;
     final textTheme = base.textTheme.apply(
@@ -108,27 +106,28 @@ class AppTheme {
       ),
     );
   }
-    /// Thème sombre : fond gris foncé doux, texte clair.
-    /// Thème sombre doux, pour le soir : fond bleu nuit, couleurs atténuées.
+
+  /// Thème sombre : fond gris foncé doux, texte clair.
+  /// Thème sombre doux, pour le soir : fond bleu nuit, couleurs atténuées.
   static ThemeData get dark => _dark(
-        background: const Color(0xFF1B2440),
-        card: const Color(0xFF253157),
-        foreground: const Color(0xFFE4E9F2),
-        primary: const Color(0xFF8FAFD3),
-        onPrimary: const Color(0xFF101828),
-      );
+    background: const Color(0xFF1B2440),
+    card: const Color(0xFF253157),
+    foreground: const Color(0xFFE4E9F2),
+    primary: const Color(0xFF8FAFD3),
+    onPrimary: const Color(0xFF101828),
+  );
 
   /// Thème sombre à contraste élevé : fond noir, texte blanc.
   static ThemeData get darkHighContrast => _dark(
-        background: Colors.black,
-        card: const Color(0xFF1A1A1A),
-        foreground: Colors.white,
-        primary: const Color(0xFF9CC8F0),
-        onPrimary: Colors.black,
-      );
+    background: Colors.black,
+    card: const Color(0xFF1A1A1A),
+    foreground: Colors.white,
+    primary: const Color(0xFF9CC8F0),
+    onPrimary: Colors.black,
+  );
 
   /// Choisit le thème selon les réglages sensoriels.
-    /// Choisit le thème selon les réglages sensoriels, coloré avec la couleur
+  /// Choisit le thème selon les réglages sensoriels, coloré avec la couleur
   /// préférée de l'enfant ([accent]). Avec le contraste élevé, la couleur
   /// n'est pas appliquée : on garde le bleu foncé, plus lisible.
   static ThemeData forSettings({
@@ -146,29 +145,52 @@ class AppTheme {
     return withAccent(theme, accent);
   }
 
-  /// [base] avec [accent] sur les boutons et les en-têtes.
+  /// [base] coloré avec la couleur de l'enfant ([accent]) : tout le schéma
+  /// de couleurs (boutons, conteneurs, contours…) est généré à partir
+  /// d'elle (ColorScheme.fromSeed), en gardant le fond et le texte du
+  /// thème. Le soir (thème sombre), la même couleur est un peu éclaircie
+  /// pour rester lisible sur le fond bleu nuit.
   static ThemeData withAccent(ThemeData base, Color accent) {
-    // Texte foncé sur une couleur claire, blanc sur une couleur foncée.
-    final onAccent =
-        ThemeData.estimateBrightnessForColor(accent) == Brightness.dark
-            ? Colors.white
-            : text;
+    final dark = base.brightness == Brightness.dark;
+    final hsl = HSLColor.fromColor(accent);
+    final primary = dark
+        ? hsl.withLightness(hsl.lightness.clamp(0.65, 0.80)).toColor()
+        : accent;
+    final scheme = ColorScheme.fromSeed(
+      seedColor: primary,
+      brightness: base.brightness,
+      primary: primary,
+      onPrimary: _readableOn(primary),
+      surface: base.colorScheme.surface,
+      onSurface: base.colorScheme.onSurface,
+    );
     return base.copyWith(
-      colorScheme: base.colorScheme.copyWith(
-        primary: accent,
-        onPrimary: onAccent,
-        primaryContainer: accent.withValues(alpha: 0.3),
-      ),
+      colorScheme: scheme,
       appBarTheme: base.appBarTheme.copyWith(
         // En-tête teinté de la couleur préférée, sans être criard.
         backgroundColor: Color.alphaBlend(
-          accent.withValues(alpha: 0.25),
+          primary.withValues(alpha: 0.25),
           base.scaffoldBackgroundColor,
         ),
       ),
     );
   }
-  
+
+  /// Blanc ou texte foncé : celui qui contraste le mieux avec [color].
+  static Color _readableOn(Color color) {
+    double ratio(Color a, Color b) {
+      final la = a.computeLuminance();
+      final lb = b.computeLuminance();
+      final hi = la > lb ? la : lb;
+      final lo = la > lb ? lb : la;
+      return (hi + 0.05) / (lo + 0.05);
+    }
+
+    return ratio(color, Colors.white) >= ratio(color, text)
+        ? Colors.white
+        : text;
+  }
+
   static ThemeData _dark({
     required Color background,
     required Color card,

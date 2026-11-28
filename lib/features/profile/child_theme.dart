@@ -11,5 +11,6 @@ final childThemeProvider = Provider<Color?>((ref) {
   final key = ref.watch(
     selectedChildProvider.select((child) => child?.favoriteColor ?? ''),
   );
-  return favoriteColors[key];
+  // Une des 5 couleurs proposées, ou une couleur libre (#RRGGBB).
+  return colorFromProfile(key);
 });

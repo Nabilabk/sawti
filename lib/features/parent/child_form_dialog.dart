@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flex_color_picker/flex_color_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -118,6 +119,143 @@ class _ChildFormDialogState extends ConsumerState<_ChildFormDialog> {
       _avatar = '';
       _photoError = null;
     });
+  }
+
+  /// Roue de couleurs pour choisir n'importe quelle couleur, avec un aperçu
+  /// en direct (jour et soir). La couleur est adoucie et rendue lisible
+  /// avant d'être enregistrée.
+  Future<void> _pickCustomColor() async {
+    var raw = colorFromProfile(_color) ?? AppTheme.primary;
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final prepared = prepareChildColor(raw);
+          Widget preview(bool dark) {
+            final theme = AppTheme.withAccent(
+              dark ? AppTheme.dark : AppTheme.light,
+              prepared.color,
+            );
+            return Expanded(
+              child: Theme(
+                data: theme,
+                child: Builder(
+                  builder: (context) {
+                    final scheme = Theme.of(context).colorScheme;
+                    return Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: theme.scaffoldBackgroundColor,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: scheme.primary, width: 3),
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            dark
+                                ? 'profile.color_preview_dark'.tr()
+                                : 'profile.color_preview_light'.tr(),
+                            style: theme.textTheme.labelMedium,
+                          ),
+                          const SizedBox(height: 6),
+                          CircleAvatar(
+                            radius: 18,
+                            backgroundColor: scheme.primaryContainer,
+                            child: Icon(
+                              Icons.face,
+                              color: scheme.onPrimaryContainer,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            decoration: BoxDecoration(
+                              color: scheme.primary,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              'common.communicate'.tr(),
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: scheme.onPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            );
+          }
+
+          return AlertDialog(
+            title: Text('profile.color_pick_title'.tr()),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ColorPicker(
+                    color: raw,
+                    onColorChanged: (color) =>
+                        setDialogState(() => raw = color),
+                    pickersEnabled: const {
+                      ColorPickerType.wheel: true,
+                      ColorPickerType.primary: false,
+                      ColorPickerType.accent: false,
+                      ColorPickerType.both: false,
+                      ColorPickerType.bw: false,
+                      ColorPickerType.custom: false,
+                    },
+                    enableShadesSelection: false,
+                    wheelDiameter: 220,
+                    padding: EdgeInsets.zero,
+                  ),
+                  const SizedBox(height: 12),
+                  // Aperçu en direct : l'accueil de l'enfant, le jour et le
+                  // soir.
+                  Row(
+                    children: [
+                      preview(false),
+                      const SizedBox(width: 12),
+                      preview(true),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    prepared.adjusted
+                        ? 'profile.color_adjusted'.tr()
+                        : 'profile.color_soft_note'.tr(),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: prepared.adjusted
+                          ? Theme.of(context).colorScheme.error
+                          : null,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text('common.cancel'.tr()),
+              ),
+              FilledButton(
+                onPressed: () =>
+                    Navigator.of(context).pop(colorToProfile(prepared.color)),
+                child: Text('profile.color_ok'.tr()),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (picked != null && mounted) setState(() => _color = picked);
   }
 
   void _submit() {
@@ -366,6 +504,23 @@ class _ChildFormDialogState extends ConsumerState<_ChildFormDialog> {
                           ? const Icon(Icons.check, color: AppTheme.text)
                           : null,
                     ),
+                  // La couleur libre déjà choisie (si ce n'est pas une des 5).
+                  if (!favoriteColors.containsKey(_color))
+                    if (colorFromProfile(_color) case final custom?)
+                      _ChoiceCircle(
+                        label: 'profile.color_custom'.tr(),
+                        selected: true,
+                        color: custom,
+                        onTap: _pickCustomColor,
+                        child: const Icon(Icons.check, color: AppTheme.text),
+                      ),
+                  // N'importe quelle couleur, avec la roue.
+                  _ChoiceCircle(
+                    label: 'profile.color_custom'.tr(),
+                    selected: false,
+                    onTap: _pickCustomColor,
+                    child: const Icon(Icons.colorize, size: 26),
+                  ),
                 ],
               ),
             ],

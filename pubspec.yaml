@@ -74,6 +74,7 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   camera: ^0.12.2
   speech_to_text: ^7.5.0
+  flex_color_picker: ^4.0.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

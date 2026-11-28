@@ -77,6 +77,13 @@
   "creator_acc_casque": "سماعات",
   "creator_acc_etoile": "نجمة",
   "creator_freckles": "نمش",
-  "creator_background": "الخلفية"
+  "creator_background": "الخلفية",
+    "color_custom": "لون آخر",
+  "color_pick_title": "اختر لونًا",
+  "color_preview_light": "في النهار",
+  "color_preview_dark": "في المساء",
+  "color_ok": "اختيار",
+  "color_soft_note": "يُخفَّف اللون تلقائيًا ليبقى هادئًا.",
+  "color_adjusted": "كان هذا اللون صعب القراءة: لقد عدّلناه لتبقى النصوص سهلة القراءة."
 
 }
