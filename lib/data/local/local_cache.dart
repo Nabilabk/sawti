@@ -26,11 +26,19 @@ class LocalCache {
   static const String notesBox = 'notes';
   static const String goalsBox = 'goals';
 
+  /// Phrases de « Parler » et tableaux « Je choisis » : rangés comme des
+  /// listes de `Map` (pas d'adaptateur), clé = id de l'enfant.
+  static const String sentencesBox = 'sentences';
+  static const String choiceBoardsBox = 'choice_boards';
+
+  /// Catégories créées par le parent (aussi des `Map`).
+  static const String categoriesBox = 'categories';
+
   /// Écritures pas encore envoyées à Firestore (voir `SyncService`).
   static const String pendingBox = 'pending';
 
   /// À augmenter à chaque changement d'un adaptateur Hive.
-  static const int schemaVersion = 13;
+  static const int schemaVersion = 15;
 
   /// Petite boîte qui garde [schemaVersion].
   static const String _metaBox = 'meta';
@@ -43,6 +51,9 @@ class LocalCache {
     storiesBox,
     notesBox,
     goalsBox,
+    sentencesBox,
+    choiceBoardsBox,
+    categoriesBox,
     pendingBox,
   ];
 
@@ -114,8 +125,15 @@ class LocalCache {
       progressBox,
       storiesBox,
       notesBox,
+      sentencesBox,
+      choiceBoardsBox,
+      categoriesBox,
     ]) {
       if (Hive.isBoxOpen(box)) await Hive.box<dynamic>(box).delete(childId);
+    }
+    // Historique des choix « Je choisis » : clé `{childId}|choix`.
+    if (Hive.isBoxOpen(choiceBoardsBox)) {
+      await Hive.box<dynamic>(choiceBoardsBox).delete('$childId|choix');
     }
     // Objectifs : une clé par semaine, `{childId}|{semaine}`.
     if (Hive.isBoxOpen(goalsBox)) {

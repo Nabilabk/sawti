@@ -1,5 +1,7 @@
 {
   "title": "ألعاب",
+  "welcome": "بماذا نلعب؟",
+  "welcome_hint": "المس لعبة لتبدأ.",
   "titles": {
     "emotions": "المشاعر",
     "memoire": "الذاكرة",

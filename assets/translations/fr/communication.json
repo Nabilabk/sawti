@@ -20,6 +20,74 @@
     "lieux": "Lieux",
     "personnes": "Personnes",
     "réponses": "Réponses",
-    "besoins": "Besoins"
+    "besoins": "Besoins",
+    "mots": "Mots",
+    "aliments": "Aliments",
+    "activités": "Activités",
+    "actions": "Actions"
+  },
+  "sentence": {
+    "hint": "Touche les images pour faire une phrase.",
+    "read": "Lire",
+    "clear": "Tout effacer",
+    "remove_last": "Effacer le dernier",
+    "favorite": "Garder en favori",
+    "unfavorite": "Retirer des favoris",
+    "favorites": "Favoris",
+    "favorites_empty": "Touche le cœur pour garder une phrase ici.",
+    "my_sentences": "Mes phrases",
+    "full": "La phrase est pleine (7 images)."
+  },
+  "parent": {
+    "title": "Phrases prêtes",
+    "subtitle": "Elles apparaissent dans les favoris de l'enfant.",
+    "new": "Nouvelle phrase",
+    "save": "Enregistrer",
+    "save_error": "La phrase n'a pas pu être enregistrée.",
+    "ready": "Phrases préparées",
+    "ready_empty": "Aucune phrase prête. Créez par exemple « J'ai besoin d'aide ».",
+    "child_sentences": "Phrases les plus utilisées par l'enfant",
+    "child_empty": "L'enfant n'a pas encore lu de phrase.",
+    "delete_title": "Supprimer « {} » ?"
+  },
+  "steps": {
+    "who": "Qui ?",
+    "action": "Action",
+    "complement": "Quoi ? Où ?",
+    "link": "Et après"
+  },
+  "questions": {
+    "who": "Qui ?",
+    "action": "Fait quoi ?",
+    "what": "Quoi ?",
+    "where": "Où ?",
+    "how": "Comment ?",
+    "with": "Avec qui ? Avec quoi ?",
+    "for": "Pour qui ? Pour quoi faire ?",
+    "link": "Tu peux lire ta phrase, ou continuer."
+  },
+  "groups": {
+    "pronouns": "Moi, toi…",
+    "persons": "Personnes",
+    "quick": "Mots rapides",
+    "actions": "Actions",
+    "foods": "Aliments",
+    "drinks": "Boissons",
+    "games": "Jeux",
+    "things": "Objets",
+    "places": "Lieux",
+    "adjectives": "Je me sens",
+    "feelings": "J'ai…",
+    "links": "Petits mots"
+  },
+  "modes": {
+    "guided": "Ma phrase",
+    "favorites": "Favoris",
+    "all": "Toutes les images"
+  },
+  "guided": {
+    "one": "Choisis une seule image.",
+    "complete": "Ta phrase est prête : touche « Lire ».",
+    "all_hint": "Touche une image : je dis le mot."
   }
 }

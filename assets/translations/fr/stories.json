@@ -86,5 +86,7 @@
   },
   "auto_play": "Lecture automatique",
   "auto_pause": "Mettre en pause",
-  "read_again_page": "Relire la phrase"
+  "read_again_page": "Relire la phrase",
+  "welcome": "Quelle histoire veux-tu ?",
+  "welcome_hint": "Touche une histoire pour la lire."
 }

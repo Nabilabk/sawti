@@ -4,13 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
-import '../../app/theme.dart';
 import '../../core/pictogram_image.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/loading_view.dart';
+import '../../core/widgets/pop_on_tap.dart';
 import '../../data/models/story.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/story_repository.dart';
+import '../boards/train_page.dart';
+import '../counting/train_widgets.dart';
 
 /// Les histoires de l'enfant : une grande carte par histoire, avec pour
 /// couverture l'image de la première page.
@@ -46,9 +48,11 @@ class StoriesListScreen extends ConsumerWidget {
       );
     }
 
-    return Scaffold(
-      appBar: AppBar(title: Text('stories.title'.tr())),
-      body: SafeArea(child: body),
+    return TrainPage(
+      title: 'stories.title'.tr(),
+      bubble: 'stories.welcome'.tr(),
+      bubbleHint: 'stories.welcome_hint'.tr(),
+      child: body,
     );
   }
 }
@@ -58,28 +62,33 @@ class _StoriesGrid extends StatelessWidget {
 
   final List<Story> stories;
 
+  /// Couleurs des cartes, l'une après l'autre (comme les gares).
+  static const _tints = [
+    Color(0xFFFFF1C9),
+    Color(0xFFDDF3DD),
+    Color(0xFFDCEBFA),
+    Color(0xFFFBE1EA),
+    TrainColors.violetPale,
+  ];
+
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 900
-            ? 4
-            : constraints.maxWidth >= 500
-            ? 2
-            : 1;
-        return GridView.count(
-          padding: const EdgeInsets.all(24),
-          crossAxisCount: columns,
-          mainAxisSpacing: 24,
-          crossAxisSpacing: 24,
-          childAspectRatio: columns == 1 ? 1.25 : 0.85,
-          children: [
-            for (final story in stories)
-              _StoryCard(
-                story: story,
-                onTap: () => context.go(AppRoutes.readStory(story.id)),
-              ),
-          ],
+    return GridView.builder(
+      // En bas : la place du nuage du coin calme.
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 300,
+        mainAxisSpacing: 16,
+        crossAxisSpacing: 16,
+        mainAxisExtent: 270,
+      ),
+      itemCount: stories.length,
+      itemBuilder: (context, index) {
+        final story = stories[index];
+        return _StoryCard(
+          story: story,
+          tint: _tints[index % _tints.length],
+          onTap: () => context.go(AppRoutes.readStory(story.id)),
         );
       },
     );
@@ -87,56 +96,73 @@ class _StoriesGrid extends StatelessWidget {
 }
 
 class _StoryCard extends StatelessWidget {
-  const _StoryCard({required this.story, required this.onTap});
+  const _StoryCard({
+    required this.story,
+    required this.tint,
+    required this.onTap,
+  });
 
   final Story story;
+  final Color tint;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              Expanded(
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(AppTheme.radius),
+    return PopOnTap(
+      scale: 1.03,
+      child: Container(
+        decoration: trainCard(),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(26),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: tint,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: story.cover.isEmpty
+                          ? const Icon(
+                              Icons.menu_book_rounded,
+                              size: 80,
+                              color: TrainColors.violet,
+                            )
+                          : PictogramImage(story.cover),
+                    ),
                   ),
-                  child: story.cover.isEmpty
-                      ? const Icon(
-                          Icons.menu_book_rounded,
-                          size: 96,
-                          color: AppTheme.primary,
-                        )
-                      : PictogramImage(story.cover),
-                ),
+                  const SizedBox(height: 8),
+                  Text(
+                    story.titre(context.locale.languageCode),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: TrainColors.ink,
+                      height: 1.15,
+                    ),
+                  ),
+                  Text(
+                    'stories.pages_count'.tr(
+                      namedArgs: {'count': '${story.pages.length}'},
+                    ),
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: const Color(0xFF4E5B66),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              Text(
-                story.titre(context.locale.languageCode),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'stories.pages_count'.tr(
-                  namedArgs: {'count': '${story.pages.length}'},
-                ),
-                style: textTheme.bodyMedium,
-              ),
-            ],
+            ),
           ),
         ),
       ),

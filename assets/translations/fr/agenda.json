@@ -25,5 +25,7 @@
   "withStory": "avec une histoire",
   "myWeek": "Ma semaine",
   "weekEmpty": "Rien de spécial cette semaine.",
-  "today": "Aujourd'hui"
+  "today": "Aujourd'hui",
+  "nothingToday": "Rien de spécial aujourd'hui.",
+  "tapHint": "Touche une image pour écouter."
 }

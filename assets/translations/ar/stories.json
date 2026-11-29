@@ -86,5 +86,7 @@
   },
   "auto_play": "قراءة تلقائية",
   "auto_pause": "إيقاف مؤقت",
-  "read_again_page": "أعد قراءة الجملة"
+  "read_again_page": "أعد قراءة الجملة",
+  "welcome": "أي قصة تريد؟",
+  "welcome_hint": "المس قصة لتقرأها."
 }

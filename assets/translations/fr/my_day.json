@@ -9,9 +9,10 @@
   "completed": "Terminé",
   "inProgress": "En cours",
   "upcoming": "À venir",
-    "load_error": "Impossible de charger la routine pour l'instant.",
+  "load_error": "Impossible de charger la routine pour l'instant.",
   "no_routine": "Pas encore de routine, demande à papa ou maman.",
   "bravo": "Bravo !",
   "restart": "Recommencer",
-  "done": "Fini !"
+  "done": "Fini !",
+  "press_done": "Quand c'est fini, touche « Fini ! »."
 }

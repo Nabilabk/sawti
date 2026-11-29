@@ -49,6 +49,7 @@ class Routine {
     required this.moment,
     required this.steps,
     this.reminder,
+    this.rewardIds = const [],
     this.progressDate = '',
     this.progressSteps = 0,
   });
@@ -66,6 +67,13 @@ class Routine {
   /// Heure du rappel au parent, `HH:mm` (par exemple `07:30`), ou `null`
   /// pour aucun rappel. Champ `rappel` dans Firestore.
   final String? reminder;
+
+  /// Récompenses proposées à la fin (« D'abord » la routine, « Ensuite »
+  /// la récompense que l'enfant choisit) : ids de pictogrammes, 4 au plus.
+  /// Champ `recompenses` dans Firestore.
+  final List<String> rewardIds;
+
+  static const int maxRewards = 4;
 
   /// Jour (`AAAA-MM-JJ`) et nombre d'étapes faites ce jour-là : champ
   /// `avancement` dans Firestore. Gardé en ligne pour ne pas repartir de
@@ -89,6 +97,7 @@ class Routine {
       'moment': moment,
       'steps': [for (final step in steps) step.toMap()],
       if (reminder != null) 'rappel': reminder,
+      if (rewardIds.isNotEmpty) 'recompenses': rewardIds,
       if (progressDate.isNotEmpty)
         'avancement': {'date': progressDate, 'etapes': progressSteps},
     };
@@ -106,6 +115,9 @@ class Routine {
           RoutineStep.fromMap(Map<String, dynamic>.from(step as Map)),
       ],
       reminder: map['rappel'] as String?,
+      rewardIds: [
+        for (final id in map['recompenses'] as List? ?? const []) '$id',
+      ],
       progressDate: progress is Map ? progress['date'] as String? ?? '' : '',
       progressSteps: progress is Map
           ? (progress['etapes'] as num?)?.toInt() ?? 0

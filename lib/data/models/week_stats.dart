@@ -97,6 +97,7 @@ class WeekStats {
     add('jours.$day.etoiles', progress.stars);
     if (progress.isRoutine) add('jours.$day.routines', 1);
     if (progress.isStory) add('jours.$day.histoires', 1);
+    if (progress.isSentence) add('jours.$day.phrases', 1);
     if (progress.isGame) {
       add('jours.$day.parties', 1);
       if (progress.level > 0) {
