@@ -12,6 +12,10 @@ import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/pictogram_repository.dart';
 import '../../data/repositories/routine_repository.dart';
 import '../../data/repositories/story_repository.dart';
+import '../../data/sentence_words.dart';
+import '../boards/pictogram_picker.dart';
+import '../boards/reward_widgets.dart';
+import '../communication/sentence_state.dart';
 import '../stories/parent/stories_manage_screen.dart';
 
 /// Création ou modification d'une routine de l'enfant actif : nom,
@@ -59,6 +63,9 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
 
   /// Heure du rappel (`HH:mm`), ou `null` pour aucun rappel.
   late String? _reminder = widget.routine?.reminder;
+
+  /// Récompenses proposées à l'enfant à la fin de la routine.
+  late List<String> _rewards = [...?widget.routine?.rewardIds];
 
   Future<void> _pickReminder() async {
     final current = ReminderService.parseTime(_reminder);
@@ -124,16 +131,33 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
     });
   }
 
+  /// Une étape : une image existante, ou une nouvelle (photo ou ARASAAC,
+  /// avec la voix du parent ou celle de l'app).
   Future<void> _addStep(List<Pictogram> pictograms) async {
-    final pictogramId = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) => _PictogramPicker(pictograms: pictograms),
+    final picked = await showPictogramPicker(
+      context,
+      title: 'parent.chooseStep'.tr(),
+      first: const ['routine', sentenceCategoryActions, 'besoins'],
     );
-    if (pictogramId == null) return;
+    if (picked == null || !mounted) return;
+    // Une image de l'app rejoint le tableau de l'enfant : « Ma journée »,
+    // les progrès et le thérapeute la retrouvent.
+    final known = ref.read(pictogramsProvider).value ?? pictograms;
+    if (!known.any((p) => p.id == picked.id)) {
+      final child = ref.read(selectedChildProvider);
+      if (child == null) return;
+      try {
+        await ref
+            .read(pictogramRepositoryProvider)
+            ?.savePictogram(child.id, picked);
+      } catch (_) {
+        if (mounted) _showMessage('parent.addPictogramError'.tr());
+        return;
+      }
+    }
+    if (!mounted) return;
     setState(() {
-      _steps.add(_newStep(pictogramId, RoutineEditorScreen.defaultMinutes));
+      _steps.add(_newStep(picked.id, RoutineEditorScreen.defaultMinutes));
     });
   }
 
@@ -164,6 +188,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
               ),
           ],
           reminder: _reminder,
+          rewardIds: _rewards,
         ),
       );
       if (mounted) context.pop();
@@ -176,8 +201,14 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final pictograms = ref.watch(pictogramsProvider).value ?? const [];
-    final byId = {for (final pictogram in pictograms) pictogram.id: pictogram};
+    final pictograms =
+        ref.watch(pictogramsProvider).value ?? const <Pictogram>[];
+    // Images de l'app comprises : une étape ajoutée à l'instant s'affiche
+    // avant son retour de la base.
+    final byId = {
+      for (final p in ref.watch(allPictogramsProvider)) p.id: p,
+      for (final pictogram in pictograms) pictogram.id: pictogram,
+    };
     final stories = ref.watch(storiesProvider).value ?? const <Story>[];
     final storiesById = {for (final story in stories) story.id: story};
     final textTheme = Theme.of(context).textTheme;
@@ -270,11 +301,23 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   OutlinedButton.icon(
-                    onPressed: _loading || pictograms.isEmpty
-                        ? null
-                        : () => _addStep(pictograms),
+                    onPressed: _loading ? null : () => _addStep(pictograms),
                     icon: const Icon(Icons.add),
                     label: Text('parent.addStep'.tr()),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    'boards.parent.routine_rewards'.tr(),
+                    style: textTheme.titleSmall,
+                  ),
+                  Text('boards.parent.routine_rewards_hint'.tr()),
+                  const SizedBox(height: 8),
+                  PictogramChips(
+                    ids: _rewards,
+                    max: Routine.maxRewards,
+                    pleasantFirst: true,
+                    addLabel: 'boards.parent.add_reward'.tr(),
+                    onChanged: (ids) => setState(() => _rewards = ids),
                   ),
                   const SizedBox(height: 24),
                   FilledButton(
@@ -418,69 +461,6 @@ class _StepCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Grille des pictogrammes de l'enfant, pour choisir une étape.
-/// Renvoie l'id du pictogramme touché.
-class _PictogramPicker extends StatelessWidget {
-  const _PictogramPicker({required this.pictograms});
-
-  final List<Pictogram> pictograms;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: MediaQuery.sizeOf(context).height * 0.8,
-      child: Column(
-        children: [
-          Text(
-            'parent.chooseStep'.tr(),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: GridView.builder(
-              padding: const EdgeInsets.all(16),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 0.85,
-              ),
-              itemCount: pictograms.length,
-              itemBuilder: (context, index) {
-                final pictogram = pictograms[index];
-                return Card(
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => Navigator.of(context).pop(pictogram.id),
-                    child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Column(
-                        children: [
-                          Expanded(child: PictogramImage(pictogram.image)),
-                          const SizedBox(height: 4),
-                          Text(
-                            context.locale.languageCode == 'ar'
-                                ? pictogram.labelAr
-                                : pictogram.labelFr,
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
       ),
     );
   }

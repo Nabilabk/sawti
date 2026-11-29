@@ -32,6 +32,9 @@ class PictogramRepository {
   /// dépasser 1 Mo, et le texte base64 est un tiers plus long que la photo.
   static const int maxPhotoBytes = 700 * 1024;
 
+  /// Taille maximale de la photo et de la voix réunies, en caractères.
+  static const int maxDocumentChars = 980 * 1024;
+
   CollectionReference<Map<String, dynamic>> _pictograms(String childId) {
     return _firestore
         .collection('parents')
@@ -66,13 +69,17 @@ class PictogramRepository {
 
   /// Enregistre le pictogramme avec sa [photo] dans Firestore.
   /// Lève une [ArgumentError] si la photo dépasse [maxPhotoBytes].
-  Future<void> addPictogram({
+  ///
+  /// [audioUrl] : voix du parent (`data:audio/...`), vide pour la voix de
+  /// l'app. Renvoie le pictogramme créé.
+  Future<Pictogram> addPictogram({
     required String childId,
     required String labelFr,
     required String labelAr,
     required String category,
     required Uint8List photo,
     String mimeType = 'image/jpeg',
+    String audioUrl = '',
   }) async {
     if (photo.length > maxPhotoBytes) {
       throw ArgumentError('Photo trop lourde : ${photo.length} octets.');
@@ -84,19 +91,27 @@ class PictogramRepository {
       labelAr: labelAr,
       image: 'data:$mimeType;base64,${base64Encode(photo)}',
       category: category,
+      audioUrl: audioUrl,
     );
+    // Photo et voix sont dans le même document (1 Mo au plus).
+    if (pictogram.image.length + audioUrl.length > maxDocumentChars) {
+      throw ArgumentError('Pictogramme trop lourd.');
+    }
     await _sync.write([WriteOp.set(doc.path, pictogram.toMap())]);
     await Monitoring.pictoAjoute(source: 'photo');
+    return pictogram;
   }
 
   /// Ajoute un pictogramme ARASAAC : l'image reste une adresse https
   /// (mise en cache sur l'appareil par PictogramImage).
-  Future<void> addPictogramFromUrl({
+  /// Renvoie le pictogramme créé.
+  Future<Pictogram> addPictogramFromUrl({
     required String childId,
     required String labelFr,
     required String labelAr,
     required String category,
     required String imageUrl,
+    String audioUrl = '',
   }) async {
     final doc = _pictograms(childId).doc();
     final pictogram = Pictogram(
@@ -105,9 +120,20 @@ class PictogramRepository {
       labelAr: labelAr,
       image: imageUrl,
       category: category,
+      audioUrl: audioUrl,
     );
     await _sync.write([WriteOp.set(doc.path, pictogram.toMap())]);
     await Monitoring.pictoAjoute(source: 'arasaac');
+    return pictogram;
+  }
+
+  /// Copie dans le tableau de l'enfant un pictogramme fourni par l'app
+  /// (aliment, activité…) : il sert ensuite partout, par exemple comme
+  /// étape de routine, avec le même id.
+  Future<void> savePictogram(String childId, Pictogram pictogram) {
+    return _sync.write([
+      WriteOp.set(_pictograms(childId).doc(pictogram.id).path, pictogram.toMap()),
+    ]);
   }
 
   /// Taille maximale d'une voix enregistrée (5 s en AAC : environ 30 Ko).

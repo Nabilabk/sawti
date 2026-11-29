@@ -85,6 +85,10 @@ class ProgressRepository {
       }),
     ]);
     if (progress.isBonus) return progress;
+    if (progress.isSentence) {
+      await Monitoring.phraseLue(words: score);
+      return progress;
+    }
     // En arrière-plan : la fin de partie n'attend pas la lecture des
     // objectifs (qui peut être lente avec un mauvais réseau).
     unawaited(_advanceGoals(childId, progress));

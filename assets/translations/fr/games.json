@@ -1,5 +1,7 @@
 {
   "title": "Jeux",
+  "welcome": "À quoi on joue ?",
+  "welcome_hint": "Touche un jeu pour commencer.",
   "titles": {
     "emotions": "Les émotions",
     "memoire": "Mémoire",

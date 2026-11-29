@@ -236,7 +236,6 @@ class _BasketGameScreenState extends ConsumerState<BasketGameScreen> {
         child: Column(
           children: [
             GameTopBar(
-              train: true,
               progress: (_round + (_done ? 1 : 0)) / widget.targets.length,
               onPause: _pause,
               onListen: _speakInstruction,

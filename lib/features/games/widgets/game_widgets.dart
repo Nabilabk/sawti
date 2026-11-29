@@ -1,23 +1,21 @@
-import 'package:easy_localization/easy_localization.dart';
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/theme.dart';
-import '../../../core/widgets/big_button.dart';
-import '../../settings/settings_provider.dart';
+import '../../boards/train_page.dart';
 import '../../counting/train_widgets.dart';
+import '../../settings/settings_provider.dart';
 import '../game_finish.dart';
 
-/// Barre du haut d'une partie : bouton pause discret, barre de progression
-/// douce et, si [onListen] est donné, bouton haut-parleur pour réécouter la
+/// Barre du haut d'une partie : bouton pause, rail où avance une locomotive
+/// et, si [onListen] est donné, bouton haut-parleur pour réécouter la
 /// consigne.
-class GameTopBar extends ConsumerWidget {
+class GameTopBar extends StatelessWidget {
   const GameTopBar({
     super.key,
     required this.progress,
     required this.onPause,
     this.onListen,
-    this.train = false,
   });
 
   /// Avancement de la partie, entre 0 et 1.
@@ -25,55 +23,120 @@ class GameTopBar extends ConsumerWidget {
   final VoidCallback onPause;
   final VoidCallback? onListen;
 
-  /// Jeux de compter : la barre est un rail où avance une locomotive.
-  final bool train;
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(settingsProvider);
-    final color = Theme.of(context).colorScheme.primary;
-
+  Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Row(
         children: [
-          IconButton(
+          TrainRoundButton(
             tooltip: 'games.pause'.tr(),
-            icon: const Icon(Icons.pause_rounded),
-            color: color.withValues(alpha: 0.7),
+            icon: Icons.pause_rounded,
             onPressed: onPause,
           ),
-          const SizedBox(width: 8),
-          if (train)
-            Expanded(child: RailProgress(progress: progress))
-          else
-            Expanded(
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(end: progress.clamp(0, 1)),
-                duration: settings.duration(const Duration(milliseconds: 500)),
-                curve: Curves.easeOut,
-                builder: (context, value, _) => ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: LinearProgressIndicator(
-                    value: value,
-                    minHeight: 12,
-                    color: color,
-                    backgroundColor: color.withValues(alpha: 0.18),
-                  ),
-                ),
-              ),
-            ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 12),
+          Expanded(child: RailProgress(progress: progress)),
+          const SizedBox(width: 12),
           if (onListen != null)
-            IconButton(
+            TrainRoundButton(
               tooltip: 'games.listen_again'.tr(),
-              iconSize: 36,
-              icon: const Icon(Icons.volume_up_rounded),
-              color: color,
+              icon: Icons.volume_up_rounded,
+              filled: true,
               onPressed: onListen,
             )
           else
             const SizedBox(width: 48),
+        ],
+      ),
+    );
+  }
+}
+
+/// Une partie au style « Compter » : le ciel, la barre du haut, la mascotte
+/// qui dit la consigne, puis le jeu ([child]).
+class GameStage extends StatelessWidget {
+  const GameStage({
+    super.key,
+    required this.progress,
+    required this.onPause,
+    required this.onListen,
+    required this.instruction,
+    required this.language,
+    required this.child,
+  });
+
+  final double progress;
+  final VoidCallback onPause;
+  final VoidCallback onListen;
+  final String instruction;
+
+  /// Langue de la consigne (celle de l'enfant).
+  final String language;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final direction = language == 'ar' ? TextDirection.rtl : TextDirection.ltr;
+    // Écran bas (téléphone en paysage) : la place va au jeu.
+    final short = MediaQuery.sizeOf(context).height < TrainPage.shortHeight;
+
+    return Scaffold(
+      backgroundColor: trainBackground(context),
+      body: Column(
+        children: [
+          Stack(
+            children: [
+              const Positioned.fill(child: ClipRect(child: TrainSky())),
+              SafeArea(
+                bottom: false,
+                child: Column(
+                  children: [
+                    GameTopBar(
+                      progress: progress,
+                      onPause: onPause,
+                      onListen: onListen,
+                    ),
+                    if (short)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+                        child: Text(
+                          instruction,
+                          textAlign: TextAlign.center,
+                          textDirection: direction,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: theme.brightness == Brightness.dark
+                                ? Colors.white
+                                : TrainColors.violetDeep,
+                          ),
+                        ),
+                      )
+                    else
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            const CountingMascot(size: 64),
+                            const SizedBox(width: 10),
+                            Flexible(
+                              child: SpeechBubble(
+                                title: instruction,
+                                textDirection: direction,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Expanded(child: SafeArea(top: false, child: child)),
         ],
       ),
     );
@@ -93,21 +156,33 @@ Future<bool> showPauseDialog(BuildContext context) async {
     transitionBuilder: (context, animation, _, child) =>
         FadeTransition(opacity: animation, child: child),
     pageBuilder: (context, _, _) => AlertDialog(
-      title: Text('games.pause_title'.tr(), textAlign: TextAlign.center),
+      backgroundColor: trainBackground(context),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      title: Text(
+        'games.pause_title'.tr(),
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontWeight: FontWeight.w800,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Colors.white
+              : TrainColors.violetDeep,
+        ),
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          BigButton(
+          TrainButton(
             label: 'games.resume'.tr(),
             icon: Icons.play_arrow_rounded,
             onPressed: () => Navigator.of(context).pop(false),
           ),
           const SizedBox(height: 16),
-          OutlinedButton.icon(
+          TrainButton(
+            label: 'games.quit'.tr(),
+            icon: Icons.close_rounded,
+            filled: false,
             onPressed: () => Navigator.of(context).pop(true),
-            icon: const Icon(Icons.close_rounded),
-            label: Text('games.quit'.tr()),
           ),
         ],
       ),
@@ -138,6 +213,9 @@ class GameEndView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final textTheme = Theme.of(context).textTheme;
+    final titleColor = Theme.of(context).brightness == Brightness.dark
+        ? Colors.white
+        : TrainColors.violetDeep;
 
     return Center(
       child: SingleChildScrollView(
@@ -145,6 +223,12 @@ class GameEndView extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // Écran bas : la place va au score et aux boutons.
+            if (celebration == null &&
+                MediaQuery.sizeOf(context).height >= TrainPage.shortHeight) ...[
+              const CountingMascot(size: 110, hop: true),
+              const SizedBox(height: 16),
+            ],
             Semantics(
               label: 'games.stars_won'.tr(
                 namedArgs: {'count': '${result.stars}'},
@@ -165,8 +249,8 @@ class GameEndView extends ConsumerWidget {
                         Icons.star_rounded,
                         size: 88,
                         color: i < result.stars
-                            ? Colors.amber
-                            : AppTheme.text.withValues(alpha: 0.15),
+                            ? TrainColors.star
+                            : TrainColors.violetLight.withValues(alpha: 0.4),
                       ),
                     ),
                 ],
@@ -176,7 +260,10 @@ class GameEndView extends ConsumerWidget {
             Text(
               'games.end_title'.tr(),
               textAlign: TextAlign.center,
-              style: textTheme.headlineLarge,
+              style: textTheme.headlineLarge?.copyWith(
+                color: titleColor,
+                fontWeight: FontWeight.w800,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
@@ -187,7 +274,7 @@ class GameEndView extends ConsumerWidget {
                 },
               ),
               textAlign: TextAlign.center,
-              style: textTheme.titleMedium,
+              style: textTheme.titleMedium?.copyWith(color: titleColor),
             ),
             if (result.levelUnlocked) ...[
               const SizedBox(height: 12),
@@ -209,21 +296,16 @@ class GameEndView extends ConsumerWidget {
               spacing: 16,
               runSpacing: 16,
               children: [
-                BigButton(
+                TrainButton(
                   label: 'games.replay'.tr(),
                   icon: Icons.replay_rounded,
                   onPressed: onReplay,
                 ),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(
-                      BigButton.minSize,
-                      BigButton.minSize,
-                    ),
-                  ),
+                TrainButton(
+                  label: 'games.back'.tr(),
+                  icon: Icons.home_rounded,
+                  filled: false,
                   onPressed: onBack,
-                  icon: const Icon(Icons.home_rounded),
-                  label: Text('games.back'.tr()),
                 ),
               ],
             ),

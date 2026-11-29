@@ -1,0 +1,21 @@
+{
+  "new": "Nouvelle catégorie",
+  "edit": "Modifier la catégorie",
+  "delete": "Supprimer la catégorie",
+  "delete_title": "Supprimer « {} » ?",
+  "delete_text": "Ses pictogrammes ne sont pas supprimés.",
+  "other": "Autres",
+  "name_fr": "Nom en français",
+  "name_ar": "Nom en arabe",
+  "name_required": "Écrivez le nom.",
+  "selected": "{} image(s) choisie(s) · {} au minimum",
+  "min": "Choisissez au moins 4 pictogrammes.",
+  "save_error": "La catégorie n'a pas pu être enregistrée.",
+  "new_picture": "Nouvelle image (photo ou ARASAAC)",
+  "filter": "Chercher dans les images",
+  "no_result": "Aucune image.",
+  "action_hint": "Un verbe à l'infinitif (courir) et, en arabe, le nom de l'action (الجري).",
+  "voice": "Voix",
+  "voice_app": "Voix de l'app",
+  "voice_mine": "Ma voix"
+}

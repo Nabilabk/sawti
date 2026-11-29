@@ -234,6 +234,16 @@ class _ChildDashboard extends ConsumerWidget {
               onTap: () => openGoals(context, key, child.firstName),
             ),
             _QuickAction(
+              icon: Icons.chat_bubble_outline_rounded,
+              label: 'communication.parent.title'.tr(),
+              onTap: () => context.push(AppRoutes.parentSentences),
+            ),
+            _QuickAction(
+              icon: Icons.touch_app_outlined,
+              label: 'boards.parent.title'.tr(),
+              onTap: () => context.push(AppRoutes.parentChoices),
+            ),
+            _QuickAction(
               icon: Icons.onetwothree_rounded,
               label: 'games.counting.parent.open'.tr(),
               onTap: () => context.push(AppRoutes.countingSettings),

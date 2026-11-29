@@ -99,6 +99,7 @@ class RoutineRepository {
       moment: routine.moment,
       steps: routine.steps,
       reminder: routine.reminder,
+      rewardIds: routine.rewardIds,
     );
     await _sync.write([WriteOp.set(doc.path, copy.toMap())]);
     return copy;

@@ -9,7 +9,9 @@ import '../features/games/game_play_screen.dart';
 import '../features/games/game_type.dart';
 import '../features/games/games_menu_screen.dart';
 import '../features/home/home_screen.dart';
+import '../data/models/pictogram_category.dart';
 import '../features/parent/add_pictogram_screen.dart';
+import '../features/parent/category_widgets.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/parent/child_pictograms_screen.dart';
 import '../features/parent/parent_screen.dart';
@@ -23,6 +25,11 @@ import '../features/rewards/stars_screen.dart';
 import '../features/stories/parent/stories_manage_screen.dart';
 import '../features/stories/parent/story_editor_screen.dart';
 import '../features/stories/stories_list_screen.dart';
+import '../features/boards/boards_screen.dart';
+import '../features/boards/choice_screen.dart';
+import '../features/boards/first_then_screen.dart';
+import '../features/boards/parent_choice_boards_screen.dart';
+import '../features/communication/parent_sentences_screen.dart';
 import '../features/stories/story_reader_screen.dart';
 import '../features/about/about_screen.dart';
 import '../features/about/privacy_screen.dart';
@@ -89,6 +96,16 @@ class AppRoutes {
   /// Histoires sociales de l'enfant actif.
   static const String stories = '/stories';
 
+  /// Tableaux de l'enfant : « D'abord / Ensuite » et « Je choisis ».
+  static const String boards = '/boards';
+  static const String choice = '/boards/choice';
+
+  static const String firstThen = '/boards/first-then';
+
+  /// Phrases prêtes et tableaux « Je choisis », côté parent.
+  static const String parentSentences = '/parent/sentences';
+  static const String parentChoices = '/parent/choices';
+
   /// Lecture de l'histoire [storyId].
   static String readStory(String storyId) => '/stories/$storyId';
 
@@ -119,6 +136,10 @@ class AppRoutes {
   static const String pictograms = '/parent/pictograms';
 
   /// Ajout d'un pictogramme avec une photo.
+  static const String editCategory = '/parent/pictograms/category';
+
+  /// Nouveau pictogramme. Avec une catégorie dans `extra`, le pictogramme
+  /// créé est renvoyé à l'écran qui l'attend.
   static const String addPictogram = '/parent/pictograms/add';
 
   /// Routines de l'enfant actif.
@@ -239,6 +260,20 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           GoRoute(
+            path: 'boards',
+            builder: (context, state) => const BoardsScreen(),
+            routes: [
+              GoRoute(
+                path: 'first-then',
+                builder: (context, state) => const FirstThenScreen(),
+              ),
+              GoRoute(
+                path: 'choice',
+                builder: (context, state) => const ChoiceScreen(),
+              ),
+            ],
+          ),
+          GoRoute(
             path: 'stars',
             builder: (context, state) => const StarsScreen(),
           ),
@@ -295,8 +330,19 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'add',
-                    builder: (context, state) =>
-                        const ParentSpace(child: AddPictogramScreen()),
+                    builder: (context, state) => ParentSpace(
+                      child: AddPictogramScreen(
+                        category: state.extra as String?,
+                      ),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'category',
+                    builder: (context, state) => ParentSpace(
+                      child: CategoryEditorScreen(
+                        category: state.extra as PictogramCategory?,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -352,6 +398,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                 ],
+              ),
+              GoRoute(
+                path: 'sentences',
+                builder: (context, state) =>
+                    const ParentSpace(child: ParentSentencesScreen()),
+              ),
+              GoRoute(
+                path: 'choices',
+                builder: (context, state) =>
+                    const ParentSpace(child: ParentChoiceBoardsScreen()),
               ),
               GoRoute(
                 path: 'settings',

@@ -21,8 +21,13 @@ import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/routine_repository.dart';
 import '../../data/repositories/story_repository.dart';
 
-import 'package:easy_localization/easy_localization.dart';
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 
+import '../../data/repositories/choice_board_repository.dart';
+import '../boards/reward_widgets.dart';
+import '../boards/train_page.dart';
+import '../counting/train_widgets.dart';
+import '../communication/sentence_state.dart';
 import '../games/game_finish.dart';
 import '../settings/settings_provider.dart';
 import '../../core/time_of_day.dart';
@@ -75,15 +80,11 @@ class _SchedulePlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('my_day.title'.tr()),
-        actions: const [MyWeekButton()],
-      ),
-      body: SafeArea(
-        child: Center(
-          child: Padding(padding: const EdgeInsets.all(24), child: child),
-        ),
+    return TrainPage(
+      title: 'my_day.title'.tr(),
+      trailing: const [MyWeekButton()],
+      child: Center(
+        child: Padding(padding: const EdgeInsets.all(24), child: child),
       ),
     );
   }
@@ -119,6 +120,9 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
   /// Mis en pause par le parent (appui long sur le minuteur).
   bool _paused = false;
 
+  /// Récompense choisie aujourd'hui à la fin de la routine, ou `null`.
+  String? _rewardId;
+
   /// Début de la routine, pour le temps moyen par routine (écran Progrès).
   DateTime _startedAt = DateTime.now();
 
@@ -133,6 +137,35 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
         '${today.year}-${today.month.toString().padLeft(2, '0')}-'
         '${today.day.toString().padLeft(2, '0')}';
     return 'routine_progress_${widget.routine.id}_$date';
+  }
+
+  /// La récompense choisie, gardée comme l'avancement : l'enfant ne la
+  /// choisit qu'une fois, même si l'app se ferme.
+  String get _rewardKey => '${_progressKey}_recompense';
+
+  String _labelOf(Pictogram p) =>
+      context.locale.languageCode == 'ar' ? p.labelAr : p.labelFr;
+
+  /// « D'abord » la routine, « Ensuite » la récompense : l'enfant choisit.
+  Future<void> _chooseReward(Pictogram reward) async {
+    if (_rewardId != null) return;
+    setState(() => _rewardId = reward.id);
+    unawaited(ref.read(voicePlayerProvider).playApplause());
+    final text = 'boards.now'.tr(args: [_labelOf(reward)]);
+    unawaited(
+      ref.read(ttsServiceProvider).speak(text, context.locale.languageCode),
+    );
+    final child = ref.read(selectedChildProvider);
+    final repository = ref.read(choiceBoardRepositoryProvider);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_rewardKey, reward.id);
+    if (child != null) {
+      await repository?.recordChoice(
+        child.id,
+        'routine:${widget.routine.id}',
+        reward.id,
+      );
+    }
   }
 
   @override
@@ -165,7 +198,10 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
     final online = widget.routine.stepsDoneOn(DateTime.now());
     final saved = local > online ? local : online;
     if (saved <= 0 || !mounted) return;
-    setState(() => _current = saved.clamp(0, widget.routine.steps.length));
+    setState(() {
+      _current = saved.clamp(0, widget.routine.steps.length);
+      _rewardId = prefs.getString(_rewardKey);
+    });
     _scrollToCurrent();
   }
 
@@ -228,6 +264,10 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
     );
     if (!mounted) return;
     await showNewStickers(context, stickers);
+    if (!mounted || widget.routine.rewardIds.isEmpty) return;
+    await ref
+        .read(ttsServiceProvider)
+        .speak('boards.choose_reward'.tr(), context.locale.languageCode);
   }
 
   /// Pause ou reprend le minuteur. Réservé au parent : déclenché
@@ -238,7 +278,13 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
 
   void _restart() {
     _startedAt = DateTime.now();
-    setState(() => _current = 0);
+    setState(() {
+      _current = 0;
+      _rewardId = null;
+    });
+    unawaited(
+      SharedPreferences.getInstance().then((p) => p.remove(_rewardKey)),
+    );
     _scrollToCurrent();
     _saveProgress();
   }
@@ -278,21 +324,68 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
     };
     final settings = ref.watch(settingsProvider);
     final total = widget.routine.steps.length;
+    // Récompenses : activités et aliments de l'app compris.
+    final allById = {for (final p in ref.watch(allPictogramsProvider)) p.id: p};
+    final rewards = [for (final id in widget.routine.rewardIds) ?allById[id]];
+    final reward = rewards.where((p) => p.id == _rewardId).firstOrNull;
+    final showRewards = _allDone && rewards.isNotEmpty;
     final storyIds = {
       for (final story in ref.watch(storiesProvider).value ?? const <Story>[])
         story.id,
     };
 
-    return Scaffold(
-      appBar: AppBar(title: Text(_title), actions: const [MyWeekButton()]),
-      body: SafeArea(
-        child: Column(
-          children: [
-            _StepProgress(
-              total: total,
-              done: _current.clamp(0, total),
-              animation: settings.duration(const Duration(milliseconds: 400)),
+    // La mascotte dit l'étape en cours, puis fête la fin.
+    final step = _allDone
+        ? null
+        : pictogramsById[widget.routine.steps[_current].pictogramId];
+    final bubble = !_allDone
+        ? (step == null ? _title : 'boards.now'.tr(args: [_labelOf(step)]))
+        : showRewards && reward == null
+        ? 'boards.choose_reward'.tr()
+        : reward != null
+        ? 'boards.now'.tr(args: [_labelOf(reward)])
+        : 'my_day.bravo'.tr();
+
+    return TrainPage(
+      title: _title,
+      bubble: bubble,
+      bubbleHint: _allDone ? null : 'my_day.press_done'.tr(),
+      hop: _allDone,
+      trailing: const [MyWeekButton()],
+      child: Column(
+        children: [
+          const SizedBox(height: 10),
+          _StepProgress(
+            total: total,
+            done: _current.clamp(0, total),
+            animation: settings.duration(const Duration(milliseconds: 400)),
+          ),
+          // Écran bas : pas de mascotte, la question est écrite ici.
+          if (showRewards &&
+              reward == null &&
+              MediaQuery.sizeOf(context).height < TrainPage.shortHeight)
+            Text(
+              'boards.choose_reward'.tr(),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge,
             ),
+          if (showRewards)
+            Expanded(
+              child: reward == null
+                  ? ChoiceGrid(
+                      options: rewards,
+                      label: _labelOf,
+                      animation: settings.duration(
+                        const Duration(milliseconds: 300),
+                      ),
+                      onChoose: _chooseReward,
+                    )
+                  : BigChoice(
+                      pictogram: reward,
+                      label: 'boards.now'.tr(args: [_labelOf(reward)]),
+                    ),
+            )
+          else
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
@@ -305,11 +398,14 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
                       child: Center(
                         child: Wrap(
                           alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.end,
                           runSpacing: 16,
                           children: [
+                            const _Engine(),
                             for (var i = 0; i < total; i++)
                               _StepView(
                                 key: _keys[i],
+                                index: i,
                                 pictogram:
                                     pictogramsById[widget
                                         .routine
@@ -333,7 +429,7 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
                   // étape peuvent elles aussi venir au centre.
                   final sidePadding = math.max(
                     16.0,
-                    constraints.maxWidth / 2 - _StepView.currentSize / 2 - 12,
+                    constraints.maxWidth / 2 - _StepView.currentSize / 2 - 24,
                   );
                   return Center(
                     child: SingleChildScrollView(
@@ -343,11 +439,13 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
                         vertical: 16,
                       ),
                       child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
+                          const _Engine(),
                           for (var i = 0; i < total; i++)
                             _StepView(
                               key: _keys[i],
+                              index: i,
                               pictogram:
                                   pictogramsById[widget
                                       .routine
@@ -369,26 +467,37 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
                 },
               ),
             ),
+          // « Ensuite » : ce qui attend l'enfant à la fin.
+          // (Pas en paysage sur un téléphone : les étapes d'abord.)
+          if (!_allDone &&
+              rewards.isNotEmpty &&
+              MediaQuery.sizeOf(context).height >= 500)
+            RewardStrip(rewards: rewards, label: _labelOf),
+          // Pendant le choix, toute la place est pour les récompenses.
+          if (!showRewards || reward != null)
             _BottomPanel(
               child: _allDone
                   ? Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _BravoStars(
-                          animation: settings.duration(
-                            const Duration(milliseconds: 600),
+                        if (reward == null) ...[
+                          _BravoStars(
+                            animation: settings.duration(
+                              const Duration(milliseconds: 600),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'my_day.bravo'.tr(),
-                          style: Theme.of(context).textTheme.headlineLarge,
-                        ),
-                        const SizedBox(height: 16),
-                        OutlinedButton.icon(
+                          const SizedBox(height: 8),
+                          Text(
+                            'my_day.bravo'.tr(),
+                            style: Theme.of(context).textTheme.headlineLarge,
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+                        TrainButton(
+                          label: 'my_day.restart'.tr(),
+                          icon: Icons.replay_rounded,
+                          filled: false,
                           onPressed: _restart,
-                          icon: const Icon(Icons.replay_rounded),
-                          label: Text('my_day.restart'.tr()),
                         ),
                       ],
                     )
@@ -417,23 +526,17 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
                               const Duration(milliseconds: 300),
                             ),
                             curve: Curves.easeOut,
-                            child: FilledButton.icon(
+                            child: TrainButton(
+                              label: 'my_day.done'.tr(),
+                              icon: Icons.check_rounded,
                               onPressed: _nextStep,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: _doneGreen,
-                                foregroundColor: Colors.white,
-                                minimumSize: const Size.fromHeight(72),
-                              ),
-                              icon: const Icon(Icons.check_rounded, size: 32),
-                              label: Text('my_day.done'.tr()),
                             ),
                           ),
                         ),
                       ],
                     ),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -444,13 +547,8 @@ enum _StepStatus { done, current, upcoming }
 /// Vert doux du bouton « Fini ! » et des coches.
 const Color _doneGreen = Color(0xFF5FA777);
 
-/// Ombre douce des cartes.
-const List<BoxShadow> _softShadow = [
-  BoxShadow(color: Color(0x14000000), blurRadius: 12, offset: Offset(0, 4)),
-];
-
 /// Progression de la routine : une pastille par étape (faites en vert,
-/// en cours en bleu) et « 3 / 7 ».
+/// en cours en violet) et « 3 / 7 ».
 class _StepProgress extends StatelessWidget {
   const _StepProgress({
     required this.total,
@@ -464,7 +562,7 @@ class _StepProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
+    const primary = TrainColors.violet;
     return Semantics(
       label: '$done / $total',
       child: Padding(
@@ -486,7 +584,7 @@ class _StepProgress extends StatelessWidget {
                               ? _doneGreen
                               : i == done
                               ? primary
-                              : primary.withValues(alpha: 0.18),
+                              : primary.withValues(alpha: 0.2),
                         ),
                       ),
                     ),
@@ -496,7 +594,10 @@ class _StepProgress extends StatelessWidget {
             const SizedBox(width: 12),
             Text(
               '$done / $total',
-              style: Theme.of(context).textTheme.titleMedium,
+              // En arabe aussi : « 0 / 3 », pas « 3 / 0 ».
+              textDirection: TextDirection.ltr,
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w800, color: primary),
             ),
           ],
         ),
@@ -505,7 +606,7 @@ class _StepProgress extends StatelessWidget {
   }
 }
 
-/// Panneau du bas aux coins arrondis : minuteur et bouton « Fini ! »,
+/// Carte blanche du bas : minuteur et bouton « Fini ! »,
 /// ou le « Bravo » de fin de routine.
 class _BottomPanel extends StatelessWidget {
   const _BottomPanel({required this.child});
@@ -514,18 +615,15 @@ class _BottomPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-      decoration: BoxDecoration(
-        color: dark ? Theme.of(context).cardColor : Colors.white,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppTheme.radius),
-        ),
-        boxShadow: _softShadow,
+    return Padding(
+      // Au bout de la ligne : la place du nuage du coin calme.
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 96, 16),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: trainCard(),
+        child: child,
       ),
-      child: child,
     );
   }
 }
@@ -568,15 +666,36 @@ const ColorFilter _greyscale = ColorFilter.matrix(<double>[
   0, 0, 0, 1, 0,
 ]);
 
+/// La locomotive, devant la première étape : elle tire la journée.
+class _Engine extends StatelessWidget {
+  const _Engine();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    // À la hauteur des roues des wagons (le mot est dessous).
+    padding: const EdgeInsets.only(bottom: 56),
+    child: Transform.flip(
+      flipX: Directionality.of(context) == TextDirection.ltr,
+      child: const Locomotive(width: 84),
+    ),
+  );
+}
+
+/// Une étape dans son wagon : en grand (étape en cours), en petit (à
+/// venir) ou grisée avec une coche (faite).
 class _StepView extends StatelessWidget {
   const _StepView({
     super.key,
+    required this.index,
     required this.pictogram,
     required this.status,
     required this.animation,
     this.onTap,
     this.onOpenStory,
   });
+
+  /// Place dans la routine : couleur du wagon.
+  final int index;
 
   /// Ouvre l'histoire liée à l'étape, ou `null` si elle n'en a pas.
   final VoidCallback? onOpenStory;
@@ -638,24 +757,54 @@ class _StepView extends StatelessWidget {
       );
     }
 
-    Widget picture = AnimatedContainer(
-      duration: animation,
-      curve: Curves.easeInOut,
-      width: size,
-      height: size,
-      padding: EdgeInsets.all(isCurrent ? 16 : 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppTheme.radius),
-        border: Border.all(
-          color: isCurrent
-              ? AppTheme.primary
-              : AppTheme.primary.withValues(alpha: isDone ? 0 : 0.15),
-          width: isCurrent ? 5 : 2,
-        ),
-        boxShadow: isDone ? null : _softShadow,
+    final (color, shadow) = isDone
+        ? (const Color(0xFFDDE1E4), const Color(0xFFC3C9D0))
+        : TrainColors.wagons[index % TrainColors.wagons.length];
+    final wheel = DecoratedBox(
+      decoration: const BoxDecoration(
+        color: TrainColors.wheel,
+        shape: BoxShape.circle,
       ),
-      child: image,
+      child: SizedBox.square(dimension: isCurrent ? 26 : 16),
+    );
+
+    Widget picture = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AnimatedContainer(
+          duration: animation,
+          curve: Curves.easeInOut,
+          width: size,
+          height: size,
+          padding: EdgeInsets.all(isCurrent ? 12 : 7),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(isCurrent ? 30 : 20),
+            border: Border.all(
+              color: isCurrent ? TrainColors.violet : Colors.transparent,
+              width: isCurrent ? 5 : 0,
+            ),
+            boxShadow: [BoxShadow(color: shadow, offset: const Offset(0, 4))],
+          ),
+          child: Container(
+            padding: EdgeInsets.all(isCurrent ? 10 : 4),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(isCurrent ? 20 : 14),
+            ),
+            child: image,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            wheel,
+            SizedBox(width: size * 0.4),
+            wheel,
+          ],
+        ),
+      ],
     );
 
     if (isCurrent) {
@@ -664,7 +813,7 @@ class _StepView extends StatelessWidget {
         label: label,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(AppTheme.radius),
+          borderRadius: BorderRadius.circular(30),
           child: picture,
         ),
       );
@@ -672,7 +821,7 @@ class _StepView extends StatelessWidget {
 
     final textTheme = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
       // FittedBox : sur un écran bas (petit téléphone, mode paysage),
       // la carte rétrécit légèrement plutôt que de déborder.
       child: FittedBox(
@@ -681,11 +830,13 @@ class _StepView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             picture,
-            const SizedBox(height: 12),
+            const SizedBox(height: 6),
             Text(
               label,
               style: isCurrent
-                  ? textTheme.headlineMedium
+                  ? textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    )
                   : textTheme.titleSmall?.copyWith(
                       color: isDone ? Colors.black38 : null,
                     ),
@@ -712,10 +863,9 @@ class MyWeekButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
+    return TrainRoundButton(
       tooltip: 'agenda.myWeek'.tr(),
-      iconSize: 32,
-      icon: const Icon(Icons.calendar_view_week_rounded),
+      icon: Icons.calendar_view_week_rounded,
       onPressed: () => context.push(AppRoutes.myWeek),
     );
   }

@@ -1,14 +1,18 @@
+import 'dart:math';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
-import '../../app/theme.dart';
 import '../../core/pictogram_image.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/loading_view.dart';
+import '../../core/widgets/pop_on_tap.dart';
 import '../../data/repositories/child_repository.dart';
+import '../boards/train_page.dart';
+import '../counting/train_widgets.dart';
 import 'emotions/emotions_game.dart';
 import 'game_progress_store.dart';
 import 'game_rules.dart';
@@ -50,122 +54,149 @@ class _GamesMenuScreenState extends ConsumerState<GamesMenuScreen> {
     // Pas encore de profil enfant : comme « Communiquer » et « Ma
     // journée », on invite l'enfant à demander à un parent.
     if (ref.watch(selectedChildProvider) == null) {
-      return Scaffold(
-        appBar: AppBar(title: Text('games.title'.tr())),
-        body: SafeArea(
-          child: children.isLoading
-              ? const LoadingView()
-              : EmptyState(
-                  message: 'games.no_child'.tr(),
-                  image: 'assets/pictograms/jouer.png',
-                ),
-        ),
+      return TrainPage(
+        title: 'games.title'.tr(),
+        child: children.isLoading
+            ? const LoadingView()
+            : EmptyState(
+                message: 'games.no_child'.tr(),
+                image: 'assets/pictograms/jouer.png',
+              ),
       );
     }
 
-    return Scaffold(
-      appBar: AppBar(title: Text('games.title'.tr())),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final columns = constraints.maxWidth >= 900
-                ? 4
-                : constraints.maxWidth >= 500
-                ? 2
-                : 1;
-            return GridView.count(
-              padding: const EdgeInsets.all(24),
-              crossAxisCount: columns,
-              mainAxisSpacing: 24,
-              crossAxisSpacing: 24,
-              childAspectRatio: columns == 1 ? 1.25 : 0.85,
-              children: [
-                for (final game in GameType.menuGames)
-                  GameMenuCard(
-                    game: game,
-                    level: store.level(childId, game),
-                    onPlay: (level) => _play(game, level),
-                  ),
-              ],
-            );
-          },
-        ),
+    return TrainPage(
+      title: 'games.title'.tr(),
+      bubble: 'games.welcome'.tr(),
+      bubbleHint: 'games.welcome_hint'.tr(),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          const gap = 16.0;
+          final columns = constraints.maxWidth >= 620 ? 2 : 1;
+          final width =
+              (min(constraints.maxWidth, 1100) - 32 - gap * (columns - 1)) /
+              columns;
+          return SingleChildScrollView(
+            // Tout en bas : la place du nuage du coin calme.
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+            child: Center(
+              child: Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final (i, game) in GameType.menuGames.indexed)
+                    SizedBox(
+                      width: width,
+                      child: _GameStation(
+                        game: game,
+                        tint: gameTints[i % gameTints.length],
+                        level: store.level(childId, game),
+                        pictureSize: (width * 0.3).clamp(80.0, 170.0),
+                        onPlay: (level) => _play(game, level),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
 }
 
-/// Carte d'un jeu : sa grande image, son nom et les boutons de niveau.
-/// Aussi utilisée par l'espace « Compter ».
-class GameMenuCard extends StatelessWidget {
-  const GameMenuCard({
-    super.key,
+/// Les couleurs des cartes : (fond de l'image, couleur du niveau).
+const List<(Color, Color)> gameTints = [
+  (Color(0xFFFFF1C9), TrainColors.amber),
+  (Color(0xFFDDF3DD), Color(0xFF3E8E52)),
+  (Color(0xFFDCEBFA), Color(0xFF3B7DB8)),
+  (Color(0xFFFBE1EA), Color(0xFFC2577F)),
+];
+
+/// Un jeu, comme une gare de « Compter » : son image, son nom et les
+/// niveaux.
+class _GameStation extends StatelessWidget {
+  const _GameStation({
     required this.game,
+    required this.tint,
     required this.level,
+    required this.pictureSize,
     required this.onPlay,
-    this.coverWidget,
   });
 
   final GameType game;
-
-  /// Dessin à la place de l'image du jeu.
-  final Widget? coverWidget;
+  final (Color, Color) tint;
 
   /// Plus haut niveau débloqué.
   final int level;
+  final double pictureSize;
   final ValueChanged<int> onPlay;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
     final cover = game.cover;
+    final (background, accent) = tint;
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => onPlay(level),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              Expanded(
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(AppTheme.radius),
-                  ),
-                  child:
-                      coverWidget ??
-                      (cover != null
-                          ? PictogramImage(cover)
-                          : const _SortingCover()),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                game.titleKey.tr(),
-                textAlign: TextAlign.center,
-                style: textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+    return PopOnTap(
+      scale: 1.03,
+      child: DecoratedBox(
+        decoration: trainCard(),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(26),
+            onTap: () => onPlay(level),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
                 children: [
-                  for (var l = 1; l <= GameRules.maxLevel; l++)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: _LevelButton(
-                        level: l,
-                        unlocked: l <= level,
-                        current: l == level,
-                        onTap: () => onPlay(l),
-                      ),
+                  Container(
+                    width: pictureSize,
+                    height: pictureSize,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: background,
+                      borderRadius: BorderRadius.circular(20),
                     ),
+                    child: cover != null
+                        ? PictogramImage(cover)
+                        : const _SortingCover(),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          game.titleKey.tr(),
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(
+                                color: TrainColors.ink,
+                                fontWeight: FontWeight.w800,
+                                height: 1.2,
+                              ),
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (var l = 1; l <= GameRules.maxLevel; l++)
+                              _LevelPill(
+                                level: l,
+                                unlocked: l <= level,
+                                color: accent,
+                                onTap: () => onPlay(l),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -173,26 +204,24 @@ class GameMenuCard extends StatelessWidget {
   }
 }
 
-class _LevelButton extends StatelessWidget {
-  const _LevelButton({
+class _LevelPill extends StatelessWidget {
+  const _LevelPill({
     required this.level,
     required this.unlocked,
-    required this.current,
+    required this.color,
     required this.onTap,
   });
 
   final int level;
   final bool unlocked;
-  final bool current;
+  final Color color;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
     final label = unlocked
         ? 'games.level'.tr(namedArgs: {'level': '$level'})
         : 'games.level_locked'.tr(namedArgs: {'level': '$level'});
-
     return Semantics(
       button: unlocked,
       label: label,
@@ -207,25 +236,21 @@ class _LevelButton extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: current
-                  ? primary
-                  : unlocked
-                  ? primary.withValues(alpha: 0.2)
-                  : AppTheme.text.withValues(alpha: 0.08),
+              color: unlocked ? color : const Color(0xFFF1ECE0),
             ),
             child: unlocked
                 ? Text(
                     '$level',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: current ? Colors.white : AppTheme.text,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
                     ),
                   )
-                : Icon(
+                : const Icon(
                     Icons.lock_rounded,
-                    size: 20,
-                    color: AppTheme.text.withValues(alpha: 0.4),
+                    size: 18,
+                    color: Color(0xFF8A8F96),
                   ),
           ),
         ),

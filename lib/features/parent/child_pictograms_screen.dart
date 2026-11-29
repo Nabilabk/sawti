@@ -9,6 +9,10 @@ import '../../core/pictogram_image.dart';
 import '../../data/models/pictogram.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/pictogram_repository.dart';
+import '../../data/models/pictogram_category.dart';
+import '../../data/repositories/category_repository.dart';
+import '../communication/sentence_state.dart';
+import 'category_widgets.dart';
 import 'space/parent_space_widgets.dart';
 import 'voice_recorder_sheet.dart';
 
@@ -66,18 +70,58 @@ class _ChildPictogramsScreenState extends ConsumerState<ChildPictogramsScreen> {
     }
   }
 
+  Future<void> _deleteCategory(PictogramCategory category) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          'categories.delete_title'.tr(
+            args: [category.label(context.locale.languageCode)],
+          ),
+        ),
+        content: Text('categories.delete_text'.tr()),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text('common.cancel'.tr()),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: ParentColors.error),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text('common.delete'.tr()),
+          ),
+        ],
+      ),
+    );
+    final repository = ref.read(categoryRepositoryProvider);
+    final child = ref.read(selectedChildProvider);
+    if (confirmed != true || repository == null || child == null) return;
+    await repository.delete(child.id, category.id);
+    if (mounted) setState(() => _category = null);
+  }
+
   @override
   Widget build(BuildContext context) {
     final child = ref.watch(selectedChildProvider);
     final pictograms = ref.watch(pictogramsProvider);
     final list = pictograms.value ?? const <Pictogram>[];
-    final categories = {
-      for (final p in list)
-        if (p.category.isNotEmpty) p.category,
-    }.toList();
+    final custom = ref.watch(categoriesProvider).value ?? const [];
+    // Une catégorie du parent peut aussi montrer des images de l'app.
+    final groups = groupByCategory(list, const []);
+    final all = ref.watch(allPictogramsProvider);
+    final customGroups = groupByCategory(all, custom);
+    final categories = [
+      for (final c in groups.keys)
+        if (c.isNotEmpty && !custom.any((k) => k.id == c)) c,
+      for (final c in custom) c.id,
+    ];
+    final selected = custom.where((c) => c.id == _category).firstOrNull;
     final shown = _category == null
         ? list
-        : list.where((p) => p.category == _category).toList();
+        : selected != null
+        ? customGroups[_category] ?? const <Pictogram>[]
+        : groups[_category] ?? const <Pictogram>[];
+    final ownIds = {for (final p in list) p.id};
 
     return Scaffold(
       body: ParentPage(
@@ -110,15 +154,41 @@ class _ChildPictogramsScreenState extends ConsumerState<ChildPictogramsScreen> {
                         label: Text(
                           category == null
                               ? 'space.pictos.all'.tr()
-                              : _categoryLabel(category),
+                              : categoryLabel(context, category, custom),
                         ),
                         selected: _category == category,
                         onSelected: (_) => setState(() => _category = category),
                       ),
                     ),
+                  if (child != null)
+                    ActionChip(
+                      avatar: const Icon(Icons.add, size: 18),
+                      label: Text('categories.new'.tr()),
+                      onPressed: () => context.push(AppRoutes.editCategory),
+                    ),
                 ],
               ),
             ),
+            if (selected != null)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton.icon(
+                    onPressed: () =>
+                        context.push(AppRoutes.editCategory, extra: selected),
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: Text('categories.edit'.tr()),
+                  ),
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      foregroundColor: ParentColors.error,
+                    ),
+                    onPressed: () => _deleteCategory(selected),
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    label: Text('categories.delete'.tr()),
+                  ),
+                ],
+              ),
             const SizedBox(height: 16),
           ],
           if (pictograms.isLoading && list.isEmpty)
@@ -156,8 +226,14 @@ class _ChildPictogramsScreenState extends ConsumerState<ChildPictogramsScreen> {
                     return _PictogramCard(
                       pictogram: pictogram,
                       label: _label(pictogram),
-                      onDelete: () => _delete(pictogram),
-                      onOpen: () => showPictogramSheet(context, pictogram),
+                      // Une image de l'app n'est pas dans le tableau de
+                      // l'enfant : rien à retirer ni à enregistrer.
+                      onDelete: ownIds.contains(pictogram.id)
+                          ? () => _delete(pictogram)
+                          : null,
+                      onOpen: ownIds.contains(pictogram.id)
+                          ? () => showPictogramSheet(context, pictogram)
+                          : null,
                     );
                   },
                 );
@@ -168,15 +244,6 @@ class _ChildPictogramsScreenState extends ConsumerState<ChildPictogramsScreen> {
     );
   }
 
-  /// Nom traduit de la catégorie (clés du module communication).
-  static String _categoryLabel(String category) {
-    final key = 'communication.categories.$category';
-    final label = key.tr();
-    if (label != key) return label;
-    return category.isEmpty
-        ? category
-        : category[0].toUpperCase() + category.substring(1);
-  }
 }
 
 class _PictogramCard extends StatelessWidget {
@@ -189,10 +256,10 @@ class _PictogramCard extends StatelessWidget {
 
   final Pictogram pictogram;
   final String label;
-  final VoidCallback onDelete;
+  final VoidCallback? onDelete;
 
   /// Ouvre la fiche du pictogramme (voix du parent).
-  final VoidCallback onOpen;
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -228,6 +295,7 @@ class _PictogramCard extends StatelessWidget {
               ],
             ),
             // Petit bouton dans le coin, pour ne pas cacher l'image.
+            if (onDelete != null)
             PositionedDirectional(
               top: -6,
               end: -6,
