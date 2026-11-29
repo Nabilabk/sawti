@@ -5,15 +5,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:easy_localization/easy_localization.dart';
-import '../../data/pictograms_data.dart';
+import '../../data/sentence_words.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/pictogram_repository.dart';
 import 'arasaac_search_tab.dart';
+import 'category_widgets.dart';
 
 /// Ajout d'un pictogramme pour l'enfant actif : une photo (appareil ou
 /// galerie) ou une recherche dans la banque ARASAAC.
 class AddPictogramScreen extends ConsumerStatefulWidget {
-  const AddPictogramScreen({super.key});
+  const AddPictogramScreen({super.key, this.category});
+
+  /// Catégorie proposée. Donnée quand un autre écran attend **un**
+  /// pictogramme (étape de routine, récompense) : il lui est renvoyé.
+  final String? category;
 
   /// Taille maximale de la photo, en pixels. Petite, car la photo est
   /// rangée dans le document Firestore (1 Mo au plus).
@@ -27,7 +32,10 @@ class _AddPictogramScreenState extends ConsumerState<AddPictogramScreen> {
   final _formKey = GlobalKey<FormState>();
   final _labelFr = TextEditingController();
   final _labelAr = TextEditingController();
-  String _category = pictogramCategories.first;
+  late String _category = widget.category ?? addableCategories.first;
+
+  /// Voix du parent (`data:audio/...`), ou vide : voix de l'app.
+  String _audio = '';
   Uint8List? _photo;
   String _photoType = 'image/jpeg';
   bool _loading = false;
@@ -43,13 +51,6 @@ class _AddPictogramScreenState extends ConsumerState<AddPictogramScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  /// Nom traduit de la catégorie (clés du module communication).
-  String _categoryLabel(String category) {
-    final key = 'communication.categories.$category';
-    final label = key.tr();
-    return label == key ? category : label;
   }
 
   /// La photo est réduite et compressée dès qu'elle est choisie.
@@ -90,15 +91,16 @@ class _AddPictogramScreenState extends ConsumerState<AddPictogramScreen> {
 
     setState(() => _loading = true);
     try {
-      await repository.addPictogram(
+      final pictogram = await repository.addPictogram(
         childId: child.id,
         labelFr: _labelFr.text.trim(),
         labelAr: _labelAr.text.trim(),
         category: _category,
         photo: photo,
         mimeType: _photoType,
+        audioUrl: _audio,
       );
-      if (mounted) context.pop();
+      if (mounted) context.pop(pictogram);
     } catch (_) {
       if (mounted) {
         _showMessage('parent.addPictogramError'.tr());
@@ -183,21 +185,18 @@ class _AddPictogramScreenState extends ConsumerState<AddPictogramScreen> {
                         : null,
                   ),
                   const SizedBox(height: 16),
-                  DropdownButtonFormField<String>(
-                    initialValue: _category,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: 'parent.category'.tr(),
-                    ),
-                    items: [
-                      for (final category in pictogramCategories)
-                        DropdownMenuItem(
-                          value: category,
-                          child: Text(_categoryLabel(category)),
-                        ),
-                    ],
-                    onChanged: (value) =>
-                        setState(() => _category = value ?? _category),
+                  CategoryField(
+                    value: _category,
+                    onChanged: (value) => setState(() => _category = value),
+                  ),
+                  const SizedBox(height: 16),
+                  VoiceField(
+                    audioUrl: _audio,
+                    image: '',
+                    label: () => context.locale.languageCode == 'ar'
+                        ? _labelAr.text
+                        : _labelFr.text,
+                    onChanged: (audio) => setState(() => _audio = audio),
                   ),
                   const SizedBox(height: 32),
                   FilledButton(
@@ -235,7 +234,7 @@ class _AddPictogramScreenState extends ConsumerState<AddPictogramScreen> {
         body: TabBarView(
           children: [
             _photoTab(),
-            const ArasaacSearchTab(),
+            ArasaacSearchTab(category: widget.category),
           ],
         ),
       ),

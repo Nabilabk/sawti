@@ -15,6 +15,8 @@ import '../../core/widgets/loading_view.dart';
 import '../../data/models/progress.dart';
 import '../../data/models/story.dart';
 import '../../data/repositories/story_repository.dart';
+import '../boards/train_page.dart';
+import '../counting/train_widgets.dart';
 import '../games/game_finish.dart';
 import '../settings/settings_provider.dart';
 
@@ -35,16 +37,14 @@ class StoryReaderScreen extends ConsumerWidget {
     if (story != null && story.pages.isNotEmpty) {
       return StoryReader(story: story);
     }
-    return Scaffold(
-      appBar: AppBar(title: Text('stories.title'.tr())),
-      body: SafeArea(
-        child: stories.isLoading
-            ? const LoadingView()
-            : EmptyState(
-                message: 'stories.not_found'.tr(),
-                icon: Icons.menu_book_rounded,
-              ),
-      ),
+    return TrainPage(
+      title: 'stories.title'.tr(),
+      child: stories.isLoading
+          ? const LoadingView()
+          : EmptyState(
+              message: 'stories.not_found'.tr(),
+              icon: Icons.menu_book_rounded,
+            ),
     );
   }
 }
@@ -204,88 +204,91 @@ class _StoryReaderState extends ConsumerState<StoryReader> {
         .watch(settingsProvider)
         .duration(const Duration(milliseconds: 250));
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.story.titre(context.locale.languageCode)),
-        actions: [
-          if (!_atEnd) _AutoPlayButton(playing: _auto, onPressed: _toggleAuto),
-          const SizedBox(width: 12),
-        ],
-      ),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final compact = constraints.maxWidth < 600;
-            final arrowSize = compact ? 56.0 : 80.0;
-            final isLast = _index == _pages.length - 1;
+    return TrainPage(
+      title: widget.story.titre(context.locale.languageCode),
+      trailing: [
+        if (!_atEnd)
+          _AutoPlayButton(playing: _auto, onPressed: _toggleAuto)
+        else
+          const SizedBox(width: 48),
+      ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 600;
+          final arrowSize = constraints.maxWidth < 360
+              ? 44.0
+              : compact
+              ? 56.0
+              : 80.0;
+          final isLast = _index == _pages.length - 1;
 
-            return Column(
-              children: [
-                Expanded(
-                  child: Row(
-                    children: [
-                      if (!_atEnd)
-                        _SideArrow(
-                          size: arrowSize,
-                          icon: Icons.arrow_back_rounded,
-                          tooltip: 'stories.previous'.tr(),
-                          onPressed: _index > 0
-                              ? () => _goTo(_index - 1)
-                              : null,
-                        ),
-                      Expanded(
-                        // En arabe, PageView suit le sens de lecture : les
-                        // pages défilent de droite à gauche (et les flèches
-                        // s'inversent).
-                        child: PageView.builder(
-                          controller: _controller,
-                          itemCount: _pages.length + 1,
-                          onPageChanged: _onPageChanged,
-                          itemBuilder: (context, index) => index < _pages.length
-                              ? StoryPageView(
-                                  page: _pages[index],
-                                  onTap: () => _readPage(index),
-                                  onReadAgain: () => _readPage(index),
-                                )
-                              : _StoryEnd(
-                                  onReadAgain: () {
-                                    _recorded = false;
-                                    _goTo(0);
-                                  },
-                                  // Ouverte depuis une étape de routine ou
-                                  // l'espace parent : on y revient. Sinon,
-                                  // liste des histoires.
-                                  onBack: () => context.canPop()
-                                      ? context.pop()
-                                      : context.go(AppRoutes.stories),
-                                ),
-                        ),
+          return Column(
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    if (!_atEnd)
+                      _SideArrow(
+                        size: arrowSize,
+                        icon: Icons.arrow_back_rounded,
+                        tooltip: 'stories.previous'.tr(),
+                        onPressed: _index > 0 ? () => _goTo(_index - 1) : null,
                       ),
-                      if (!_atEnd)
-                        _SideArrow(
-                          size: arrowSize,
-                          icon: isLast
-                              ? Icons.check_rounded
-                              : Icons.arrow_forward_rounded,
-                          tooltip: isLast
-                              ? 'stories.end'.tr()
-                              : 'stories.next'.tr(),
-                          onPressed: () => _goTo(_index + 1),
-                        ),
-                    ],
-                  ),
+                    Expanded(
+                      // Clé : les pages gardent leur place quand les
+                      // flèches disparaissent sur l'écran « Fin ».
+                      key: const ValueKey('pages'),
+                      // En arabe, PageView suit le sens de lecture : les
+                      // pages défilent de droite à gauche (et les flèches
+                      // s'inversent).
+                      child: PageView.builder(
+                        controller: _controller,
+                        itemCount: _pages.length + 1,
+                        onPageChanged: _onPageChanged,
+                        itemBuilder: (context, index) => index < _pages.length
+                            ? StoryPageView(
+                                page: _pages[index],
+                                onTap: () => _readPage(index),
+                                onReadAgain: () => _readPage(index),
+                              )
+                            : _StoryEnd(
+                                onReadAgain: () {
+                                  _recorded = false;
+                                  _goTo(0);
+                                },
+                                // Ouverte depuis une étape de routine ou
+                                // l'espace parent : on y revient. Sinon,
+                                // liste des histoires.
+                                onBack: () => context.canPop()
+                                    ? context.pop()
+                                    : context.go(AppRoutes.stories),
+                              ),
+                      ),
+                    ),
+                    if (!_atEnd)
+                      _SideArrow(
+                        size: arrowSize,
+                        icon: isLast
+                            ? Icons.check_rounded
+                            : Icons.arrow_forward_rounded,
+                        tooltip: isLast
+                            ? 'stories.end'.tr()
+                            : 'stories.next'.tr(),
+                        onPressed: () => _goTo(_index + 1),
+                      ),
+                  ],
                 ),
-                // Au centre, loin du nuage du coin calme (dans le coin).
-                if (!_atEnd)
-                  _PageDots(
-                    index: _index,
-                    total: _pages.length,
-                    animation: animation,
-                  ),
-              ],
-            );
-          },
-        ),
+              ),
+              // Au centre, loin du nuage du coin calme (dans le coin).
+              if (!_atEnd)
+                _PageDots(
+                  index: _index,
+                  total: _pages.length,
+                  animation: animation,
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -309,14 +312,21 @@ class _AutoPlayButton extends StatelessWidget {
       size: 28,
     );
     if (MediaQuery.sizeOf(context).width < 600) {
-      return IconButton.filledTonal(
+      return TrainRoundButton(
         tooltip: label,
+        icon: playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+        filled: true,
         onPressed: onPressed,
-        icon: icon,
       );
     }
-    return FilledButton.tonalIcon(
+    return FilledButton.icon(
       onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: TrainColors.violet,
+        foregroundColor: Colors.white,
+        minimumSize: const Size(48, 48),
+        shape: const StadiumBorder(),
+      ),
       icon: icon,
       label: Text(label),
     );
@@ -340,7 +350,6 @@ class _SideArrow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: size < 64 ? 6 : 16),
       child: Visibility.maintain(
@@ -352,8 +361,8 @@ class _SideArrow extends StatelessWidget {
             onPressed: onPressed,
             iconSize: size * 0.55,
             style: IconButton.styleFrom(
-              backgroundColor: scheme.primary,
-              foregroundColor: scheme.onPrimary,
+              backgroundColor: TrainColors.violet,
+              foregroundColor: Colors.white,
               elevation: 2,
               shadowColor: Colors.black26,
             ),
@@ -380,7 +389,7 @@ class _PageDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
+    const primary = TrainColors.violet;
     return Semantics(
       label: 'stories.page_of'.tr(
         namedArgs: {'page': '${index + 1}', 'total': '$total'},
@@ -444,13 +453,12 @@ class StoryPageView extends StatelessWidget {
   Widget build(BuildContext context) {
     final language = this.language ?? context.locale.languageCode;
     final onReadAgain = this.onReadAgain;
-    final scheme = Theme.of(context).colorScheme;
 
     final image = Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: scheme.primary.withValues(alpha: 0.06),
+        color: TrainColors.sky,
         borderRadius: BorderRadius.circular(AppTheme.radius - 4),
       ),
       child: PictogramImage(page.image),
@@ -460,7 +468,7 @@ class StoryPageView extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
-        color: scheme.primary.withValues(alpha: 0.12),
+        color: TrainColors.violetPale,
         borderRadius: BorderRadius.circular(AppTheme.radius - 4),
       ),
       child: Column(
@@ -472,8 +480,11 @@ class StoryPageView extends StatelessWidget {
             textDirection: language == 'ar'
                 ? TextDirection.rtl
                 : TextDirection.ltr,
-            style: Theme.of(context).textTheme.headlineMedium
-                ?.copyWith(height: 1.35),
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+              height: 1.35,
+              color: TrainColors.ink,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           if (onReadAgain != null) ...[
             const SizedBox(height: 12),
@@ -481,7 +492,7 @@ class StoryPageView extends StatelessWidget {
               onPressed: onReadAgain,
               style: FilledButton.styleFrom(
                 backgroundColor: Colors.white,
-                foregroundColor: scheme.primary,
+                foregroundColor: TrainColors.violetDark,
               ),
               icon: const Icon(Icons.replay_rounded),
               label: Text('stories.read_again'.tr()),
@@ -497,17 +508,7 @@ class StoryPageView extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(AppTheme.radius + 8),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x1A2E3A46),
-                blurRadius: 24,
-                offset: Offset(0, 8),
-              ),
-            ],
-          ),
+          decoration: trainCard(radius: AppTheme.radius + 8),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: LayoutBuilder(
@@ -533,8 +534,14 @@ class StoryPageView extends StatelessWidget {
                 return Column(
                   children: [
                     Expanded(child: image),
-                    const SizedBox(height: 16),
-                    sentence,
+                    const SizedBox(height: 12),
+                    // Phrase longue sur un petit écran : elle défile.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: constraints.maxHeight * 0.6,
+                      ),
+                      child: SingleChildScrollView(child: sentence),
+                    ),
                   ],
                 );
               },
@@ -563,10 +570,30 @@ class _StoryEnd extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('stories.end'.tr(), style: textTheme.displaySmall),
+            Text(
+              'stories.end'.tr(),
+              style: textTheme.displaySmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: TrainColors.violet,
+              ),
+            ),
             const SizedBox(height: 16),
-            const Icon(Icons.star_rounded, size: 120, color: Colors.amber),
-            const SizedBox(height: 8),
+            // La mascotte fait la fête, avec l'étoile gagnée.
+            const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CountingMascot(size: 104, hop: true),
+                SizedBox(width: 12),
+                Twinkle(
+                  child: Icon(
+                    Icons.star_rounded,
+                    size: 104,
+                    color: TrainColors.star,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
             Text('stories.bravo'.tr(), style: textTheme.headlineMedium),
             Text('stories.star_won'.tr(), style: textTheme.titleLarge),
             const SizedBox(height: 32),
@@ -575,15 +602,16 @@ class _StoryEnd extends StatelessWidget {
               spacing: 16,
               runSpacing: 16,
               children: [
-                FilledButton.icon(
+                TrainButton(
+                  label: 'stories.read_again'.tr(),
+                  icon: Icons.replay_rounded,
                   onPressed: onReadAgain,
-                  icon: const Icon(Icons.replay_rounded),
-                  label: Text('stories.read_again'.tr()),
                 ),
-                OutlinedButton.icon(
+                TrainButton(
+                  label: 'stories.back_to_list'.tr(),
+                  icon: Icons.menu_book_rounded,
+                  filled: false,
                   onPressed: onBack,
-                  icon: const Icon(Icons.menu_book_rounded),
-                  label: Text('stories.back_to_list'.tr()),
                 ),
               ],
             ),

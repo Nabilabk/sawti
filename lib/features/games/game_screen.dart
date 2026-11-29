@@ -7,6 +7,7 @@ import '../../app/theme.dart';
 import '../../core/pictogram_image.dart';
 import '../../core/tts_service.dart';
 import '../../core/voice_player.dart';
+import '../boards/train_page.dart';
 import '../settings/settings_provider.dart';
 import 'game_finish.dart';
 import 'game_question.dart';
@@ -206,8 +207,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final result = _result;
     final counting = widget.game.isCounting;
     // Jeux de compter : fond crème du train des nombres (sauf mode sombre).
-    final background =
-        counting && Theme.of(context).brightness == Brightness.light
+    final background = !counting
+        ? trainBackground(context)
+        : Theme.of(context).brightness == Brightness.light
         ? TrainColors.cream
         : null;
     if (result != null) {
@@ -228,16 +230,91 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final textTheme = Theme.of(context).textTheme;
     final settings = ref.watch(settingsProvider);
 
+    final progress =
+        (_index + (_correct == null ? 0 : 1)) / GameRules.questionsPerGame;
+    final board = LayoutBuilder(
+      builder: (context, constraints) {
+        final target = question.target;
+        final targetVisual = question.targetVisual;
+        final hasTarget = target != null || targetVisual != null;
+        final targetSize = !hasTarget
+            ? 0.0
+            : (constraints.maxHeight * 0.38).clamp(100.0, 240.0);
+        // Un dessin (objets à compter) peut prendre plus de
+        // largeur qu'une image carrée.
+        final targetWidth = targetVisual == null
+            ? targetSize
+            : (constraints.maxWidth - 48).clamp(targetSize, targetSize * 2);
+        final choicesHeight = constraints.maxHeight - targetSize - 32;
+        // La taille choisie dans les réglages, agrandie pour le
+        // jeu, sans dépasser l'espace disponible.
+        final perRow = question.choices.length <= 2
+            ? 2
+            : constraints.maxWidth > constraints.maxHeight
+            ? question.choices.length
+            : 2;
+        final rows = (question.choices.length / perRow).ceil();
+        final choiceSize = [
+          settings.tailleImages.pixels * 1.5,
+          (constraints.maxWidth - 48 - 16 * (perRow - 1)) / perRow,
+          (choicesHeight - 16 * (rows - 1)) / rows - 8,
+        ].reduce((a, b) => a < b ? a : b).clamp(72.0, 260.0);
+
+        return Column(
+          children: [
+            if (hasTarget)
+              Container(
+                width: targetWidth,
+                height: targetSize,
+                padding: const EdgeInsets.all(12),
+                decoration: trainCard(),
+                child: targetVisual != null
+                    ? Builder(builder: targetVisual)
+                    : PictogramImage(target!),
+              ),
+            Expanded(
+              child: Center(
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 16,
+                  runSpacing: 16,
+                  children: [
+                    for (final choice in question.choices)
+                      _ChoiceCard(
+                        key: ValueKey('${_index}_${choice.id}'),
+                        choice: choice,
+                        size: choiceSize,
+                        isCorrect: _correct == choice.id,
+                        isTried: _tried.contains(choice.id),
+                        language: widget.strings.language,
+                        onTap: () => _onChoice(choice),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (!counting) {
+      return GameStage(
+        progress: progress,
+        onPause: _pause,
+        onListen: _speakInstruction,
+        instruction: question.instruction,
+        language: widget.strings.language,
+        child: board,
+      );
+    }
     return Scaffold(
       backgroundColor: background,
       body: SafeArea(
         child: Column(
           children: [
             GameTopBar(
-              train: counting,
-              progress:
-                  (_index + (_correct == null ? 0 : 1)) /
-                  GameRules.questionsPerGame,
+              progress: progress,
               onPause: _pause,
               onListen: _speakInstruction,
             ),
@@ -252,81 +329,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                 style: textTheme.headlineMedium,
               ),
             ),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final target = question.target;
-                  final targetVisual = question.targetVisual;
-                  final hasTarget = target != null || targetVisual != null;
-                  final targetSize = !hasTarget
-                      ? 0.0
-                      : (constraints.maxHeight * 0.38).clamp(100.0, 240.0);
-                  // Un dessin (objets à compter) peut prendre plus de
-                  // largeur qu'une image carrée.
-                  final targetWidth = targetVisual == null
-                      ? targetSize
-                      : (constraints.maxWidth - 48).clamp(
-                          targetSize,
-                          targetSize * 2,
-                        );
-                  final choicesHeight = constraints.maxHeight - targetSize - 32;
-                  // La taille choisie dans les réglages, agrandie pour le
-                  // jeu, sans dépasser l'espace disponible.
-                  final perRow = question.choices.length <= 2
-                      ? 2
-                      : constraints.maxWidth > constraints.maxHeight
-                      ? question.choices.length
-                      : 2;
-                  final rows = (question.choices.length / perRow).ceil();
-                  final choiceSize = [
-                    settings.tailleImages.pixels * 1.5,
-                    (constraints.maxWidth - 48 - 16 * (perRow - 1)) / perRow,
-                    (choicesHeight - 16 * (rows - 1)) / rows - 8,
-                  ].reduce((a, b) => a < b ? a : b).clamp(72.0, 260.0);
-
-                  return Column(
-                    children: [
-                      if (hasTarget)
-                        Container(
-                          width: targetWidth,
-                          height: targetSize,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(
-                              AppTheme.radius,
-                            ),
-                          ),
-                          child: targetVisual != null
-                              ? Builder(builder: targetVisual)
-                              : PictogramImage(target!),
-                        ),
-                      Expanded(
-                        child: Center(
-                          child: Wrap(
-                            alignment: WrapAlignment.center,
-                            spacing: 16,
-                            runSpacing: 16,
-                            children: [
-                              for (final choice in question.choices)
-                                _ChoiceCard(
-                                  key: ValueKey('${_index}_${choice.id}'),
-                                  choice: choice,
-                                  size: choiceSize,
-                                  isCorrect: _correct == choice.id,
-                                  isTried: _tried.contains(choice.id),
-                                  language: widget.strings.language,
-                                  onTap: () => _onChoice(choice),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
+            Expanded(child: board),
           ],
         ),
       ),
@@ -398,9 +401,7 @@ class _ChoiceCard extends ConsumerWidget {
             width: size,
             height: square ? size : size * 0.6,
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(AppTheme.radius),
+            decoration: trainCard().copyWith(
               border: Border.all(
                 color: isCorrect ? Colors.green : Colors.transparent,
                 width: 6,

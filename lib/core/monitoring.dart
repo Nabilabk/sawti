@@ -83,6 +83,10 @@ class Monitoring {
     required int stars,
   }) => _log('jeu_termine', {'nom': name, 'score': score, 'etoiles': stars});
 
+  /// Une phrase de « Parler » lue en entier ([words] pictogrammes).
+  static Future<void> phraseLue({required int words}) =>
+      _log('phrase_lue', {'mots': words});
+
   /// Une histoire sociale lue jusqu'à la dernière page.
   static Future<void> histoireLue({required String name}) =>
       _log('histoire_lue', {'nom': name});

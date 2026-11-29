@@ -67,6 +67,9 @@ class PictogramAdapter extends TypeAdapter<Pictogram> {
       image: reader.readString(),
       category: reader.readString(),
       audioUrl: reader.readString(),
+      role: reader.readString(),
+      articleFr: reader.readString(),
+      articleAr: reader.readString(),
     );
   }
 
@@ -78,7 +81,10 @@ class PictogramAdapter extends TypeAdapter<Pictogram> {
       ..writeString(obj.labelAr)
       ..writeString(obj.image)
       ..writeString(obj.category)
-      ..writeString(obj.audioUrl);
+      ..writeString(obj.audioUrl)
+      ..writeString(obj.role)
+      ..writeString(obj.articleFr)
+      ..writeString(obj.articleAr);
   }
 }
 
@@ -118,6 +124,7 @@ class RoutineAdapter extends TypeAdapter<Routine> {
       reminder: reader.read() as String?,
       progressDate: reader.readString(),
       progressSteps: reader.readInt(),
+      rewardIds: reader.readStringList(),
     );
   }
 
@@ -130,7 +137,8 @@ class RoutineAdapter extends TypeAdapter<Routine> {
       ..writeList(obj.steps)
       ..write(obj.reminder)
       ..writeString(obj.progressDate)
-      ..writeInt(obj.progressSteps);
+      ..writeInt(obj.progressSteps)
+      ..writeStringList(obj.rewardIds);
   }
 }
 

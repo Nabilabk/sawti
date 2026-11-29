@@ -7,6 +7,9 @@ class Pictogram {
     required this.image,
     required this.category,
     this.audioUrl = '',
+    this.role = '',
+    this.articleFr = '',
+    this.articleAr = '',
   });
 
   final String id;
@@ -25,6 +28,30 @@ class Pictogram {
 
   bool get hasVoice => audioUrl.isNotEmpty;
 
+  /// Rôle dans une phrase : `sujet` (je, maman), `verbe` (veux, mange),
+  /// `objet`, `lieu`, `adjectif` ou `mot` (oui, merci). Vide : déduit de la
+  /// catégorie (voir `sentenceRoleOf`).
+  final String role;
+
+  /// Petit mot placé devant le pictogramme dans une phrase : article
+  /// (« une » pomme) ou préposition (« à l' » école, « إلى » المدرسة).
+  final String articleFr;
+  final String articleAr;
+
+  Pictogram copyWith({String? audioUrl}) {
+    return Pictogram(
+      id: id,
+      labelFr: labelFr,
+      labelAr: labelAr,
+      image: image,
+      category: category,
+      audioUrl: audioUrl ?? this.audioUrl,
+      role: role,
+      articleFr: articleFr,
+      articleAr: articleAr,
+    );
+  }
+
   /// L'id n'est pas stocké dans le document : c'est le nom du document.
   Map<String, dynamic> toMap() {
     return {
@@ -33,6 +60,9 @@ class Pictogram {
       'image': image,
       'category': category,
       'audioUrl': audioUrl,
+      if (role.isNotEmpty) 'role': role,
+      if (articleFr.isNotEmpty) 'articleFr': articleFr,
+      if (articleAr.isNotEmpty) 'articleAr': articleAr,
     };
   }
 
@@ -44,6 +74,9 @@ class Pictogram {
       image: map['image'] as String? ?? '',
       category: map['category'] as String? ?? '',
       audioUrl: map['audioUrl'] as String? ?? '',
+      role: map['role'] as String? ?? '',
+      articleFr: map['articleFr'] as String? ?? '',
+      articleAr: map['articleAr'] as String? ?? '',
     );
   }
 }

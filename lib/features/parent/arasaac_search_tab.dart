@@ -7,14 +7,18 @@ import '../../core/pictogram_image.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/loading_view.dart';
 import '../../data/arasaac_service.dart';
-import '../../data/pictograms_data.dart';
+import '../../data/sentence_words.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/pictogram_repository.dart';
+import 'category_widgets.dart';
 
 /// Onglet « Chercher » : recherche dans la banque ARASAAC, un appui
 /// ajoute le pictogramme à l'enfant actif.
 class ArasaacSearchTab extends ConsumerStatefulWidget {
-  const ArasaacSearchTab({super.key});
+  const ArasaacSearchTab({super.key, this.category});
+
+  /// Catégorie proposée ; un seul pictogramme est alors attendu, et renvoyé.
+  final String? category;
 
   @override
   ConsumerState<ArasaacSearchTab> createState() => _ArasaacSearchTabState();
@@ -66,19 +70,23 @@ class _ArasaacSearchTabState extends ConsumerState<ArasaacSearchTab> {
         imageUrl: result.imageUrl,
         labelFr: fr,
         labelAr: ar,
+        category: widget.category ?? addableCategories.first,
       ),
     );
     if (choice == null || !mounted) return;
 
     try {
-      await repository.addPictogramFromUrl(
+      final pictogram = await repository.addPictogramFromUrl(
         childId: child.id,
         labelFr: choice.labelFr,
         labelAr: choice.labelAr,
         category: choice.category,
         imageUrl: result.imageUrl,
+        audioUrl: choice.audioUrl,
       );
-      if (mounted) _message('parent.searchAdded'.tr());
+      if (!mounted) return;
+      if (widget.category != null) return context.pop(pictogram);
+      _message('parent.searchAdded'.tr());
     } catch (_) {
       if (mounted) _message('parent.addPictogramError'.tr());
     }
@@ -185,10 +193,11 @@ class _ArasaacSearchTabState extends ConsumerState<ArasaacSearchTab> {
 }
 
 class _Choice {
-  const _Choice(this.labelFr, this.labelAr, this.category);
+  const _Choice(this.labelFr, this.labelAr, this.category, this.audioUrl);
   final String labelFr;
   final String labelAr;
   final String category;
+  final String audioUrl;
 }
 
 /// Confirmation : mots FR/AR préremplis (modifiables) et catégorie.
@@ -197,8 +206,10 @@ class _AddDialog extends StatefulWidget {
     required this.imageUrl,
     required this.labelFr,
     required this.labelAr,
+    required this.category,
   });
 
+  final String category;
   final String imageUrl;
   final String labelFr;
   final String labelAr;
@@ -210,7 +221,8 @@ class _AddDialog extends StatefulWidget {
 class _AddDialogState extends State<_AddDialog> {
   late final _fr = TextEditingController(text: widget.labelFr);
   late final _ar = TextEditingController(text: widget.labelAr);
-  String _category = pictogramCategories.first;
+  late String _category = widget.category;
+  String _audio = '';
   bool _invalid = false;
 
   @override
@@ -220,12 +232,6 @@ class _AddDialogState extends State<_AddDialog> {
     super.dispose();
   }
 
-  String _categoryLabel(String category) {
-    final key = 'communication.categories.$category';
-    final label = key.tr();
-    return label == key ? category : label;
-  }
-
   void _confirm() {
     final fr = _fr.text.trim();
     final ar = _ar.text.trim();
@@ -233,7 +239,7 @@ class _AddDialogState extends State<_AddDialog> {
       setState(() => _invalid = true);
       return;
     }
-    Navigator.of(context).pop(_Choice(fr, ar, _category));
+    Navigator.of(context).pop(_Choice(fr, ar, _category, _audio));
   }
 
   @override
@@ -278,19 +284,18 @@ class _AddDialogState extends State<_AddDialog> {
               ),
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: _category,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: 'parent.category'.tr()),
-              items: [
-                for (final category in pictogramCategories)
-                  DropdownMenuItem(
-                    value: category,
-                    child: Text(_categoryLabel(category)),
-                  ),
-              ],
-              onChanged: (value) =>
-                  setState(() => _category = value ?? _category),
+            CategoryField(
+              value: _category,
+              onChanged: (value) => setState(() => _category = value),
+            ),
+            const SizedBox(height: 12),
+            VoiceField(
+              audioUrl: _audio,
+              image: widget.imageUrl,
+              label: () => context.locale.languageCode == 'ar'
+                  ? _ar.text
+                  : _fr.text,
+              onChanged: (audio) => setState(() => _audio = audio),
             ),
           ],
         ),

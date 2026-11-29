@@ -6,22 +6,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
-import '../../app/theme.dart';
 import '../../core/pictogram_image.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/loading_view.dart';
+import '../../core/widgets/pop_on_tap.dart';
 import '../../data/models/pictogram.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/pictogram_repository.dart';
 import '../../data/seed/base_pictograms.dart';
+import '../boards/train_page.dart';
 import '../counting/basket_game_screen.dart';
 import '../counting/counting.dart';
 import '../counting/counting_games.dart';
+import '../counting/train_widgets.dart';
 import 'emotions/emotions_game.dart';
 import 'game_progress_store.dart';
 import 'game_screen.dart';
 import 'game_strings.dart';
 import 'game_type.dart';
+import 'games_menu_screen.dart';
 import 'image_word/image_word_game.dart';
 import 'memory/memory_game_screen.dart';
 import 'sorting/sorting_game.dart';
@@ -97,10 +100,14 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
     ref.watch(pictogramsProvider);
 
     return strings.when(
-      loading: () => const Scaffold(body: LoadingView()),
-      error: (_, _) => Scaffold(
-        appBar: AppBar(),
-        body: EmptyState(message: 'games.load_error'.tr()),
+      loading: () => Scaffold(
+        backgroundColor: trainBackground(context),
+        body: const LoadingView(),
+      ),
+      error: (_, _) => TrainPage(
+        title: widget.game.titleKey.tr(),
+        onBack: _back,
+        child: EmptyState(message: 'games.load_error'.tr()),
       ),
       data: (strings) => KeyedSubtree(
         key: ValueKey('${widget.game.id}_${_category}_$_round'),
@@ -150,9 +157,10 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
           ),
         );
         if (questions.isEmpty) {
-          return Scaffold(
-            appBar: AppBar(),
-            body: EmptyState(message: 'games.image_word.empty'.tr()),
+          return TrainPage(
+            title: widget.game.titleKey.tr(),
+            onBack: _back,
+            child: EmptyState(message: 'games.image_word.empty'.tr()),
           );
         }
         return GameScreen(
@@ -259,55 +267,64 @@ class _CategoryPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: BackButton(onPressed: onBack),
-        title: Text('games.image_word.choose_category'.tr()),
-      ),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) => GridView.count(
-            padding: const EdgeInsets.all(24),
-            crossAxisCount: constraints.maxWidth >= 700 ? 4 : 2,
-            mainAxisSpacing: 20,
-            crossAxisSpacing: 20,
-            childAspectRatio: 0.85,
-            children: [
-              for (final category in imageWordCategories)
-                Card(
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => onPick(category),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        children: [
-                          Expanded(
-                            child: Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(
-                                  AppTheme.radius,
+    return TrainPage(
+      title: GameType.imageWord.titleKey.tr(),
+      bubble: 'games.image_word.choose_category'.tr(),
+      onBack: onBack,
+      child: LayoutBuilder(
+        builder: (context, constraints) => GridView.count(
+          // Tout en bas : la place du nuage du coin calme.
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+          crossAxisCount: constraints.maxWidth >= 700 ? 4 : 2,
+          mainAxisSpacing: 16,
+          crossAxisSpacing: 16,
+          childAspectRatio: 0.9,
+          children: [
+            for (final (i, category) in imageWordCategories.indexed)
+              PopOnTap(
+                scale: 1.03,
+                child: DecoratedBox(
+                  decoration: trainCard(),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(26),
+                      onTap: () => onPick(category),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          children: [
+                            Expanded(
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: gameTints[i % gameTints.length].$1,
+                                  borderRadius: BorderRadius.circular(18),
                                 ),
+                                child: PictogramImage(_images[category]!),
                               ),
-                              child: PictogramImage(_images[category]!),
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'communication.categories.$category'.tr(),
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                        ],
+                            const SizedBox(height: 8),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'communication.categories.$category'.tr(),
+                                style: Theme.of(context).textTheme.titleLarge
+                                    ?.copyWith(
+                                      color: TrainColors.ink,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );

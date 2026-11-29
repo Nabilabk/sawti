@@ -6,44 +6,61 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
-import '../../app/theme.dart';
 import '../../core/pictogram_image.dart';
 import '../../core/tts_service.dart';
+import '../../core/widgets/pop_on_tap.dart';
 import '../../data/models/agenda_event.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/event_repository.dart';
+import '../boards/train_page.dart';
+import '../counting/train_widgets.dart';
 import '../settings/settings_provider.dart';
 
 /// « Ma semaine » : les 7 jours de la semaine en colonnes, aujourd'hui mis
 /// en évidence, un pictogramme par événement. Un appui lit l'événement
 /// (« Mardi, 14:30 : médecin ») puis ouvre l'histoire sociale liée.
-class MyWeekScreen extends ConsumerWidget {
+///
+/// Au style de la gare des nombres : un wagon par jour, et la mascotte dit
+/// ce qui se passe aujourd'hui.
+class MyWeekScreen extends ConsumerStatefulWidget {
   const MyWeekScreen({super.key});
 
   /// Largeur minimale d'une colonne : en dessous, les jours défilent.
-  static const double minColumnWidth = 92;
+  static const double minColumnWidth = 124;
 
-  Future<void> _open(
-    BuildContext context,
-    WidgetRef ref,
-    AgendaEvent event,
-    String language,
-  ) async {
+  @override
+  ConsumerState<MyWeekScreen> createState() => _MyWeekScreenState();
+}
+
+class _MyWeekScreenState extends ConsumerState<MyWeekScreen> {
+  /// Téléphone : les jours défilent, aujourd'hui est visible au départ.
+  final ScrollController _scroll = ScrollController(
+    initialScrollOffset: max(
+      0,
+      (MyWeekScreen.minColumnWidth) * (DateTime.now().weekday - 2),
+    ),
+  );
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _open(AgendaEvent event, String language) async {
     final day = DateFormat.EEEE(language).format(event.day);
     final text = event.time.isEmpty
         ? '$day : ${event.title(language)}'
         : '$day, ${event.time} : ${event.title(language)}';
     final tts = ref.read(ttsServiceProvider);
     await tts.speak(text, language);
-    if (event.storyId.isEmpty || !context.mounted) return;
+    if (event.storyId.isEmpty || !mounted) return;
     await tts.waitUntilDone();
-    if (context.mounted) {
-      await context.push(AppRoutes.readStory(event.storyId));
-    }
+    if (mounted) await context.push(AppRoutes.readStory(event.storyId));
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final language =
         ref.watch(selectedChildProvider.select((c) => c?.language)) ??
         context.locale.languageCode;
@@ -57,62 +74,188 @@ class MyWeekScreen extends ConsumerWidget {
     final todayIndex = now.weekday - 1;
     final empty = days.every((day) => eventsOn(events, day).isEmpty);
 
-    return Scaffold(
-      appBar: AppBar(title: Text('agenda.myWeek'.tr())),
-      body: SafeArea(
+    final todayEvents = eventsOn(events, days[todayIndex]);
+
+    return TrainPage(
+      title: 'agenda.myWeek'.tr(),
+      bubble: todayEvents.isNotEmpty
+          ? '${'agenda.today'.tr()} : '
+                '${todayEvents.map((e) => e.title(language)).join(', ')}'
+          : empty
+          ? 'agenda.weekEmpty'.tr()
+          : 'agenda.nothingToday'.tr(),
+      bubbleHint: empty ? null : 'agenda.tapHint'.tr(),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = max(
+            (constraints.maxWidth - 16) / 7,
+            MyWeekScreen.minColumnWidth,
+          );
+          final scrolls = width * 7 + 16 > constraints.maxWidth;
+          final row = Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < 7; i++)
+                SizedBox(
+                  width: width,
+                  child: _DayColumn(
+                    day: days[i],
+                    index: i,
+                    today: i == todayIndex,
+                    past: i < todayIndex,
+                    language: language,
+                    events: eventsOn(events, days[i]),
+                    onTap: (event) => _open(event, language),
+                  ),
+                ),
+            ],
+          );
+          const padding = EdgeInsets.fromLTRB(8, 12, 8, 8);
+          if (!scrolls) return Padding(padding: padding, child: row);
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            controller: _scroll,
+            padding: padding,
+            child: row,
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Un jour dans son wagon : son nom, sa date, puis ses événements.
+class _DayColumn extends ConsumerWidget {
+  const _DayColumn({
+    required this.day,
+    required this.index,
+    required this.today,
+    required this.past,
+    required this.language,
+    required this.events,
+    required this.onTap,
+  });
+
+  final DateTime day;
+
+  /// 0 = lundi : couleur du wagon.
+  final int index;
+  final bool today;
+
+  /// Jour passé : plus clair.
+  final bool past;
+  final String language;
+  final List<AgendaEvent> events;
+  final ValueChanged<AgendaEvent> onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final settings = ref.watch(settingsProvider);
+    final pictureSize = settings.tailleImages.pixels.clamp(56.0, 120.0);
+    final (color, shadow) = TrainColors.wagons[index % 4];
+    const wheel = DecoratedBox(
+      decoration: BoxDecoration(
+        color: TrainColors.wheel,
+        shape: BoxShape.circle,
+      ),
+      child: SizedBox.square(dimension: 16),
+    );
+
+    Widget line(String text, TextStyle? style) => FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        text,
+        style: style?.copyWith(
+          fontWeight: FontWeight.w800,
+          color: TrainColors.ink,
+        ),
+      ),
+    );
+
+    return Opacity(
+      opacity: past ? 0.55 : 1,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Column(
           children: [
-            if (empty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                child: Text(
-                  'agenda.weekEmpty'.tr(),
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
             Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final width = max(
-                    (constraints.maxWidth - 16) / 7,
-                    minColumnWidth,
-                  );
-                  final scrolls = width * 7 + 16 > constraints.maxWidth;
-                  final row = Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var i = 0; i < 7; i++)
-                        SizedBox(
-                          width: width,
-                          child: _DayColumn(
-                            day: days[i],
-                            today: i == todayIndex,
-                            language: language,
-                            events: eventsOn(events, days[i]),
-                            onTap: (event) =>
-                                _open(context, ref, event, language),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(6, 6, 6, 8),
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(22),
+                  border: today
+                      ? Border.all(color: TrainColors.violet, width: 4)
+                      : null,
+                  boxShadow: [
+                    BoxShadow(color: shadow, offset: const Offset(0, 4)),
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    line(
+                      DateFormat.E(language).format(day),
+                      theme.textTheme.titleMedium,
+                    ),
+                    line(
+                      DateFormat.d(language).format(day),
+                      theme.textTheme.headlineSmall,
+                    ),
+                    if (today)
+                      Container(
+                        margin: const EdgeInsets.only(top: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: TrainColors.violet,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            'agenda.today'.tr(),
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                    ],
-                  );
-                  if (!scrolls) {
-                    return Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: row,
-                    );
-                  }
-                  // Téléphone : les jours défilent, aujourd'hui visible.
-                  return SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    controller: ScrollController(
-                      initialScrollOffset: max(0, width * (todayIndex - 1)),
+                      ),
+                    const SizedBox(height: 6),
+                    Expanded(
+                      child: Container(
+                        width: double.infinity,
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.75),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: ListView(
+                          // En bas : la place du nuage du coin calme.
+                          padding: const EdgeInsets.fromLTRB(4, 6, 4, 72),
+                          children: [
+                            for (final event in events)
+                              _EventCard(
+                                event: event,
+                                language: language,
+                                pictureSize: pictureSize,
+                                onTap: () => onTap(event),
+                              ),
+                          ],
+                        ),
+                      ),
                     ),
-                    padding: const EdgeInsets.all(8),
-                    child: row,
-                  );
-                },
+                  ],
+                ),
               ),
+            ),
+            const SizedBox(height: 3),
+            const Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [wheel, wheel],
             ),
           ],
         ),
@@ -121,117 +264,88 @@ class MyWeekScreen extends ConsumerWidget {
   }
 }
 
-/// Un jour : son nom, sa date, puis ses événements.
-class _DayColumn extends ConsumerWidget {
-  const _DayColumn({
-    required this.day,
-    required this.today,
+/// Un événement : son image, son titre, son heure, et un livre s'il a une
+/// histoire.
+class _EventCard extends StatelessWidget {
+  const _EventCard({
+    required this.event,
     required this.language,
-    required this.events,
+    required this.pictureSize,
     required this.onTap,
   });
 
-  final DateTime day;
-  final bool today;
+  final AgendaEvent event;
   final String language;
-  final List<AgendaEvent> events;
-  final ValueChanged<AgendaEvent> onTap;
+  final double pictureSize;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final primary = theme.colorScheme.primary;
-    final settings = ref.watch(settingsProvider);
-    final pictureSize = settings.tailleImages.pixels.clamp(56.0, 120.0);
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 3),
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: today
-            ? primary.withValues(alpha: 0.14)
-            : theme.colorScheme.surface.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(AppTheme.radius),
-        border: Border.all(
-          color: today ? primary : Colors.transparent,
-          width: 3,
-        ),
-      ),
-      child: Column(
-        children: [
-          Text(
-            DateFormat.E(language).format(day),
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: today ? FontWeight.w800 : FontWeight.w600,
-              color: today ? primary : null,
-            ),
-          ),
-          Text(
-            DateFormat.d(language).format(day),
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: today ? primary : null,
-            ),
-          ),
-          if (today)
-            Text(
-              'agenda.today'.tr(),
-              style: theme.textTheme.labelMedium?.copyWith(color: primary),
-            ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: ListView(
-              children: [
-                for (final event in events)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Semantics(
-                      button: true,
-                      label: event.title(language),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () => onTap(event),
-                        child: Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Column(
-                            children: [
-                              SizedBox.square(
-                                dimension: pictureSize,
-                                child: event.pictogram.isEmpty
-                                    ? Icon(
-                                        Icons.event_rounded,
-                                        size: pictureSize * 0.7,
-                                        color: primary,
-                                      )
-                                    : PictogramImage(event.pictogram),
-                              ),
-                              if (event.time.isNotEmpty)
-                                Text(
-                                  event.time,
-                                  style: theme.textTheme.labelLarge?.copyWith(
-                                    color: AppTheme.text,
-                                  ),
-                                ),
-                              if (event.storyId.isNotEmpty)
-                                Icon(
-                                  Icons.menu_book_rounded,
-                                  size: 18,
-                                  color: primary,
-                                ),
-                            ],
-                          ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Semantics(
+        button: true,
+        label: event.title(language),
+        child: PopOnTap(
+          child: Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.all(5),
+                child: Column(
+                  children: [
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: pictureSize),
+                      child: AspectRatio(
+                        aspectRatio: 1,
+                        child: event.pictogram.isEmpty
+                            ? const Icon(
+                                Icons.event_rounded,
+                                size: 48,
+                                color: TrainColors.violet,
+                              )
+                            : PictogramImage(event.pictogram),
+                      ),
+                    ),
+                    ExcludeSemantics(
+                      child: Text(
+                        event.title(language),
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          fontSize: 17,
+                          color: TrainColors.ink,
+                          fontWeight: FontWeight.w700,
+                          height: 1.15,
                         ),
                       ),
                     ),
-                  ),
-              ],
+                    if (event.time.isNotEmpty)
+                      Text(
+                        event.time,
+                        textDirection: TextDirection.ltr,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: TrainColors.violetDark,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    if (event.storyId.isNotEmpty)
+                      const Icon(
+                        Icons.menu_book_rounded,
+                        size: 20,
+                        color: TrainColors.violet,
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }

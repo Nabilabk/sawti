@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme.dart';
 import '../../../core/tts_service.dart';
 import '../../../core/voice_player.dart';
+import '../../boards/train_page.dart';
+import '../../counting/train_widgets.dart';
 import '../../settings/settings_provider.dart';
 import '../game_finish.dart';
 import '../game_strings.dart';
@@ -151,6 +153,7 @@ class _SortingGameScreenState extends ConsumerState<SortingGameScreen> {
     final result = _result;
     if (result != null) {
       return Scaffold(
+        backgroundColor: trainBackground(context),
         body: SafeArea(
           child: GameEndView(
             result: result,
@@ -164,109 +167,86 @@ class _SortingGameScreenState extends ConsumerState<SortingGameScreen> {
     final settings = ref.watch(settingsProvider);
     final item = _item;
 
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            GameTopBar(
-              progress:
-                  (_index + (_placing ? 1 : 0)) / widget.round.items.length,
-              onPause: _pause,
-              onListen: _speakInstruction,
+    return GameStage(
+      progress: (_index + (_placing ? 1 : 0)) / widget.round.items.length,
+      onPause: _pause,
+      onListen: _speakInstruction,
+      instruction: _instruction,
+      language: widget.strings.language,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final count = widget.round.baskets.length;
+          final basketSize = max(
+            minBasketSize,
+            min(
+              (constraints.maxWidth - 32 - 16 * (count - 1)) / count,
+              constraints.maxHeight * 0.4,
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
-              child: Text(
-                _instruction,
-                textAlign: TextAlign.center,
-                textDirection: widget.strings.language == 'ar'
-                    ? TextDirection.rtl
-                    : TextDirection.ltr,
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-            ),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final count = widget.round.baskets.length;
-                  final basketSize = max(
-                    minBasketSize,
-                    min(
-                      (constraints.maxWidth - 32 - 16 * (count - 1)) / count,
-                      constraints.maxHeight * 0.4,
+          ).clamp(minBasketSize, 200.0).toDouble();
+          final itemSize = (settings.tailleImages.pixels * 1.2)
+              .clamp(80.0, max(80.0, constraints.maxHeight - basketSize - 64))
+              .toDouble();
+
+          final object = SortShapeView(
+            shape: item.shape,
+            color: item.color.color,
+            size: itemSize,
+          );
+
+          return Column(
+            children: [
+              Expanded(
+                child: Center(
+                  child: AnimatedScale(
+                    scale: _placing ? 0.2 : 1,
+                    duration: settings.duration(
+                      const Duration(milliseconds: 600),
                     ),
-                  ).clamp(minBasketSize, 200.0).toDouble();
-                  final itemSize = (settings.tailleImages.pixels * 1.2)
-                      .clamp(
-                        80.0,
-                        max(80.0, constraints.maxHeight - basketSize - 64),
-                      )
-                      .toDouble();
-
-                  final object = SortShapeView(
-                    shape: item.shape,
-                    color: item.color.color,
-                    size: itemSize,
-                  );
-
-                  return Column(
-                    children: [
-                      Expanded(
-                        child: Center(
-                          child: AnimatedScale(
-                            scale: _placing ? 0.2 : 1,
-                            duration: settings.duration(
-                              const Duration(milliseconds: 600),
-                            ),
-                            curve: Curves.easeInOut,
-                            child: AnimatedOpacity(
-                              opacity: _placing ? 0 : 1,
-                              duration: settings.duration(
-                                const Duration(milliseconds: 600),
-                              ),
-                              child: Draggable<SortItem>(
-                                key: ValueKey(_index),
-                                data: item,
-                                maxSimultaneousDrags: _placing ? 0 : 1,
-                                feedback: Material(
-                                  color: Colors.transparent,
-                                  child: object,
-                                ),
-                                childWhenDragging: Opacity(
-                                  opacity: 0.25,
-                                  child: object,
-                                ),
-                                child: object,
-                              ),
-                            ),
-                          ),
-                        ),
+                    curve: Curves.easeInOut,
+                    child: AnimatedOpacity(
+                      opacity: _placing ? 0 : 1,
+                      duration: settings.duration(
+                        const Duration(milliseconds: 600),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                        child: Wrap(
-                          alignment: WrapAlignment.center,
-                          spacing: 16,
-                          runSpacing: 16,
-                          children: [
-                            for (final basket in widget.round.baskets)
-                              _BasketView(
-                                basket: basket,
-                                size: basketSize,
-                                label: _basketLabel(basket),
-                                sorted: _sorted[basket.id] ?? const [],
-                                onDrop: () => _drop(basket),
-                              ),
-                          ],
+                      child: Draggable<SortItem>(
+                        key: ValueKey(_index),
+                        data: item,
+                        maxSimultaneousDrags: _placing ? 0 : 1,
+                        feedback: Material(
+                          color: Colors.transparent,
+                          child: object,
                         ),
+                        childWhenDragging: Opacity(
+                          opacity: 0.25,
+                          child: object,
+                        ),
+                        child: object,
                       ),
-                    ],
-                  );
-                },
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ],
-        ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 16,
+                  runSpacing: 16,
+                  children: [
+                    for (final basket in widget.round.baskets)
+                      _BasketView(
+                        basket: basket,
+                        size: basketSize,
+                        label: _basketLabel(basket),
+                        sorted: _sorted[basket.id] ?? const [],
+                        onDrop: () => _drop(basket),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -308,14 +288,20 @@ class _BasketView extends StatelessWidget {
               width: size,
               height: size,
               padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: color?.withValues(alpha: 0.25) ?? Colors.white,
-                borderRadius: BorderRadius.circular(AppTheme.radius),
-                border: Border.all(
-                  color: color ?? AppTheme.text.withValues(alpha: 0.3),
-                  width: hovering ? 8 : 5,
-                ),
-              ),
+              decoration:
+                  trainCard(
+                    color: color == null
+                        ? Colors.white
+                        : Color.alphaBlend(
+                            color.withValues(alpha: 0.25),
+                            Colors.white,
+                          ),
+                  ).copyWith(
+                    border: Border.all(
+                      color: color ?? TrainColors.violetLight,
+                      width: hovering ? 8 : 5,
+                    ),
+                  ),
               child: Stack(
                 alignment: Alignment.center,
                 children: [

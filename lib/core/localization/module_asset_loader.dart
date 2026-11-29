@@ -25,6 +25,8 @@ class ModuleAssetLoader extends AssetLoader {
     'games',
     'voice',
     'stories',
+    'boards',
+    'categories',
     'calm',
     'profile',
     'notes',

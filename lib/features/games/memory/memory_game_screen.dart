@@ -4,11 +4,12 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/theme.dart';
 import '../../../core/pictogram_image.dart';
 import '../../../core/tts_service.dart';
 import '../../../core/voice_player.dart';
 import '../../../data/models/pictogram.dart';
+import '../../boards/train_page.dart';
+import '../../counting/train_widgets.dart';
 import '../../settings/settings_provider.dart';
 import '../game_finish.dart';
 import '../game_rules.dart';
@@ -181,6 +182,7 @@ class _MemoryGameScreenState extends ConsumerState<MemoryGameScreen> {
     final result = _result;
     if (result != null) {
       return Scaffold(
+        backgroundColor: trainBackground(context),
         body: SafeArea(
           child: GameEndView(
             result: result,
@@ -191,66 +193,46 @@ class _MemoryGameScreenState extends ConsumerState<MemoryGameScreen> {
       );
     }
 
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            GameTopBar(
-              progress: _matched.length / widget.cards.length,
-              onPause: _pause,
-              onListen: _speakInstruction,
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
-              child: Text(
-                widget.strings.get('memory.instruction'),
-                textAlign: TextAlign.center,
-                textDirection: widget.strings.language == 'ar'
-                    ? TextDirection.rtl
-                    : TextDirection.ltr,
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-            ),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final count = widget.cards.length;
-                  final landscape =
-                      constraints.maxWidth > constraints.maxHeight;
-                  final columns = landscape ? count ~/ 2 : 2;
-                  final rows = (count / columns).ceil();
-                  final size = min(
-                    (constraints.maxWidth - 32 - 12 * (columns - 1)) / columns,
-                    (constraints.maxHeight - 32 - 12 * (rows - 1)) / rows,
-                  ).clamp(64.0, 220.0);
+    return GameStage(
+      progress: _matched.length / widget.cards.length,
+      onPause: _pause,
+      onListen: _speakInstruction,
+      instruction: widget.strings.get('memory.instruction'),
+      language: widget.strings.language,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final count = widget.cards.length;
+          final landscape = constraints.maxWidth > constraints.maxHeight;
+          final columns = landscape ? count ~/ 2 : 2;
+          final rows = (count / columns).ceil();
+          final size = min(
+            (constraints.maxWidth - 32 - 12 * (columns - 1)) / columns,
+            (constraints.maxHeight - 32 - 12 * (rows - 1)) / rows,
+          ).clamp(64.0, 220.0);
 
-                  return Center(
-                    child: SizedBox(
-                      width: columns * size + 12 * (columns - 1),
-                      child: Wrap(
-                        spacing: 12,
-                        runSpacing: 12,
-                        children: [
-                          for (final card in widget.cards)
-                            _MemoryCardView(
-                              key: ValueKey(card.key),
-                              card: card,
-                              size: size,
-                              faceUp:
-                                  _open.contains(card.key) ||
-                                  _matched.contains(card.key),
-                              matched: _matched.contains(card.key),
-                              onTap: () => _onTap(card),
-                            ),
-                        ],
-                      ),
+          return Center(
+            child: SizedBox(
+              width: columns * size + 12 * (columns - 1),
+              child: Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  for (final card in widget.cards)
+                    _MemoryCardView(
+                      key: ValueKey(card.key),
+                      card: card,
+                      size: size,
+                      faceUp:
+                          _open.contains(card.key) ||
+                          _matched.contains(card.key),
+                      matched: _matched.contains(card.key),
+                      onTap: () => _onTap(card),
                     ),
-                  );
-                },
+                ],
               ),
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -275,7 +257,6 @@ class _MemoryCardView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
-    final primary = Theme.of(context).colorScheme.primary;
 
     return Semantics(
       button: !faceUp,
@@ -288,14 +269,18 @@ class _MemoryCardView extends ConsumerWidget {
             width: size,
             height: size,
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: faceUp ? Colors.white : primary.withValues(alpha: 0.85),
-              borderRadius: BorderRadius.circular(AppTheme.radius),
-              border: Border.all(
-                color: matched ? Colors.green : Colors.transparent,
-                width: 5,
-              ),
-            ),
+            decoration:
+                trainCard(color: faceUp ? Colors.white : TrainColors.violet)
+                    .copyWith(
+                      border: Border.all(
+                        color: matched
+                            ? Colors.green
+                            : faceUp
+                            ? Colors.transparent
+                            : TrainColors.violetLight,
+                        width: 5,
+                      ),
+                    ),
             child: faceUp
                 ? PictogramImage(card.pictogram.image)
                 : const Icon(
