@@ -1,0 +1,52 @@
+{
+  "title": "Bibliothèque",
+  "open": "Bibliothèque",
+  "tabs": {
+    "routine": "Routines",
+    "histoire": "Histoires",
+    "phrase": "Phrases",
+    "dabord": "D'abord / Ensuite"
+  },
+  "sort": {
+    "popular": "Populaires",
+    "recent": "Récents"
+  },
+  "steps": "{} étapes",
+  "pages": "{} pages",
+  "words": "{} mots",
+  "rewards": "{} récompense(s)",
+  "uses": "Ajouté {} fois",
+  "mine": "Mon modèle",
+  "add": "Ajouter pour {}",
+  "add_short": "Ajouter",
+  "added": "« {} » ajouté pour {}. Vous pouvez le modifier.",
+  "add_error": "L'ajout n'a pas fonctionné. Réessayez.",
+  "no_child": "Ajoutez d'abord un enfant pour utiliser un modèle.",
+  "empty": "Aucun modèle pour l'instant. Partagez le vôtre depuis vos routines, histoires, phrases prêtes ou tableaux.",
+  "load_error": "Impossible de charger la bibliothèque. Vérifiez votre connexion.",
+  "retry": "Réessayer",
+  "more": "Voir plus",
+  "action_error": "Cela n'a pas fonctionné. Vérifiez votre connexion.",
+  "report": "Signaler",
+  "report_title": "Signaler ce modèle ?",
+  "report_text": "Signalez un modèle inadapté ou blessant. Après 3 signalements, il est masqué pour tout le monde.",
+  "reported": "Merci, le modèle est signalé.",
+  "already_reported": "Vous avez déjà signalé ce modèle.",
+  "delete": "Retirer de la bibliothèque",
+  "delete_title": "Retirer « {} » de la bibliothèque ?",
+  "delete_text": "Les familles qui l'ont déjà ajouté le gardent.",
+  "deleted": "Modèle retiré de la bibliothèque.",
+  "share": {
+    "action": "Partager comme modèle",
+    "title": "Partager comme modèle",
+    "intro": "Les autres familles pourront l'ajouter à leur enfant. Votre nom n'est jamais affiché.",
+    "title_fr": "Titre en français",
+    "title_ar": "Titre en arabe",
+    "title_required": "Écrivez au moins un titre.",
+    "skipped": "{} image(s) personnelle(s) ne seront pas partagées : seuls les pictogrammes ARASAAC et ceux de l'app le sont.",
+    "photos_only": "Ce contenu utilise des photos personnelles : il ne peut pas être partagé. Remplacez-les par des pictogrammes ARASAAC.",
+    "send": "Partager",
+    "done": "Merci ! Votre modèle est dans la bibliothèque.",
+    "error": "Le partage n'a pas fonctionné. Vérifiez votre connexion."
+  }
+}

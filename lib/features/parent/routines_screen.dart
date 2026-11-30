@@ -15,6 +15,7 @@ import '../../data/repositories/progress_repository.dart';
 import '../../data/repositories/routine_repository.dart';
 import '../../data/seed/base_pictograms.dart';
 import '../../data/seed/routine_templates.dart';
+import '../library/share_template_dialog.dart';
 import 'space/parent_space_widgets.dart';
 
 /// Onglet « Routines » : les routines de l'enfant actif, rangées par
@@ -200,6 +201,8 @@ class _RoutinesScreenState extends ConsumerState<RoutinesScreen> {
                             context.push(AppRoutes.editRoutine, extra: routine),
                         onDelete: () => _delete(routine),
                         onDuplicate: () => _duplicate(routine),
+                        onShare: () =>
+                            shareRoutineAsTemplate(context, ref, routine),
                       ),
                     )
                     ..add(const SizedBox(height: 12));
@@ -240,6 +243,7 @@ class _RoutineCard extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
     required this.onDuplicate,
+    required this.onShare,
   });
 
   final Routine routine;
@@ -248,6 +252,7 @@ class _RoutineCard extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final VoidCallback onDuplicate;
+  final VoidCallback onShare;
 
   @override
   Widget build(BuildContext context) {
@@ -382,12 +387,19 @@ class _RoutineCard extends StatelessWidget {
               PopupMenuButton<String>(
                 tooltip: 'space.more'.tr(),
                 icon: const Icon(Icons.more_vert),
-                onSelected: (value) =>
-                    value == 'duplicate' ? onDuplicate() : onDelete(),
+                onSelected: (value) => switch (value) {
+                  'duplicate' => onDuplicate(),
+                  'share' => onShare(),
+                  _ => onDelete(),
+                },
                 itemBuilder: (context) => [
                   PopupMenuItem(
                     value: 'duplicate',
                     child: Text('space.routines.duplicate'.tr()),
+                  ),
+                  PopupMenuItem(
+                    value: 'share',
+                    child: Text('library.share.action'.tr()),
                   ),
                   PopupMenuItem(
                     value: 'delete',

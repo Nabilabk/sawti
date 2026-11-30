@@ -10,6 +10,7 @@ import '../../../data/models/story.dart';
 import '../../../data/repositories/child_repository.dart';
 import '../../../data/repositories/story_repository.dart';
 import '../../../data/seed/stories.dart';
+import '../../library/share_template_dialog.dart';
 import '../../parent/space/parent_space_widgets.dart';
 
 /// Espace parent, « Histoires » : les histoires de l'enfant actif, avec
@@ -114,6 +115,8 @@ class StoriesManageScreen extends ConsumerWidget {
                           onEdit: () =>
                               context.push(AppRoutes.editStory, extra: story),
                           onDelete: () => _delete(context, ref, story),
+                          onShare: () =>
+                              shareStoryAsTemplate(context, ref, story),
                         ),
                         const SizedBox(height: 12),
                       ],
@@ -174,12 +177,14 @@ class _StoryCard extends StatelessWidget {
     required this.onRead,
     required this.onEdit,
     required this.onDelete,
+    required this.onShare,
   });
 
   final Story story;
   final VoidCallback onRead;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final VoidCallback onShare;
 
   @override
   Widget build(BuildContext context) {
@@ -245,8 +250,13 @@ class _StoryCard extends StatelessWidget {
               PopupMenuButton<String>(
                 tooltip: 'space.more'.tr(),
                 icon: const Icon(Icons.more_vert),
-                onSelected: (_) => onDelete(),
+                onSelected: (value) =>
+                    value == 'share' ? onShare() : onDelete(),
                 itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: 'share',
+                    child: Text('library.share.action'.tr()),
+                  ),
                   PopupMenuItem(
                     value: 'delete',
                     child: Text(

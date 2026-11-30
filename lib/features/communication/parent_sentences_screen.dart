@@ -6,6 +6,7 @@ import '../../app/parent_theme.dart';
 import '../../data/models/sentence.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/sentence_repository.dart';
+import '../library/share_template_dialog.dart';
 import '../parent/space/parent_space_widgets.dart';
 import 'guided_words.dart';
 import 'sentence_bar.dart';
@@ -72,7 +73,11 @@ class ParentSentencesScreen extends ConsumerWidget {
         .take(10)
         .toList();
 
-    Widget tile(Sentence sentence, {bool canDelete = false}) {
+    Widget tile(
+      Sentence sentence, {
+      bool canDelete = false,
+      bool canShare = false,
+    }) {
       final repository = ref.read(sentenceRepositoryProvider);
       return Padding(
         padding: const EdgeInsets.only(bottom: 8),
@@ -112,6 +117,13 @@ class ParentSentencesScreen extends ConsumerWidget {
                         !sentence.favorite,
                       ),
               ),
+              if (canShare)
+                IconButton(
+                  tooltip: 'library.share.action'.tr(),
+                  icon: const Icon(Icons.ios_share_rounded),
+                  onPressed: () =>
+                      shareSentenceAsTemplate(context, ref, sentence),
+                ),
               if (canDelete)
                 IconButton(
                   tooltip: 'common.delete'.tr(),
@@ -147,7 +159,8 @@ class ParentSentencesScreen extends ConsumerWidget {
               'communication.parent.ready_empty'.tr(),
               style: ParentTheme.body(14, color: ParentColors.textMuted),
             ),
-          for (final sentence in ready) tile(sentence, canDelete: true),
+          for (final sentence in ready)
+            tile(sentence, canDelete: true, canShare: true),
           const SizedBox(height: 20),
           SectionHeader(title: 'communication.parent.child_sentences'.tr()),
           const SizedBox(height: 8),

@@ -223,6 +223,11 @@ class _ChildDashboard extends ConsumerWidget {
               onTap: () => context.push(AppRoutes.parentStories),
             ),
             _QuickAction(
+              icon: Icons.local_library_outlined,
+              label: 'library.open'.tr(),
+              onTap: () => context.push(AppRoutes.library),
+            ),
+            _QuickAction(
               icon: Icons.forum_outlined,
               label: 'notes.open'.tr(),
               badge: unread,

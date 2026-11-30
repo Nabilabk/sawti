@@ -9,6 +9,7 @@ import '../../data/models/pictogram.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/choice_board_repository.dart';
 import '../communication/sentence_state.dart';
+import '../library/share_template_dialog.dart';
 import '../parent/space/parent_space_widgets.dart';
 import 'reward_widgets.dart';
 
@@ -93,6 +94,13 @@ class ParentChoiceBoardsScreen extends ConsumerWidget {
                             ],
                           ),
                         ),
+                        if (board.isFirstThen)
+                          IconButton(
+                            tooltip: 'library.share.action'.tr(),
+                            icon: const Icon(Icons.ios_share_rounded),
+                            onPressed: () =>
+                                shareFirstThenAsTemplate(context, ref, board),
+                          ),
                         IconButton(
                           tooltip: 'common.edit'.tr(),
                           icon: const Icon(Icons.edit_outlined),
