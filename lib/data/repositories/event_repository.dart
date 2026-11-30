@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/parent/auth_service.dart';
+import '../local/local_cache.dart';
 import '../models/agenda_event.dart';
 import '../sync/sync_service.dart';
 import 'child_repository.dart';
@@ -11,14 +12,15 @@ import 'progress_repository.dart';
 /// `parents/{parentId}/children/{childId}/events`.
 ///
 /// Les écritures passent par [SyncService] : un événement ajouté sans
-/// Internet est envoyé au retour du réseau (et Firestore garde sa copie
-/// locale pour l'affichage hors ligne).
+/// Internet est envoyé au retour du réseau. Une copie est gardée dans le
+/// cache Hive (clé = id de l'enfant), comme les routines.
 class EventRepository {
-  EventRepository(this._firestore, this.parentId, this._sync);
+  EventRepository(this._firestore, this.parentId, this._sync, this._cache);
 
   final FirebaseFirestore _firestore;
   final String parentId;
   final SyncService _sync;
+  final LocalCache _cache;
 
   /// Les événements passés depuis plus longtemps ne sont plus chargés.
   static const Duration history = Duration(days: 31);
@@ -36,16 +38,51 @@ class EventRepository {
   /// lointain.
   Stream<List<AgendaEvent>> watchEvents(String childId, {DateTime? now}) {
     final from = (now ?? DateTime.now()).subtract(history);
-    return _events(childId)
-        .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(from))
-        .orderBy('date')
-        .snapshots()
-        .map(
-          (snapshot) => [
-            for (final doc in snapshot.docs)
-              AgendaEvent.fromMap(doc.id, doc.data()),
-          ],
-        );
+    return cacheThenRemote(
+      cached: [
+        for (final map in _cache.read<Map<dynamic, dynamic>>(
+          LocalCache.eventsBox,
+          childId,
+        ))
+          if (_fromCache(map) case final event?
+              when !event.day.isBefore(
+                DateTime(from.year, from.month, from.day),
+              ))
+            event,
+      ],
+      remote: _events(childId)
+          .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(from))
+          .orderBy('date')
+          .snapshots()
+          .map(
+            (snapshot) => (
+              items: [
+                for (final doc in snapshot.docs)
+                  AgendaEvent.fromMap(doc.id, doc.data()),
+              ],
+              fromCache: snapshot.metadata.isFromCache,
+            ),
+          ),
+      save: (list) => _cache.write(LocalCache.eventsBox, childId, [
+        for (final event in list) _toCache(event),
+      ]),
+    );
+  }
+
+  /// Hive ne connaît pas `Timestamp` : la date est rangée en millisecondes.
+  static Map<String, dynamic> _toCache(AgendaEvent event) => {
+    ...event.toMap(),
+    'id': event.id,
+    'date': event.start.millisecondsSinceEpoch,
+  };
+
+  static AgendaEvent? _fromCache(Map<dynamic, dynamic> map) {
+    final date = map['date'];
+    if (date is! int) return null;
+    return AgendaEvent.fromMap('${map['id'] ?? ''}', {
+      ...Map<String, dynamic>.from(map),
+      'date': Timestamp.fromMillisecondsSinceEpoch(date),
+    });
   }
 
   /// Crée l'événement si son id est vide, sinon le remplace.
@@ -69,6 +106,7 @@ final eventRepositoryProvider = Provider<EventRepository?>((ref) {
     FirebaseFirestore.instance,
     ownerId,
     ref.watch(syncServiceProvider),
+    ref.watch(localCacheProvider),
   );
 });
 
@@ -92,5 +130,6 @@ final childEventsProvider = StreamProvider.family<List<AgendaEvent>, ChildKey>((
     FirebaseFirestore.instance,
     key.parentId.isEmpty ? user.uid : key.parentId,
     ref.watch(syncServiceProvider),
+    ref.watch(localCacheProvider),
   ).watchEvents(key.childId);
 });

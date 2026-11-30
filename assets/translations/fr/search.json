@@ -1,0 +1,16 @@
+{
+  "hint": "Rechercher (pictogramme, routine, histoire…)",
+  "clear": "Effacer",
+  "recent": "Recherches récentes",
+  "intro": "Cherchez un pictogramme, une routine, une histoire, une phrase, un événement ou une note. Marche aussi sans Internet.",
+  "no_result": "Aucun résultat pour « {} ».",
+  "steps": "{} étapes",
+  "kind": {
+    "pictogram": "Pictogrammes",
+    "routine": "Routines",
+    "story": "Histoires",
+    "sentence": "Phrases",
+    "event": "Agenda",
+    "note": "Notes"
+  }
+}

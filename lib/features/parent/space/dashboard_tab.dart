@@ -20,6 +20,7 @@ import '../../notes/notes_screen.dart';
 import '../../progress/activity_tile.dart';
 import '../../progress/progress_pdf.dart';
 import '../../progress/report_extras.dart';
+import '../../search/parent_search_screen.dart';
 import '../../summary/week_summary_card.dart';
 import '../auth_service.dart';
 import '../child_actions.dart';
@@ -59,6 +60,10 @@ class DashboardTab extends ConsumerWidget {
             ),
           ],
         ),
+        if (child != null) ...[
+          const SizedBox(height: 14),
+          const ParentSearchBar(),
+        ],
         const SizedBox(height: 20),
         Text(
           parent == null || parent.name.isEmpty

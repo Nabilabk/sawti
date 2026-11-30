@@ -34,6 +34,10 @@ class LocalCache {
   /// Catégories créées par le parent (aussi des `Map`).
   static const String categoriesBox = 'categories';
 
+  /// Agenda de l'enfant (des `Map`, dates en millisecondes), pour la
+  /// recherche hors ligne de l'espace parent.
+  static const String eventsBox = 'events';
+
   /// Écritures pas encore envoyées à Firestore (voir `SyncService`).
   static const String pendingBox = 'pending';
 
@@ -54,6 +58,7 @@ class LocalCache {
     sentencesBox,
     choiceBoardsBox,
     categoriesBox,
+    eventsBox,
     pendingBox,
   ];
 

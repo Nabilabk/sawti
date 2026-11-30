@@ -48,6 +48,7 @@ import '../features/counting/discover_screen.dart';
 import '../features/calm/thermometer_screen.dart';
 import '../features/mood/mood_checkin_screen.dart';
 import '../features/library/library_screen.dart';
+import '../features/search/parent_search_screen.dart';
 
 /// Chemins de navigation de l'application.
 class AppRoutes {
@@ -168,6 +169,9 @@ class AppRoutes {
 
   /// Bibliothèque des modèles partagés par les familles.
   static const String library = '/parent/library';
+
+  /// Recherche dans les données de l'enfant actif (hors ligne).
+  static const String parentSearch = '/parent/search';
 }
 
 /// Les écrans sont des sous-routes de l'accueil : le bouton retour
@@ -407,6 +411,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: 'sentences',
                 builder: (context, state) =>
                     const ParentSpace(child: ParentSentencesScreen()),
+              ),
+              GoRoute(
+                path: 'search',
+                builder: (context, state) =>
+                    const ParentSpace(child: ParentSearchScreen()),
               ),
               GoRoute(
                 path: 'library',
