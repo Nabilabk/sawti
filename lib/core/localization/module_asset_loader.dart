@@ -38,6 +38,7 @@ class ModuleAssetLoader extends AssetLoader {
     'summary',
     'search',
     'drawing',
+    'export',
   ];
 
   @override

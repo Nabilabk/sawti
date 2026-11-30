@@ -53,5 +53,14 @@
   "goalsSummary": "{} / {} atteints",
   "statsHint": "Courbes, humeurs, jeux",
   "progressHint": "Activités et PDF",
-  "manage": "Gérer"
+  "manage": "Gérer",
+  "compare": {
+    "title": "Cette semaine, comparée à la semaine dernière",
+    "stars": "Étoiles",
+    "routines": "Routines",
+    "games": "Parties",
+    "more": "{} de plus que la semaine dernière",
+    "less": "{} de moins que la semaine dernière",
+    "same": "autant que la semaine dernière"
+  }
 }

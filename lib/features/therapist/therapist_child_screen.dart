@@ -19,6 +19,8 @@ import '../../data/repositories/therapist_repository.dart';
 import '../goals/goals_screen.dart';
 import '../notes/notes_screen.dart';
 import '../drawing/drawing_gallery.dart';
+import '../progress/csv_export.dart';
+import 'week_compare.dart';
 import '../parent/space/parent_space_widgets.dart';
 import '../progress/advanced_stats_screen.dart';
 import '../progress/progress_screen.dart';
@@ -92,7 +94,14 @@ class TherapistChildScreen extends ConsumerWidget {
                     ProgressScreen(childKey: key, childName: child.firstName),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 4),
+                Text(
+                  'therapist.compare.title'.tr(),
+                  style: ParentTheme.body(13, color: ParentColors.textMuted),
+                ),
+                const SizedBox(height: 6),
+                WeekCompareRow(all: all),
+                const SizedBox(height: 12),
                 Padding(
                   padding: const EdgeInsetsDirectional.only(end: 8),
                   child: MiniWeekBars(
@@ -154,6 +163,18 @@ class TherapistChildScreen extends ConsumerWidget {
                 subtitle: 'therapist.progressHint'.tr(),
                 onTap: () => open(
                   ProgressScreen(childKey: key, childName: child.firstName),
+                ),
+              ),
+              _ActionTile(
+                icon: Icons.table_view_outlined,
+                background: ParentColors.greenSoft,
+                foreground: ParentColors.green,
+                title: 'export.open'.tr(),
+                subtitle: 'export.hint'.tr(),
+                onTap: () => showCsvExport(
+                  context,
+                  childKey: key,
+                  childName: child.firstName,
                 ),
               ),
               _ActionTile(

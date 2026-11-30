@@ -16,6 +16,7 @@ import '../parent/delete_account_dialog.dart';
 import '../parent/space/parent_space_widgets.dart';
 import '../progress/progress_labels.dart';
 import 'therapist_child_screen.dart';
+import 'week_compare.dart';
 
 /// Accueil du thérapeute, dans le style de l'espace parent : salutation,
 /// chiffres (enfants suivis, notes non lues), la carte de chaque enfant et
@@ -354,6 +355,8 @@ class TherapistChildCard extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                   style: ParentTheme.body(12.5, color: ParentColors.textMuted),
                 ),
+                const SizedBox(height: 6),
+                WeekCompareRow(all: all),
                 if (unread > 0) ...[
                   const SizedBox(height: 6),
                   ParentChip(

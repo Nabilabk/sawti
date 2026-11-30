@@ -1,0 +1,36 @@
+{
+  "open": "Export CSV",
+  "hint": "Progrès dans Excel",
+  "title": "Exporter les progrès de {}",
+  "intro": "Un fichier CSV qui s'ouvre dans Excel : date, type, nom, score et étoiles de chaque activité.",
+  "period": "Période",
+  "periods": {
+    "thisWeek": "Cette semaine",
+    "lastWeek": "Semaine dernière",
+    "days30": "30 derniers jours",
+    "days90": "3 derniers mois",
+    "all": "Tout",
+    "custom": "Choisir les dates…"
+  },
+  "activity_types": "Types d'activité",
+  "types": {
+    "routine": "Routine",
+    "jeu": "Jeu",
+    "compter": "Compter",
+    "histoire": "Histoire",
+    "phrase": "Phrase",
+    "dessin": "Dessin",
+    "bonus": "Objectif atteint"
+  },
+  "count": "{} activité(s) à exporter",
+  "button": "Exporter et partager",
+  "share_text": "Progrès de {} (CSV)",
+  "error": "L'export n'a pas fonctionné. Réessayez.",
+  "columns": {
+    "date": "Date",
+    "type": "Type",
+    "name": "Nom",
+    "score": "Score",
+    "stars": "Étoiles"
+  }
+}

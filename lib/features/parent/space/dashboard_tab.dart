@@ -18,6 +18,7 @@ import '../../../data/repositories/routine_repository.dart';
 import '../../goals/goals_screen.dart';
 import '../../notes/notes_screen.dart';
 import '../../progress/activity_tile.dart';
+import '../../progress/csv_export.dart';
 import '../../progress/progress_pdf.dart';
 import '../../progress/report_extras.dart';
 import '../../search/parent_search_screen.dart';
@@ -280,6 +281,15 @@ class _ChildDashboard extends ConsumerWidget {
               icon: Icons.person_add_alt_1_outlined,
               label: 'space.inviteTherapist'.tr(),
               onTap: () => context.push(AppRoutes.therapists),
+            ),
+            _QuickAction(
+              icon: Icons.table_view_outlined,
+              label: 'export.open'.tr(),
+              onTap: () => showCsvExport(
+                context,
+                childKey: key,
+                childName: child.firstName,
+              ),
             ),
             _QuickAction(
               icon: Icons.picture_as_pdf_outlined,
