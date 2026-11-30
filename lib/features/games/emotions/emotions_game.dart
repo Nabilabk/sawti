@@ -20,10 +20,10 @@ class Emotion {
 
 /// Les 6 émotions du jeu.
 final List<Emotion> emotions = [
-  const Emotion('content', 'assets/pictograms/content.png'),
-  const Emotion('triste', 'assets/pictograms/triste.png'),
-  const Emotion('en_colere', 'assets/pictograms/en_colere.png'),
-  const Emotion('peur', 'assets/pictograms/peur.png'),
+  const Emotion('content', 'assets/pictograms/content.webp'),
+  const Emotion('triste', 'assets/pictograms/triste.webp'),
+  const Emotion('en_colere', 'assets/pictograms/en_colere.webp'),
+  const Emotion('peur', 'assets/pictograms/peur.webp'),
   Emotion('surpris', _arasaac(35529)),
   Emotion('fatigue', _arasaac(35537)),
 ];
@@ -51,7 +51,7 @@ final List<EmotionSituation> emotionSituations = [
   EmotionSituation('anniversaire', 'surpris', _arasaac(3087)),
   EmotionSituation('chien', 'surpris', _arasaac(7202)),
   EmotionSituation('journee', 'fatigue', _arasaac(8513)),
-  const EmotionSituation('soir', 'fatigue', 'assets/pictograms/pyjama.png'),
+  const EmotionSituation('soir', 'fatigue', 'assets/pictograms/pyjama.webp'),
 ];
 
 /// Toutes les images en ligne du jeu, à mettre en cache à l'avance pour

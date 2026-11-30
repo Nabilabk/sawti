@@ -50,34 +50,51 @@ class LocalCache {
   /// Petite boîte qui garde [schemaVersion].
   static const String _metaBox = 'meta';
 
-  static const List<String> boxNames = [
+  /// Les boîtes de l'espace enfant : ouvertes avant le premier écran.
+  static const List<String> childBoxNames = [
     childrenBox,
     pictogramsBox,
     routinesBox,
     progressBox,
     storiesBox,
-    notesBox,
-    goalsBox,
     sentencesBox,
     choiceBoardsBox,
     categoriesBox,
-    eventsBox,
-    drawingsBox,
     pendingBox,
   ];
 
-  /// À appeler une fois dans `main.dart`, avant `runApp`.
+  /// Les boîtes de l'espace parent (notes, objectifs, agenda, dessins) :
+  /// ouvertes juste après le premier affichage, pour démarrer plus vite.
+  static const List<String> laterBoxNames = [
+    notesBox,
+    goalsBox,
+    eventsBox,
+    drawingsBox,
+  ];
+
+  static const List<String> boxNames = [...childBoxNames, ...laterBoxNames];
+
+  /// À appeler une fois dans `main.dart`, avant `runApp` : seulement les
+  /// boîtes de l'espace enfant. Les autres : [openRemainingBoxes], après
+  /// le premier affichage.
   static Future<void> init() async {
     await Hive.initFlutter();
     registerHiveAdapters();
-    await openBoxes();
+    await openBoxes(childBoxNames);
   }
 
-  /// Ouvre les boîtes. Une boîte illisible (par exemple après un changement
-  /// d'adaptateur) est effacée : ce n'est qu'un cache, Firestore la remplira.
-  static Future<void> openBoxes() async {
+  /// Ouvre les boîtes de l'espace parent ([laterBoxNames]). Tant qu'elles
+  /// sont fermées, `read` renvoie une liste vide et Firestore prend le
+  /// relais : rien ne casse si un écran les demande un peu tôt.
+  static Future<void> openRemainingBoxes() => openBoxes(laterBoxNames);
+
+  /// Ouvre les boîtes [names] (toutes par défaut). Une boîte illisible (par
+  /// exemple après un changement d'adaptateur) est effacée : ce n'est
+  /// qu'un cache, Firestore la remplira.
+  static Future<void> openBoxes([List<String> names = boxNames]) async {
     await _dropOutdatedCache();
-    for (final name in boxNames) {
+    for (final name in names) {
+      if (Hive.isBoxOpen(name)) continue;
       try {
         await Hive.openBox<dynamic>(name);
       } catch (error) {

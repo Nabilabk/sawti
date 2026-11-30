@@ -282,7 +282,7 @@ void main() {
     await tester.pumpAndSettle();
     final context = tester.element(find.byWidget(screen));
     await tester.runAsync(() async {
-      for (final image in {...assets, 'assets/avatars/chat.png'}) {
+      for (final image in {...assets, 'assets/avatars/chat.webp'}) {
         if (!context.mounted) return;
         await precacheImage(AssetImage(image), context, onError: (_, _) {});
       }

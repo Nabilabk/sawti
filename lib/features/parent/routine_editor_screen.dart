@@ -16,7 +16,7 @@ import '../../data/sentence_words.dart';
 import '../boards/pictogram_picker.dart';
 import '../boards/reward_widgets.dart';
 import '../communication/sentence_state.dart';
-import '../stories/parent/stories_manage_screen.dart';
+import '../stories/parent/story_thumbnail.dart';
 
 /// Création ou modification d'une routine de l'enfant actif : nom,
 /// moment, étapes choisies parmi ses pictogrammes, durée de chaque étape.

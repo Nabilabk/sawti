@@ -22,8 +22,10 @@ import '../drawing/drawing_gallery.dart';
 import '../progress/csv_export.dart';
 import 'week_compare.dart';
 import '../parent/space/parent_space_widgets.dart';
-import '../progress/advanced_stats_screen.dart';
-import '../progress/progress_screen.dart';
+import '../../core/widgets/deferred_screen.dart';
+import '../progress/advanced_stats_screen.dart' deferred as advanced_stats;
+import '../progress/mood_looks.dart';
+import '../progress/progress_screen.dart' deferred as progress;
 
 /// Fiche d'un enfant pour le thérapeute, dans le style de l'espace
 /// parent : profil et humeur du jour, chiffres de la semaine, accès au
@@ -91,7 +93,13 @@ class TherapistChildScreen extends ConsumerWidget {
                   title: 'space.thisWeek'.tr(),
                   action: 'space.seeProgress'.tr(),
                   onAction: () => open(
-                    ProgressScreen(childKey: key, childName: child.firstName),
+                    DeferredScreen(
+                      load: () => progress.loadLibrary(),
+                      builder: () => progress.ProgressScreen(
+                        childKey: key,
+                        childName: child.firstName,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -153,7 +161,16 @@ class TherapistChildScreen extends ConsumerWidget {
                 icon: Icons.show_chart,
                 title: 'stats.open'.tr(),
                 subtitle: 'therapist.statsHint'.tr(),
-                onTap: () => openAdvancedStats(context, key, child.firstName),
+                onTap: () async {
+                  await advanced_stats.loadLibrary();
+                  if (context.mounted) {
+                    await advanced_stats.openAdvancedStats(
+                      context,
+                      key,
+                      child.firstName,
+                    );
+                  }
+                },
               ),
               _ActionTile(
                 icon: Icons.insights,
@@ -162,7 +179,13 @@ class TherapistChildScreen extends ConsumerWidget {
                 title: 'space.nav.progress'.tr(),
                 subtitle: 'therapist.progressHint'.tr(),
                 onTap: () => open(
-                  ProgressScreen(childKey: key, childName: child.firstName),
+                  DeferredScreen(
+                    load: () => progress.loadLibrary(),
+                    builder: () => progress.ProgressScreen(
+                      childKey: key,
+                      childName: child.firstName,
+                    ),
+                  ),
                 ),
               ),
               _ActionTile(

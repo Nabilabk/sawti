@@ -47,7 +47,7 @@ void main() {
           id: 'manger',
           labelFr: 'manger',
           labelAr: 'أكل',
-          image: 'assets/pictograms/manger.png',
+          image: 'assets/pictograms/manger.webp',
           category: 'besoins',
         ),
       ]);

@@ -17,7 +17,7 @@ class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   /// Pictogramme utilisé pour l'aperçu en direct.
-  static const String _previewImage = 'assets/pictograms/manger.png';
+  static const String _previewImage = 'assets/pictograms/manger.webp';
 
   /// Fait entendre le mot de l'aperçu avec la vitesse et le volume choisis.
   void _speakPreview(BuildContext context, WidgetRef ref) {

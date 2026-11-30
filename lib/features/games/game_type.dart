@@ -6,9 +6,9 @@ import 'package:flutter/material.dart';
 /// Les 4 premiers sont dans le menu « Jeux » ; les 3 derniers
 /// ([isCounting]) dans l'espace « Compter ».
 enum GameType {
-  emotions('emotions', Icons.mood_rounded, 'assets/pictograms/content.png'),
-  memory('memoire', Icons.style_rounded, 'assets/pictograms/jouer.png'),
-  imageWord('image_mot', Icons.abc_rounded, 'assets/pictograms/manger.png'),
+  emotions('emotions', Icons.mood_rounded, 'assets/pictograms/content.webp'),
+  memory('memoire', Icons.style_rounded, 'assets/pictograms/jouer.webp'),
+  imageWord('image_mot', Icons.abc_rounded, 'assets/pictograms/manger.webp'),
   sorting('tri', Icons.category_rounded, null),
   howMany('combien', Icons.help_outline_rounded, null, isCounting: true),
   showMe('montre_moi', Icons.touch_app_rounded, null, isCounting: true),

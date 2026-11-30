@@ -14,7 +14,7 @@ const List<String> avatarIds = [
   'lion',
 ];
 
-String avatarAsset(String id) => 'assets/avatars/$id.png';
+String avatarAsset(String id) => 'assets/avatars/$id.webp';
 
 bool isAvatar(String id) => avatarIds.contains(id);
 

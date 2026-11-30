@@ -13,9 +13,9 @@ import '../../data/repositories/therapist_repository.dart';
 import '../parent/space/parent_space_widgets.dart';
 import 'activity_history_screen.dart';
 import 'activity_tile.dart';
-import 'advanced_stats_screen.dart';
+import 'advanced_stats_screen.dart' deferred as stats;
 import 'progress_labels.dart';
-import 'progress_pdf.dart';
+import 'progress_pdf.dart' deferred as pdf_report;
 import 'report_extras.dart';
 
 /// Écran « Progrès » : étoiles par jour sur 7 jours (graphique en barres),
@@ -62,18 +62,15 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
         ? selected
         : followed.where((c) => c.id == key.childId).firstOrNull;
     final week = _week;
-    await exportWeekPdf(
+    await pdf_report.loadLibrary();
+    if (!mounted) return;
+    await pdf_report.exportWeekPdf(
       context,
       childName: name,
       all: all,
       week: week,
-      loadExtras: () => loadReportExtras(
-        ref,
-        key: key,
-        week: week,
-        all: all,
-        child: child,
-      ),
+      loadExtras: () =>
+          loadReportExtras(ref, key: key, week: week, all: all, child: child),
     );
     if (mounted) setState(() => _exporting = false);
   }
@@ -116,7 +113,12 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
           const SizedBox(height: 16),
           if (key != null) ...[
             ParentCard(
-              onTap: () => openAdvancedStats(context, key, name),
+              onTap: () async {
+                await stats.loadLibrary();
+                if (context.mounted) {
+                  await stats.openAdvancedStats(context, key, name);
+                }
+              },
               padding: const EdgeInsets.all(14),
               child: Row(
                 children: [

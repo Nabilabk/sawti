@@ -208,7 +208,7 @@ class CountingMascot extends ConsumerWidget {
       ),
       child: mascot.photo
           ? PictogramImage(mascot.image, fit: BoxFit.cover)
-          : Image.asset(mascot.image, fit: BoxFit.contain),
+          : Image.asset(assetImagePath(mascot.image), fit: BoxFit.contain),
     );
     return ExcludeSemantics(
       child: hop ? Hop(child: badge) : Sway(child: badge),

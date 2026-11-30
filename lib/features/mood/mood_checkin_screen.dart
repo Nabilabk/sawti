@@ -42,11 +42,11 @@ class MoodCheckInScreen extends ConsumerStatefulWidget {
 
 class _MoodCheckInScreenState extends ConsumerState<MoodCheckInScreen> {
   static const _moods = [
-    (value: moodContent, image: 'assets/pictograms/content.png', label: 'calm.mood_content'),
-    (value: moodTriste, image: 'assets/pictograms/triste.png', label: 'calm.mood_triste'),
-    (value: moodColere, image: 'assets/pictograms/en_colere.png', label: 'calm.mood_colere'),
-    (value: moodPeur, image: 'assets/pictograms/peur.png', label: 'calm.mood_peur'),
-    (value: moodFatigue, image: 'assets/pictograms/dormir.png', label: 'calm.mood_fatigue'),
+    (value: moodContent, image: 'assets/pictograms/content.webp', label: 'calm.mood_content'),
+    (value: moodTriste, image: 'assets/pictograms/triste.webp', label: 'calm.mood_triste'),
+    (value: moodColere, image: 'assets/pictograms/en_colere.webp', label: 'calm.mood_colere'),
+    (value: moodPeur, image: 'assets/pictograms/peur.webp', label: 'calm.mood_peur'),
+    (value: moodFatigue, image: 'assets/pictograms/dormir.webp', label: 'calm.mood_fatigue'),
   ];
 
   /// Laisse le temps à la voix de dire le mot avant de quitter l'écran.

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/widgets/deferred_screen.dart';
 import '../core/widgets/offline_banner.dart';
 import '../data/models/routine.dart';
 import '../data/models/story.dart';
@@ -19,18 +20,20 @@ import '../features/parent/routine_editor_screen.dart';
 import '../features/parent/routines_screen.dart';
 import '../features/parent/signup_screen.dart';
 import '../features/parent/therapists_screen.dart';
-import '../features/progress/progress_screen.dart';
+import '../features/progress/progress_screen.dart' deferred as progress;
 import '../features/schedule/schedule_screen.dart';
 import '../features/rewards/stars_screen.dart';
-import '../features/stories/parent/stories_manage_screen.dart';
-import '../features/stories/parent/story_editor_screen.dart';
-import '../features/stories/stories_list_screen.dart';
+import '../features/stories/parent/stories_manage_screen.dart'
+    deferred as stories_manage;
+import '../features/stories/parent/story_editor_screen.dart'
+    deferred as story_editor;
+import '../features/stories/stories_list_screen.dart' deferred as stories;
 import '../features/boards/boards_screen.dart';
 import '../features/boards/choice_screen.dart';
 import '../features/boards/first_then_screen.dart';
 import '../features/boards/parent_choice_boards_screen.dart';
 import '../features/communication/parent_sentences_screen.dart';
-import '../features/stories/story_reader_screen.dart';
+import '../features/stories/story_reader_screen.dart' deferred as story_reader;
 import '../features/about/about_screen.dart';
 import '../features/about/privacy_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
@@ -273,12 +276,19 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: 'stories',
-            builder: (context, state) => const StoriesListScreen(),
+            builder: (context, state) => DeferredScreen(
+              load: () => stories.loadLibrary(),
+              builder: () => stories.StoriesListScreen(),
+            ),
             routes: [
               GoRoute(
                 path: ':story',
-                builder: (context, state) =>
-                    StoryReaderScreen(storyId: state.pathParameters['story']!),
+                builder: (context, state) => DeferredScreen(
+                  load: () => story_reader.loadLibrary(),
+                  builder: () => story_reader.StoryReaderScreen(
+                    storyId: state.pathParameters['story']!,
+                  ),
+                ),
               ),
             ],
           ),
@@ -422,8 +432,12 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: 'progress',
-                builder: (context, state) =>
-                    const ParentSpace(child: ProgressScreen()),
+                builder: (context, state) => ParentSpace(
+                  child: DeferredScreen(
+                    load: () => progress.loadLibrary(),
+                    builder: () => progress.ProgressScreen(),
+                  ),
+                ),
               ),
               GoRoute(
                 path: 'routines',
@@ -442,13 +456,22 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: 'stories',
-                builder: (context, state) =>
-                    const ParentSpace(child: StoriesManageScreen()),
+                builder: (context, state) => ParentSpace(
+                  child: DeferredScreen(
+                    load: () => stories_manage.loadLibrary(),
+                    builder: () => stories_manage.StoriesManageScreen(),
+                  ),
+                ),
                 routes: [
                   GoRoute(
                     path: 'edit',
                     builder: (context, state) => ParentSpace(
-                      child: StoryEditorScreen(story: state.extra as Story?),
+                      child: DeferredScreen(
+                        load: () => story_editor.loadLibrary(),
+                        builder: () => story_editor.StoryEditorScreen(
+                          story: state.extra as Story?,
+                        ),
+                      ),
                     ),
                   ),
                 ],

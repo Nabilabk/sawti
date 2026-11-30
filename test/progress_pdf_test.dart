@@ -87,7 +87,8 @@ void main() {
 
     // PDF enrichi : avatar, objectifs, humeurs, courbe et notes.
     final avatar = await tester.runAsync(
-      () => File('assets/avatars/chat.png').readAsBytes(),
+      () async =>
+          webpToPng(await File('assets/avatars/chat.webp').readAsBytes()),
     );
     final extras = ReportExtras(
       avatar: avatar,

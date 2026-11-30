@@ -10,7 +10,7 @@ Pictogram _verb(String fr, String ar) => Pictogram(
   id: 'x_$fr',
   labelFr: fr,
   labelAr: ar,
-  image: 'assets/pictograms/jouer.png',
+  image: 'assets/pictograms/jouer.webp',
   category: sentenceCategoryActions,
 );
 
@@ -63,7 +63,7 @@ void main() {
         id: 'chat',
         labelFr: 'chat',
         labelAr: 'قطة',
-        image: 'assets/pictograms/jouer.png',
+        image: 'assets/pictograms/jouer.webp',
         category: 'c1',
       );
       final groups = groupByCategory(

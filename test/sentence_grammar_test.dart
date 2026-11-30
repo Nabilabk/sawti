@@ -201,7 +201,7 @@ void main() {
       id: 'x1',
       labelFr: 'crêpe',
       labelAr: 'فطيرة',
-      image: 'assets/pictograms/manger.png',
+      image: 'assets/pictograms/manger.webp',
       category: sentenceCategoryFood,
     );
     final all = [..._all, mine];

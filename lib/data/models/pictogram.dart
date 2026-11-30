@@ -16,7 +16,7 @@ class Pictogram {
   final String labelFr;
   final String labelAr;
 
-  /// Chemin de l'image, par exemple `assets/pictograms/manger.png`.
+  /// Chemin de l'image, par exemple `assets/pictograms/manger.webp`.
   final String image;
 
   /// Catégorie, par exemple `besoins`, `émotions` ou `personnes`.

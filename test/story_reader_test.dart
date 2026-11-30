@@ -7,7 +7,7 @@ import 'package:autism_app/data/models/story.dart';
 import 'package:autism_app/features/stories/story_reader_screen.dart';
 
 const _page = StoryPage(
-  image: 'assets/pictograms/maison.png',
+  image: 'assets/pictograms/maison.webp',
   texteFr: 'Je suis à la maison.',
   texteAr: 'أنا في البيت.',
 );

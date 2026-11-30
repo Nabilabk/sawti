@@ -19,6 +19,7 @@ import '../../data/repositories/progress_repository.dart';
 import '../../data/repositories/stats_repository.dart';
 import '../games/game_type.dart';
 import '../parent/space/parent_space_widgets.dart';
+import 'mood_looks.dart';
 import 'progress_labels.dart';
 
 /// Une courbe du graphique : son nom, sa couleur, la forme de ses points et
@@ -59,26 +60,6 @@ final List<StatsSeries> statsSeries = [
     (w) => w.gamesPerDay,
   ),
 ];
-
-/// L'image et la couleur douce de chaque humeur (la même image que dans
-/// « Comment je me sens ? »). L'image et le nom portent le sens ; la
-/// couleur n'est qu'un repère en plus.
-const Map<String, ({String image, Color color})> moodLooks = {
-  moodContent: (
-    image: 'assets/pictograms/content.png',
-    color: Color(0xFF1BAF7A),
-  ),
-  moodTriste: (image: 'assets/pictograms/triste.png', color: Color(0xFF2A78D6)),
-  moodColere: (
-    image: 'assets/pictograms/en_colere.png',
-    color: Color(0xFFE34948),
-  ),
-  moodPeur: (image: 'assets/pictograms/peur.png', color: Color(0xFF6250D6)),
-  moodFatigue: (
-    image: 'assets/pictograms/dormir.png',
-    color: Color(0xFFEDA100),
-  ),
-};
 
 /// Statistiques avancées d'un enfant : courbes (étoiles, routines, parties)
 /// sur 1 semaine, 4 semaines ou 3 mois, humeurs de la semaine, et pour

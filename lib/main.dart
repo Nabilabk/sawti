@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -33,7 +35,8 @@ Future<void> main() async {
   // Rappels de routine (notifications locales).
   await ReminderService.instance.init();
 
-  // Ouvre le cache local (Hive) avant le premier écran.
+  // Ouvre le cache local (Hive) de l'espace enfant avant le premier écran ;
+  // celui de l'espace parent juste après le premier affichage.
   await LocalCache.init();
 
   // Réglages sensoriels, chargés une fois avant le premier écran.
@@ -53,6 +56,9 @@ Future<void> main() async {
         child: const AutismApp(),
       ),
     ),
+  );
+  WidgetsBinding.instance.addPostFrameCallback(
+    (_) => unawaited(LocalCache.openRemainingBoxes()),
   );
 }
 

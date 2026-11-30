@@ -45,7 +45,7 @@ final List<StoryTemplate> storyTemplates = [
     titreAr: 'أذهب إلى الطبيب',
     pages: [
       const StoryPage(
-        image: 'assets/pictograms/maison.png',
+        image: 'assets/pictograms/maison.webp',
         texteFr: "Aujourd'hui, je vais chez le médecin.",
         texteAr: 'اليوم، أذهب إلى الطبيب.',
       ),
@@ -70,12 +70,12 @@ final List<StoryTemplate> storyTemplates = [
         texteAr: 'الطبيب يسمع قلبي. أبقى هادئا.',
       ),
       const StoryPage(
-        image: 'assets/pictograms/content.png',
+        image: 'assets/pictograms/content.webp',
         texteFr: "C'est fini. Je suis fier de moi.",
         texteAr: 'انتهى. أنا فخور بنفسي.',
       ),
       const StoryPage(
-        image: 'assets/pictograms/maison.png',
+        image: 'assets/pictograms/maison.webp',
         texteFr: 'Je rentre à la maison.',
         texteAr: 'أعود إلى البيت.',
       ),
@@ -117,7 +117,7 @@ final List<StoryTemplate> storyTemplates = [
         texteAr: 'يمشط شعري بالمشط.',
       ),
       const StoryPage(
-        image: 'assets/pictograms/content.png',
+        image: 'assets/pictograms/content.webp',
         texteFr: "J'ai une nouvelle coupe. Je suis content.",
         texteAr: 'عندي قصة شعر جديدة. أنا سعيد.',
       ),
@@ -173,12 +173,12 @@ final List<StoryTemplate> storyTemplates = [
     titreAr: 'أذهب إلى مدرسة جديدة',
     pages: [
       const StoryPage(
-        image: 'assets/pictograms/ecole.png',
+        image: 'assets/pictograms/ecole.webp',
         texteFr: 'Je vais dans une nouvelle école.',
         texteAr: 'أذهب إلى مدرسة جديدة.',
       ),
       const StoryPage(
-        image: 'assets/pictograms/cartable.png',
+        image: 'assets/pictograms/cartable.webp',
         texteFr: 'Je prends mon cartable.',
         texteAr: 'آخذ حقيبتي المدرسية.',
       ),
@@ -198,12 +198,12 @@ final List<StoryTemplate> storyTemplates = [
         texteAr: 'أرى أطفالا آخرين. يمكنني أن أقول مرحبا.',
       ),
       const StoryPage(
-        image: 'assets/pictograms/aide.png',
+        image: 'assets/pictograms/aide.webp',
         texteFr: "Si j'ai besoin d'aide, je le dis à la maîtresse.",
         texteAr: 'إذا احتجت إلى مساعدة، أقول ذلك للمعلمة.',
       ),
       const StoryPage(
-        image: 'assets/pictograms/maman.png',
+        image: 'assets/pictograms/maman.webp',
         texteFr: 'À la fin de la journée, maman vient me chercher.',
         texteAr: 'في آخر اليوم، تأتي ماما لتأخذني.',
       ),

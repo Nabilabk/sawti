@@ -16,7 +16,7 @@ Future<void> precachePictograms(
   for (final image in images.toSet()) {
     if (!context.mounted) return;
     final ImageProvider? provider = image.startsWith('assets/')
-        ? AssetImage(image)
+        ? AssetImage(assetImagePath(image))
         : image.startsWith('http')
         ? CachedNetworkImageProvider(image)
         : null;
@@ -25,6 +25,14 @@ Future<void> precachePictograms(
     await precacheImage(provider, context, onError: (_, _) {});
   }
 }
+
+/// Les images de l'app sont en WebP depuis la semaine 6. Les chemins
+/// `.png` déjà enregistrés (pictogrammes de base copiés chez l'enfant,
+/// histoires et modèles partagés) sont redirigés vers le fichier `.webp`.
+String assetImagePath(String image) =>
+    image.startsWith('assets/') && image.endsWith('.png')
+    ? '${image.substring(0, image.length - 4)}.webp'
+    : image;
 
 /// L'image d'un pictogramme : un fichier de `assets/` pour ceux de base,
 /// une photo `data:image/...;base64,...` pour ceux ajoutés par le parent,
@@ -93,6 +101,10 @@ class _PictogramImageState extends State<PictogramImage> {
         errorWidget: (context, url, error) => _error(context, error, null),
       );
     }
-    return Image.asset(widget.image, fit: widget.fit, errorBuilder: _error);
+    return Image.asset(
+      assetImagePath(widget.image),
+      fit: widget.fit,
+      errorBuilder: _error,
+    );
   }
 }

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image/image.dart' as img;
 
 import '../../data/child_profile.dart';
 import '../../data/models/child.dart';
@@ -104,13 +105,15 @@ Future<ReportExtras> loadReportExtras(
   );
 }
 
-/// L'avatar choisi (PNG des assets), sinon la photo de profil, sinon
-/// `null`.
+/// L'avatar choisi, sinon la photo de profil, sinon `null`.
+///
+/// Les avatars des assets sont en WebP : ils sont convertis en PNG, que le
+/// PDF sait toujours afficher.
 Future<Uint8List?> childImageBytes(Child child) async {
   try {
     if (isAvatar(child.avatar)) {
       final data = await rootBundle.load(avatarAsset(child.avatar));
-      return data.buffer.asUint8List();
+      return webpToPng(data.buffer.asUint8List());
     }
     if (child.photo.startsWith('data:')) {
       return base64Decode(child.photo.substring(child.photo.indexOf(',') + 1));
@@ -119,4 +122,10 @@ Future<Uint8List?> childImageBytes(Child child) async {
     debugPrint('Image de l’enfant pour le PDF : $error');
   }
   return null;
+}
+
+/// Une image WebP en PNG (les autres formats sont rendus tels quels).
+Uint8List webpToPng(Uint8List bytes) {
+  final webp = img.decodeWebP(bytes);
+  return webp == null ? bytes : Uint8List.fromList(img.encodePng(webp));
 }

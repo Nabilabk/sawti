@@ -60,7 +60,7 @@ class _GamesMenuScreenState extends ConsumerState<GamesMenuScreen> {
             ? const LoadingView()
             : EmptyState(
                 message: 'games.no_child'.tr(),
-                image: 'assets/pictograms/jouer.png',
+                image: 'assets/pictograms/jouer.webp',
               ),
       );
     }

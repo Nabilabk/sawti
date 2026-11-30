@@ -16,7 +16,7 @@ final _date = DateTime(2026, 11, 16, 10);
 
 const _pages = [
   StoryPage(
-    image: 'assets/pictograms/maison.png',
+    image: 'assets/pictograms/maison.webp',
     texteFr: 'Je suis à la maison.',
     texteAr: 'أنا في البيت.',
   ),
@@ -59,7 +59,7 @@ void main() {
     });
 
     test('la couverture est l\'image de la première page', () {
-      expect(_story().cover, 'assets/pictograms/maison.png');
+      expect(_story().cover, 'assets/pictograms/maison.webp');
       expect(
         Story(
           id: '',
@@ -94,7 +94,7 @@ void main() {
     test('un document incomplet donne des valeurs par défaut', () {
       final story = Story.fromMap('x', {
         'pages': [
-          {'image': 'assets/pictograms/eau.png'},
+          {'image': 'assets/pictograms/eau.webp'},
         ],
       });
       expect(story.titreFr, isEmpty);

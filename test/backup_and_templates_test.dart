@@ -46,7 +46,7 @@ void main() {
       },
       collections: {
         'pictograms': {
-          'manger': {'labelFr': 'manger', 'image': 'assets/pictograms/m.png'},
+          'manger': {'labelFr': 'manger', 'image': 'assets/pictograms/m.webp'},
         },
         'routines': {
           'r1': {

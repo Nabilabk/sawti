@@ -19,7 +19,7 @@ import '../../goals/goals_screen.dart';
 import '../../notes/notes_screen.dart';
 import '../../progress/activity_tile.dart';
 import '../../progress/csv_export.dart';
-import '../../progress/progress_pdf.dart';
+import '../../progress/progress_pdf.dart' deferred as pdf_report;
 import '../../progress/report_extras.dart';
 import '../../search/parent_search_screen.dart';
 import '../../summary/week_summary_card.dart';
@@ -294,19 +294,23 @@ class _ChildDashboard extends ConsumerWidget {
             _QuickAction(
               icon: Icons.picture_as_pdf_outlined,
               label: 'space.exportPdf'.tr(),
-              onTap: () => exportWeekPdf(
-                context,
-                childName: child.firstName,
-                all: all,
-                week: week,
-                loadExtras: () => loadReportExtras(
-                  ref,
-                  key: key,
-                  week: week,
+              onTap: () async {
+                await pdf_report.loadLibrary();
+                if (!context.mounted) return;
+                await pdf_report.exportWeekPdf(
+                  context,
+                  childName: child.firstName,
                   all: all,
-                  child: child,
-                ),
-              ),
+                  week: week,
+                  loadExtras: () => loadReportExtras(
+                    ref,
+                    key: key,
+                    week: week,
+                    all: all,
+                    child: child,
+                  ),
+                );
+              },
             ),
           ],
         ),

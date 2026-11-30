@@ -6,12 +6,12 @@ import '../settings/settings_provider.dart';
 /// Ce qui peut aider l'enfant selon son niveau sur le thermomètre, avec
 /// son pictogramme.
 enum CalmStrategy {
-  breathe('respirer', 'assets/pictograms/respirer.png'),
-  listen('ecouter', 'assets/pictograms/ecouter.png'),
-  hug('calin', 'assets/pictograms/calin.png'),
-  pause('pause', 'assets/pictograms/pause.png'),
-  drink('boire', 'assets/pictograms/boire.png'),
-  play('jouer', 'assets/pictograms/jouer.png');
+  breathe('respirer', 'assets/pictograms/respirer.webp'),
+  listen('ecouter', 'assets/pictograms/ecouter.webp'),
+  hug('calin', 'assets/pictograms/calin.webp'),
+  pause('pause', 'assets/pictograms/pause.webp'),
+  drink('boire', 'assets/pictograms/boire.webp'),
+  play('jouer', 'assets/pictograms/jouer.webp');
 
   const CalmStrategy(this.id, this.picto);
 

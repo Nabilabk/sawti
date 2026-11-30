@@ -5,13 +5,15 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/parent_theme.dart';
 import '../../../app/router.dart';
-import '../../../core/pictogram_image.dart';
 import '../../../data/models/story.dart';
 import '../../../data/repositories/child_repository.dart';
 import '../../../data/repositories/story_repository.dart';
 import '../../../data/seed/stories.dart';
 import '../../library/share_template_dialog.dart';
 import '../../parent/space/parent_space_widgets.dart';
+import 'story_thumbnail.dart';
+
+export 'story_thumbnail.dart';
 
 /// Espace parent, « Histoires » : les histoires de l'enfant actif, avec
 /// les boutons pour en créer une ou ajouter une histoire modèle.
@@ -143,30 +145,6 @@ class _Empty extends StatelessWidget {
         textAlign: TextAlign.center,
         style: ParentTheme.body(15, color: ParentColors.textMuted),
       ),
-    );
-  }
-}
-
-/// Petite image de page, sur le fond des pictogrammes.
-class StoryThumbnail extends StatelessWidget {
-  const StoryThumbnail({super.key, required this.image, this.size = 64});
-
-  final String image;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: ParentColors.pictoBackground,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: image.isEmpty
-          ? const Icon(Icons.menu_book_outlined, color: ParentColors.textMuted)
-          : PictogramImage(image),
     );
   }
 }

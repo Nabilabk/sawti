@@ -11,7 +11,7 @@ void main() {
     time: '14:30',
     titleFr: 'Médecin',
     titleAr: '',
-    pictogram: 'assets/pictograms/jai_mal.png',
+    pictogram: 'assets/pictograms/jai_mal.webp',
     storyId: 's1',
   );
 

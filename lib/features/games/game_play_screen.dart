@@ -259,10 +259,10 @@ class _CategoryPicker extends StatelessWidget {
 
   /// Image qui représente chaque catégorie.
   static const Map<String, String> _images = {
-    'besoins': 'assets/pictograms/manger.png',
-    'personnes': 'assets/pictograms/maman.png',
-    'lieux': 'assets/pictograms/maison.png',
-    'routine': 'assets/pictograms/se_brosser_les_dents.png',
+    'besoins': 'assets/pictograms/manger.webp',
+    'personnes': 'assets/pictograms/maman.webp',
+    'lieux': 'assets/pictograms/maison.webp',
+    'routine': 'assets/pictograms/se_brosser_les_dents.webp',
   };
 
   @override

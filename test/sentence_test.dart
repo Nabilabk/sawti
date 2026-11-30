@@ -31,7 +31,7 @@ void main() {
         id: 'p1',
         labelFr: 'mamie',
         labelAr: 'جدتي',
-        image: 'assets/pictograms/maman.png',
+        image: 'assets/pictograms/maman.webp',
         category: 'personnes',
       );
       expect(sentenceRoleOf(parentPhoto), roleSubject);
@@ -62,7 +62,7 @@ void main() {
         id: 'mot_je',
         labelFr: 'je',
         labelAr: 'أنا',
-        image: 'assets/pictograms/maman.png',
+        image: 'assets/pictograms/maman.webp',
         category: sentenceCategoryWords,
         audioUrl: 'data:audio/mp4;base64,AAAA',
       );
@@ -255,7 +255,7 @@ void main() {
           id: 'x',
           labelFr: 'crêpe',
           labelAr: 'فطيرة',
-          image: 'assets/pictograms/manger.png',
+          image: 'assets/pictograms/manger.webp',
           category: sentenceCategoryFood,
           role: roleObject,
           articleFr: 'une',

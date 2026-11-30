@@ -92,7 +92,7 @@ void main() {
 
   test('mascotte : animal, sinon avatar ou photo, sinon le chat', () {
     expect(CountingMascot.imageFor('lion', 'data:image/png;base64,AA'), (
-      image: 'assets/avatars/lion.png',
+      image: 'assets/avatars/lion.webp',
       photo: false,
     ));
     expect(CountingMascot.imageFor('https://x/a.jpg', ''), (
@@ -104,7 +104,7 @@ void main() {
       photo: true,
     ));
     expect(CountingMascot.imageFor('', ''), (
-      image: 'assets/avatars/chat.png',
+      image: 'assets/avatars/chat.webp',
       photo: false,
     ));
   });

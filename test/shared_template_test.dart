@@ -18,7 +18,7 @@ const _asset = Pictogram(
   id: 'manger',
   labelFr: 'manger',
   labelAr: 'أكل',
-  image: 'assets/pictograms/manger.png',
+  image: 'assets/pictograms/manger.webp',
   category: 'besoins',
 );
 const _photo = Pictogram(

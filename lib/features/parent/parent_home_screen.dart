@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/parent_theme.dart';
-import '../progress/progress_screen.dart';
+import '../../core/widgets/deferred_screen.dart';
+import '../progress/progress_screen.dart' deferred as progress;
 import 'child_pictograms_screen.dart';
 import 'routines_screen.dart';
 import 'space/account_tab.dart';
@@ -19,12 +20,16 @@ class ParentHomeScreen extends ConsumerWidget {
   /// Largeur à partir de laquelle la barre passe sur le côté (tablette).
   static const double railBreakpoint = 720;
 
-  static const List<Widget> _tabs = [
-    DashboardTab(),
-    RoutinesScreen(),
-    ChildPictogramsScreen(),
-    ProgressScreen(),
-    AccountTab(),
+  /// L'onglet « Progrès » (graphiques) est chargé seulement à l'ouverture.
+  static final List<Widget> _tabs = [
+    const DashboardTab(),
+    const RoutinesScreen(),
+    const ChildPictogramsScreen(),
+    DeferredScreen(
+      load: () => progress.loadLibrary(),
+      builder: () => progress.ProgressScreen(),
+    ),
+    const AccountTab(),
   ];
 
   static List<({IconData icon, IconData selected, String label})>

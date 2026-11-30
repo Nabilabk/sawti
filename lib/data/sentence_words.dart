@@ -54,7 +54,7 @@ Pictogram _word(
     labelAr: ar,
     image: image is int
         ? 'https://static.arasaac.org/pictograms/$image/${image}_500.png'
-        : 'assets/pictograms/$image.png',
+        : 'assets/pictograms/$image.webp',
     category: category,
     role: role,
   );

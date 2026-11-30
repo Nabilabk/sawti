@@ -93,7 +93,7 @@ const _backgrounds = [
 /// Un calque PNG, coloré par [tint] s'il est donné (calques dessinés en
 /// blanc : `modulate` leur donne exactement la couleur choisie).
 Widget _layer(String name, [Color? tint]) => Image.asset(
-  '$_dir/$name.png',
+  '$_dir/$name.webp',
   color: tint,
   colorBlendMode: tint == null ? null : BlendMode.modulate,
   fit: BoxFit.contain,
