@@ -159,6 +159,59 @@ service cloud.firestore {
       allow create, update, delete: if signedIn() && request.auth.uid == uid;
     }
 
+    // Bibliothèque de modèles partagés (routine, histoire, phrase,
+    // « D'abord / Ensuite »). Aucun nom : seul l'uid de l'auteur est gardé.
+    // Les images (ARASAAC ou pictogrammes de l'app seulement) sont
+    // vérifiées par l'app avant l'envoi.
+    function validTemplate(t) {
+      return t.keys().hasOnly(['type', 'titreFr', 'titreAr', 'contenu',
+          'auteurId', 'utilisations', 'signalements', 'signalePar', 'masque',
+          'creeLe'])
+        && t.type in ['routine', 'histoire', 'phrase', 'dabord']
+        && t.titreFr is string && t.titreFr.size() <= 80
+        && t.titreAr is string && t.titreAr.size() <= 80
+        && t.titreFr.size() + t.titreAr.size() > 0
+        && t.contenu is map;
+    }
+
+    match /templates/{templateId} {
+      allow read: if signedIn();
+
+      // Seulement par l'auteur, compteurs à zéro.
+      allow create: if signedIn()
+        && validTemplate(request.resource.data)
+        && request.resource.data.auteurId == request.auth.uid
+        && request.resource.data.utilisations == 0
+        && request.resource.data.signalements == 0
+        && request.resource.data.signalePar.size() == 0
+        && request.resource.data.masque == false
+        && request.resource.data.creeLe == request.time;
+
+      allow update: if signedIn() && (
+        // L'auteur modifie le titre ou le contenu.
+        (resource.data.auteurId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['titreFr', 'titreAr', 'contenu'])
+          && validTemplate(request.resource.data))
+        // Un parent l'ajoute à son enfant : +1 utilisation, rien d'autre.
+        || (request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['utilisations'])
+          && request.resource.data.utilisations
+              == resource.data.utilisations + 1)
+        // Un parent le signale, une seule fois ; masqué au 3e signalement.
+        || (request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['signalements', 'signalePar', 'masque'])
+          && !(request.auth.uid in resource.data.signalePar)
+          && request.resource.data.signalePar
+              == resource.data.signalePar.concat([request.auth.uid])
+          && request.resource.data.signalements
+              == resource.data.signalements + 1
+          && request.resource.data.masque
+              == (request.resource.data.signalements >= 3)));
+
+      allow delete: if signedIn() && resource.data.auteurId == request.auth.uid;
+    }
+
     // Codes d'invitation (6 chiffres, 48 h).
     match /invitations/{code} {
       allow get: if signedIn();
