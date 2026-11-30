@@ -7,54 +7,31 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
-import '../../core/pictogram_image.dart';
-import '../../data/child_profile.dart';
 import '../../data/models/drawing.dart';
-import '../../data/models/pictogram.dart';
-import '../../data/repositories/child_repository.dart';
-import '../../data/repositories/pictogram_repository.dart';
+import 'drawing_elements.dart';
+import 'drawing_prefs.dart';
 import 'drawing_tools.dart';
-
-/// Un élément du dessin, dans l'ordre où il a été posé (« Annuler »
-/// retire le dernier). Les positions sont en fractions de la toile (0 à
-/// 1) : le dessin garde sa forme si l'écran tourne.
-sealed class DrawElement {
-  const DrawElement();
-}
-
-/// Un trait au doigt : la liste de ses points.
-class Stroke extends DrawElement {
-  Stroke({required this.color, required this.width, this.eraser = false});
-
-  final List<Offset> points = [];
-  final Color color;
-
-  /// Épaisseur, en fraction du petit côté de la toile.
-  final double width;
-
-  /// La gomme peint avec la couleur de la feuille.
-  final bool eraser;
-}
-
-/// Un tampon : un pictogramme ou l'avatar de l'enfant posé sur le dessin.
-class Stamp extends DrawElement {
-  const Stamp({required this.image, required this.center});
-
-  final String image;
-  final Offset center;
-
-  /// Taille, en fraction du petit côté de la toile.
-  static const double size = 0.22;
-}
+import 'finish_screen.dart';
+import 'stamp_sheet.dart';
 
 /// Les 3 tailles de pinceau (fraction du petit côté de la toile).
 const List<double> brushSizes = [0.012, 0.03, 0.06];
 
-/// « Je dessine » : une toile blanche plein écran, 10 couleurs douces,
-/// 3 pinceaux, la gomme, des tampons, « Annuler », « Tout effacer » et
-/// « J'ai fini ». Aucun son, aucune animation.
+enum _Tool { brush, eraser, stamp, shape }
+
+/// « Dessin libre » : une toile plein écran, la trousse de crayons (10
+/// couleurs, 5 en mode calme), 3 pinceaux, la gomme, les tampons et les
+/// formes (agrandis avec le rond violet), le miroir et 3 feuilles. Le
+/// dessin est gardé à chaque trait (« Continue ton dessin »). Aucun son,
+/// aucune animation.
 class DrawScreen extends ConsumerStatefulWidget {
-  const DrawScreen({super.key});
+  const DrawScreen({super.key, this.resume = false, this.ideaPictogramId});
+
+  /// Reprendre le brouillon gardé.
+  final bool resume;
+
+  /// L'idée du jour (proposée à « C'est quoi, ton dessin ? »).
+  final String? ideaPictogramId;
 
   @override
   ConsumerState<DrawScreen> createState() => _DrawScreenState();
@@ -62,34 +39,88 @@ class DrawScreen extends ConsumerStatefulWidget {
 
 class _DrawScreenState extends ConsumerState<DrawScreen> {
   final GlobalKey _paperKey = GlobalKey();
-  final List<DrawElement> _elements = [];
-  Color _color = drawingPalette.first.$2;
-  double _size = brushSizes[1];
-  bool _eraser = false;
+  final Stopwatch _clock = Stopwatch()..start();
+  List<DrawElement> _elements = [];
+  int _earlierSeconds = 0;
+  Paper _paper = Paper.white;
+  int _color = 5;
+  int _size = 1;
+  _Tool _tool = _Tool.brush;
+  bool _mirror = false;
 
-  /// Tampon choisi, posé au prochain appui sur la toile.
-  String? _stamp;
+  /// Ce qui sera posé au prochain appui sur la toile.
+  StampChoice? _pending;
+
+  /// Le tampon ou la forme qu'on peut agrandir (le dernier posé).
+  int? _selected;
+  final Set<String> _stampPictograms = {};
   bool _saving = false;
   Stroke? _current;
 
-  Offset _fraction(Offset local, Size size) =>
-      Offset(local.dx / size.width, local.dy / size.height);
+  @override
+  void initState() {
+    super.initState();
+    final draft = widget.resume ? ref.read(drawingDraftProvider) : null;
+    if (draft != null) {
+      _elements = [...draft.elements];
+      _paper = draft.paper;
+      _earlierSeconds = draft.seconds;
+    }
+  }
+
+  List<(String, Color)> get _palette =>
+      ref.read(drawingCalmProvider) ? calmPalette : drawingPalette;
+
+  Color get _currentColor {
+    final palette = _palette;
+    return palette[_color.clamp(0, palette.length - 1)].$2;
+  }
+
+  int get _seconds => _earlierSeconds + _clock.elapsed.inSeconds;
+
+  void _keepDraft() {
+    ref
+        .read(drawingDraftProvider.notifier)
+        .save(
+          DrawingDraft(elements: _elements, paper: _paper, seconds: _seconds),
+        );
+  }
+
+  Offset _fraction(Offset local, Size size) => Offset(
+    (local.dx / size.width).clamp(0.0, 1.0),
+    (local.dy / size.height).clamp(0.0, 1.0),
+  );
 
   void _start(Offset local, Size size) {
-    final stamp = _stamp;
-    if (stamp != null) {
+    final pending = _pending;
+    final at = _fraction(local, size);
+    if (pending != null) {
       setState(() {
-        _elements.add(Stamp(image: stamp, center: _fraction(local, size)));
-        _stamp = null;
+        if (pending.shape != null) {
+          _elements.add(
+            ShapeMark(shape: pending.shape!, center: at, color: _currentColor),
+          );
+        } else {
+          _elements.add(Stamp(image: pending.image!, center: at));
+          if (pending.pictogramId != null) {
+            _stampPictograms.add(pending.pictogramId!);
+          }
+        }
+        _selected = _elements.length - 1;
+        _pending = null;
+        _tool = _Tool.brush;
       });
+      _keepDraft();
       return;
     }
     final stroke = Stroke(
-      color: _eraser ? paperColor : _color,
-      width: _size,
-      eraser: _eraser,
-    )..points.add(_fraction(local, size));
+      color: _currentColor,
+      width: brushSizes[_size],
+      eraser: _tool == _Tool.eraser,
+      mirror: _mirror,
+    )..points.add(at);
     setState(() {
+      _selected = null;
       _current = stroke;
       _elements.add(stroke);
     });
@@ -101,12 +132,47 @@ class _DrawScreenState extends ConsumerState<DrawScreen> {
     setState(() => stroke.points.add(_fraction(local, size)));
   }
 
+  void _end() {
+    if (_current == null) return;
+    _current = null;
+    _keepDraft();
+  }
+
+  void _resize(Offset global, Size size) {
+    final index = _selected;
+    final box = _paperKey.currentContext?.findRenderObject() as RenderBox?;
+    if (index == null || box == null || index >= _elements.length) return;
+    final local = box.globalToLocal(global);
+    final element = _elements[index];
+    final center = switch (element) {
+      Stamp(:final center) || ShapeMark(:final center) => center,
+      _ => null,
+    };
+    if (center == null) return;
+    final c = Offset(center.dx * size.width, center.dy * size.height);
+    final short = math.min(size.width, size.height);
+    final half = math.max((local.dx - c.dx).abs(), (local.dy - c.dy).abs());
+    final next = (half * 2 / short).clamp(0.08, 0.8);
+    setState(() {
+      switch (element) {
+        case Stamp():
+          element.size = next;
+        case ShapeMark():
+          element.size = next;
+        case Stroke():
+          break;
+      }
+    });
+  }
+
   void _undo() {
     if (_elements.isEmpty) return;
     setState(() {
       _elements.removeLast();
+      _selected = null;
       _current = null;
     });
+    _keepDraft();
   }
 
   Future<void> _clear() async {
@@ -116,25 +182,21 @@ class _DrawScreenState extends ConsumerState<DrawScreen> {
       icon: Icons.delete_sweep_rounded,
       semanticLabel: 'drawing.clear_confirm'.tr(),
     );
-    if (ok) setState(_elements.clear);
+    if (!ok) return;
+    setState(() {
+      _elements = [];
+      _selected = null;
+    });
+    ref.read(drawingDraftProvider.notifier).clear();
   }
 
-  Future<void> _pickStamp() async {
-    final child = ref.read(selectedChildProvider);
-    final pictograms =
-        ref.read(pictogramsProvider).value ?? const <Pictogram>[];
-    final avatar = child == null
-        ? ''
-        : isAvatar(child.avatar)
-        ? avatarAsset(child.avatar)
-        : child.photo;
-    final chosen = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) => _StampSheet(avatar: avatar, pictograms: pictograms),
-    );
-    if (chosen != null) setState(() => _stamp = chosen);
+  Future<void> _openSheet(StampTab tab) async {
+    final choice = await showStampSheet(context, initial: tab);
+    if (choice == null) return;
+    setState(() {
+      _pending = choice;
+      _tool = choice.shape != null ? _Tool.shape : _Tool.stamp;
+    });
   }
 
   Future<void> _finish() async {
@@ -142,18 +204,37 @@ class _DrawScreenState extends ConsumerState<DrawScreen> {
     final boundary =
         _paperKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
     if (boundary == null) return;
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _selected = null;
+    });
     try {
+      // Le cadre de sélection disparaît avant la capture.
+      await WidgetsBinding.instance.endOfFrame;
       final side = math.max(boundary.size.width, boundary.size.height);
       final image = await boundary.toImage(pixelRatio: savedImageSide / side);
+      final colors = {
+        for (final e in _elements)
+          if (e is Stroke && !e.eraser) e.color.toARGB32(),
+        for (final e in _elements)
+          if (e is ShapeMark) e.color.toARGB32(),
+      };
       if (!mounted) return;
-      final saved = await finishDrawing(
+      final saved = await openFinish(
         context,
-        ref,
-        image: image,
-        kind: Drawing.kindFree,
+        FinishRequest(
+          image: image,
+          kind: Drawing.kindFree,
+          seconds: _seconds,
+          colorCount: colors.length,
+          stampCount: _elements.whereType<Stamp>().length,
+          suggestedPictogramIds: [?widget.ideaPictogramId, ..._stampPictograms],
+        ),
       );
-      if (saved && mounted) context.go(AppRoutes.drawingGallery);
+      if (saved && mounted) {
+        ref.read(drawingDraftProvider.notifier).clear();
+        context.go(AppRoutes.drawingGallery);
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -161,315 +242,464 @@ class _DrawScreenState extends ConsumerState<DrawScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final calm = ref.watch(drawingCalmProvider);
+    final palette = calm ? calmPalette : drawingPalette;
     final wide = MediaQuery.sizeOf(context).width >= 700;
+    final hint = switch (_pending) {
+      null => null,
+      _ => 'drawing.place_stamp'.tr(),
+    };
 
     final paper = LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
-        return Semantics(
-          label: _stamp != null
-              ? 'drawing.place_stamp'.tr()
-              : 'drawing.canvas'.tr(),
-          child: GestureDetector(
-            onPanStart: (d) => _start(d.localPosition, size),
-            onPanUpdate: (d) => _move(d.localPosition, size),
-            onPanEnd: (_) => _current = null,
-            onTapUp: (d) {
-              _start(d.localPosition, size);
-              _current = null;
-            },
-            child: RepaintBoundary(
-              key: _paperKey,
-              child: ClipRect(
-                child: DrawingLayers(elements: _elements, size: size),
+        final short = math.min(size.width, size.height);
+        final selected = _selected != null && _selected! < _elements.length
+            ? _elements[_selected!]
+            : null;
+        final (selCenter, selSize) = switch (selected) {
+          Stamp(:final center, :final size) => (center, size),
+          ShapeMark(:final center, :final size) => (center, size),
+          _ => (null, 0.0),
+        };
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Semantics(
+              label: hint ?? 'drawing.canvas'.tr(),
+              child: GestureDetector(
+                onPanStart: (d) => _start(d.localPosition, size),
+                onPanUpdate: (d) => _move(d.localPosition, size),
+                onPanEnd: (_) => _end(),
+                onTapUp: (d) {
+                  _start(d.localPosition, size);
+                  _end();
+                },
+                child: RepaintBoundary(
+                  key: _paperKey,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(22),
+                    child: DrawingLayers(
+                      elements: _elements,
+                      size: size,
+                      paper: _paper,
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
+            if (_mirror)
+              Positioned(
+                top: 12,
+                bottom: 12,
+                left: size.width / 2 - 1.5,
+                child: IgnorePointer(
+                  child: Container(
+                    width: 3,
+                    color: DrawingColors.violet.withValues(alpha: 0.4),
+                  ),
+                ),
+              ),
+            if (_mirror)
+              PositionedDirectional(
+                top: 12,
+                start: 0,
+                end: 0,
+                child: IgnorePointer(
+                  child: Center(
+                    child: _Badge(text: 'drawing.tools.mirror'.tr()),
+                  ),
+                ),
+              ),
+            if (hint != null)
+              Positioned(
+                left: 12,
+                right: 12,
+                bottom: 12,
+                child: IgnorePointer(
+                  child: Center(child: _Badge(text: hint)),
+                ),
+              ),
+            if (selCenter != null) ...[
+              Positioned(
+                left: selCenter.dx * size.width - selSize * short / 2,
+                top: selCenter.dy * size.height - selSize * short / 2,
+                width: selSize * short,
+                height: selSize * short,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: DrawingColors.violet.withValues(alpha: 0.7),
+                        width: 2,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: selCenter.dx * size.width + selSize * short / 2 - 24,
+                top: selCenter.dy * size.height + selSize * short / 2 - 24,
+                child: Semantics(
+                  label: 'drawing.resize'.tr(),
+                  child: GestureDetector(
+                    onPanUpdate: (d) => _resize(d.globalPosition, size),
+                    onPanEnd: (_) => _keepDraft(),
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      alignment: Alignment.center,
+                      child: Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: DrawingColors.violet,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 4),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
         );
       },
     );
 
-    final tools = _Toolbar(
-      color: _color,
+    final tools = _Tools(
+      palette: palette,
+      color: _color.clamp(0, palette.length - 1),
       size: _size,
-      eraser: _eraser,
-      stampPending: _stamp != null,
+      tool: _tool,
+      mirror: _mirror,
+      paper: _paper,
       vertical: wide,
-      onColor: (c) => setState(() {
-        _color = c;
-        _eraser = false;
+      currentColor: _currentColor,
+      onColor: (i) => setState(() {
+        _color = i;
+        if (_tool == _Tool.eraser) _tool = _Tool.brush;
       }),
-      onSize: (s) => setState(() => _size = s),
-      onEraser: () => setState(() => _eraser = !_eraser),
-      onStamp: _pickStamp,
+      onSize: (i) => setState(() => _size = i),
+      onBrush: () => setState(() {
+        _tool = _Tool.brush;
+        _pending = null;
+      }),
+      onEraser: () => setState(() {
+        _tool = _Tool.eraser;
+        _pending = null;
+      }),
+      onStamp: () => _openSheet(StampTab.pictograms),
+      onShape: () => _openSheet(StampTab.shapes),
+      onMirror: () => setState(() => _mirror = !_mirror),
+      onPaper: (p) {
+        setState(() => _paper = p);
+        _keepDraft();
+      },
     );
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('drawing.free'.tr()),
-        actions: [
-          IconButton(
-            tooltip: 'drawing.undo'.tr(),
-            iconSize: 30,
-            onPressed: _elements.isEmpty ? null : _undo,
-            icon: const Icon(Icons.undo_rounded),
-          ),
-          IconButton(
-            tooltip: 'drawing.clear'.tr(),
-            iconSize: 30,
-            onPressed: _elements.isEmpty ? null : _clear,
-            icon: const Icon(Icons.delete_sweep_rounded),
-          ),
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: 8),
-            child: FilledButton.icon(
-              onPressed: _elements.isEmpty || _saving ? null : _finish,
-              icon: const Icon(Icons.check_rounded),
-              label: Text('drawing.done'.tr()),
-            ),
-          ),
-        ],
-      ),
+      backgroundColor: DrawingColors.background,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Flex(
-            direction: wide ? Axis.horizontal : Axis.vertical,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: Border.all(color: theme.dividerColor),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              child: Row(
+                children: [
+                  RoundToolButton(
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: 'drawing.back'.tr(),
+                    onPressed: () => context.go(AppRoutes.drawing),
                   ),
-                  child: paper,
-                ),
+                  const SizedBox(width: 8),
+                  RoundToolButton(
+                    icon: Icons.undo_rounded,
+                    tooltip: 'drawing.undo'.tr(),
+                    onPressed: _elements.isEmpty ? null : _undo,
+                  ),
+                  const SizedBox(width: 8),
+                  RoundToolButton(
+                    icon: Icons.delete_sweep_rounded,
+                    tooltip: 'drawing.clear'.tr(),
+                    onPressed: _elements.isEmpty ? null : _clear,
+                  ),
+                  const Spacer(),
+                  DoneButton(
+                    onPressed: _elements.isEmpty || _saving ? null : _finish,
+                  ),
+                ],
               ),
-              const SizedBox(width: 8, height: 8),
-              tools,
-            ],
-          ),
+            ),
+            Expanded(
+              child: Flex(
+                direction: wide ? Axis.horizontal : Axis.vertical,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(22),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x1A2D3A45),
+                              blurRadius: 18,
+                              offset: Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: paper,
+                      ),
+                    ),
+                  ),
+                  tools,
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// Les éléments du dessin, dans l'ordre : chaque suite de traits est
-/// peinte d'un coup, les tampons sont posés par-dessus ce qui est avant
-/// eux et sous ce qui vient après.
-class DrawingLayers extends StatelessWidget {
-  const DrawingLayers({super.key, required this.elements, required this.size});
+class _Badge extends StatelessWidget {
+  const _Badge({required this.text});
 
-  final List<DrawElement> elements;
-  final Size size;
+  final String text;
 
   @override
   Widget build(BuildContext context) {
-    final short = math.min(size.width, size.height);
-    final layers = <Widget>[const ColoredBox(color: paperColor)];
-    var strokes = <Stroke>[];
-    void flush() {
-      if (strokes.isEmpty) return;
-      layers.add(CustomPaint(size: size, painter: _StrokesPainter(strokes)));
-      strokes = [];
-    }
-
-    for (final element in elements) {
-      switch (element) {
-        case Stroke():
-          strokes.add(element);
-        case Stamp():
-          flush();
-          final side = short * Stamp.size;
-          layers.add(
-            Positioned(
-              left: element.center.dx * size.width - side / 2,
-              top: element.center.dy * size.height - side / 2,
-              width: side,
-              height: side,
-              child: ExcludeSemantics(child: PictogramImage(element.image)),
-            ),
-          );
-      }
-    }
-    flush();
-    return Stack(
-      children: [
-        for (final layer in layers)
-          layer is Positioned ? layer : Positioned.fill(child: layer),
-      ],
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      decoration: BoxDecoration(
+        color: DrawingColors.violet,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 15,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
     );
   }
 }
 
-class _StrokesPainter extends CustomPainter {
-  _StrokesPainter(this.strokes);
-
-  final List<Stroke> strokes;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final short = math.min(size.width, size.height);
-    for (final stroke in strokes) {
-      final paint = Paint()
-        ..color = stroke.color
-        ..strokeWidth = stroke.width * short
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..style = PaintingStyle.stroke;
-      final points = [
-        for (final p in stroke.points)
-          Offset(p.dx * size.width, p.dy * size.height),
-      ];
-      if (points.length == 1) {
-        canvas.drawCircle(
-          points.first,
-          paint.strokeWidth / 2,
-          paint..style = PaintingStyle.fill,
-        );
-        continue;
-      }
-      final path = Path()..moveTo(points.first.dx, points.first.dy);
-      for (final p in points.skip(1)) {
-        path.lineTo(p.dx, p.dy);
-      }
-      canvas.drawPath(path, paint);
-    }
-  }
-
-  /// Les traits sont modifiés en place pendant le tracé : toujours
-  /// repeindre (la liste est petite).
-  @override
-  bool shouldRepaint(_StrokesPainter old) => true;
-}
-
-class _Toolbar extends StatelessWidget {
-  const _Toolbar({
+/// La trousse : les crayons, les 5 outils, les tailles et les feuilles.
+class _Tools extends StatelessWidget {
+  const _Tools({
+    required this.palette,
     required this.color,
     required this.size,
-    required this.eraser,
-    required this.stampPending,
+    required this.tool,
+    required this.mirror,
+    required this.paper,
     required this.vertical,
+    required this.currentColor,
     required this.onColor,
     required this.onSize,
+    required this.onBrush,
     required this.onEraser,
     required this.onStamp,
+    required this.onShape,
+    required this.onMirror,
+    required this.onPaper,
   });
 
-  final Color color;
-  final double size;
-  final bool eraser;
-  final bool stampPending;
+  final List<(String, Color)> palette;
+  final int color;
+  final int size;
+  final _Tool tool;
+  final bool mirror;
+  final Paper paper;
 
-  /// Tablette : la barre est à côté de la toile.
+  /// Tablette : la trousse est à côté de la toile.
   final bool vertical;
-  final ValueChanged<Color> onColor;
-  final ValueChanged<double> onSize;
+  final Color currentColor;
+  final ValueChanged<int> onColor;
+  final ValueChanged<int> onSize;
+  final VoidCallback onBrush;
   final VoidCallback onEraser;
   final VoidCallback onStamp;
+  final VoidCallback onShape;
+  final VoidCallback onMirror;
+  final ValueChanged<Paper> onPaper;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final items = <Widget>[
-      for (final (key, c) in drawingPalette)
-        ColorDot(
-          color: c,
-          label: 'drawing.colors.$key'.tr(),
-          selected: !eraser && c == color,
-          onTap: () => onColor(c),
-        ),
-      for (final (i, s) in brushSizes.indexed)
-        ColorDot(
-          color: scheme.surfaceContainerHighest,
-          label: 'drawing.brush_${i + 1}'.tr(),
-          selected: s == size,
-          onTap: () => onSize(s),
-          child: Center(
-            child: Container(
-              width: 8.0 + i * 9,
-              height: 8.0 + i * 9,
-              decoration: BoxDecoration(
-                color: eraser ? scheme.onSurface : color,
-                shape: BoxShape.circle,
-              ),
-            ),
+    final eraser = tool == _Tool.eraser;
+    final toolButtons = [
+      (Icons.brush_rounded, 'brush', tool == _Tool.brush, onBrush),
+      (Icons.auto_fix_normal_rounded, 'eraser', eraser, onEraser),
+      (Icons.approval_rounded, 'stamps', tool == _Tool.stamp, onStamp),
+      (Icons.category_rounded, 'shapes', tool == _Tool.shape, onShape),
+      (Icons.flip_rounded, 'mirror', mirror, onMirror),
+    ];
+
+    final crayons = Wrap(
+      spacing: vertical ? 6 : 4,
+      runSpacing: 6,
+      alignment: WrapAlignment.center,
+      children: [
+        for (final (i, (key, c)) in palette.indexed)
+          Crayon(
+            color: c,
+            label: 'drawing.colors.$key'.tr(),
+            selected: !eraser && i == color,
+            onTap: () => onColor(i),
           ),
-        ),
-      ColorDot(
-        color: scheme.surfaceContainerHighest,
-        label: 'drawing.eraser'.tr(),
-        selected: eraser,
-        onTap: onEraser,
-        child: Icon(Icons.auto_fix_normal_rounded, color: scheme.onSurface),
-      ),
-      ColorDot(
-        color: scheme.surfaceContainerHighest,
-        label: 'drawing.stamp'.tr(),
-        selected: stampPending,
-        onTap: onStamp,
-        child: Icon(Icons.approval_rounded, color: scheme.onSurface),
-      ),
-    ];
-    return SizedBox(
-      width: vertical ? 132 : null,
-      height: vertical ? null : 128,
-      child: SingleChildScrollView(
-        scrollDirection: vertical ? Axis.vertical : Axis.horizontal,
-        padding: const EdgeInsets.all(4),
-        child: Wrap(
-          direction: vertical ? Axis.horizontal : Axis.vertical,
-          spacing: 10,
-          runSpacing: 10,
-          children: items,
-        ),
-      ),
+      ],
     );
-  }
-}
 
-/// Choisir un tampon : l'avatar de l'enfant et ses pictogrammes.
-class _StampSheet extends StatelessWidget {
-  const _StampSheet({required this.avatar, required this.pictograms});
-
-  final String avatar;
-  final List<Pictogram> pictograms;
-
-  @override
-  Widget build(BuildContext context) {
-    final arabic = context.locale.languageCode == 'ar';
-    final items = [
-      if (avatar.isNotEmpty) (avatar, 'drawing.my_avatar'.tr()),
-      for (final p in pictograms) (p.image, arabic ? p.labelAr : p.labelFr),
-    ];
-    return SafeArea(
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.6,
-        child: GridView.extent(
-          maxCrossAxisExtent: 110,
-          padding: const EdgeInsets.all(16),
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          children: [
-            for (final (image, label) in items)
-              Semantics(
-                button: true,
-                label: label,
+    final toolRow = Row(
+      children: [
+        for (final (i, (icon, key, selected, onTap))
+            in toolButtons.indexed) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(
+            child: Semantics(
+              button: true,
+              selected: selected,
+              label: 'drawing.tools.$key'.tr(),
+              child: Material(
+                color: selected ? DrawingColors.violetPale : scheme.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  side: BorderSide(
+                    color: selected
+                        ? DrawingColors.violet
+                        : DrawingColors.violetPale,
+                    width: 2.5,
+                  ),
+                ),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => Navigator.of(context).pop(image),
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: onTap,
+                  child: SizedBox(
+                    height: 72,
+                    child: ExcludeSemantics(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(icon, size: 28, color: scheme.onSurface),
+                          const SizedBox(height: 2),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'drawing.tools.$key'.tr(),
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    child: ExcludeSemantics(child: PictogramImage(image)),
                   ),
                 ),
               ),
+            ),
+          ),
+        ],
+      ],
+    );
+
+    final sizesAndPapers = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final (i, _) in brushSizes.indexed)
+          ColorDot(
+            color: scheme.surface,
+            label: 'drawing.brush_${i + 1}'.tr(),
+            selected: i == size,
+            onTap: () => onSize(i),
+            child: Center(
+              child: Container(
+                width: 10.0 + i * 9,
+                height: 10.0 + i * 9,
+                decoration: BoxDecoration(
+                  color: eraser ? DrawingColors.muted : currentColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          ),
+        const SizedBox(width: 8),
+        for (final p in Paper.values)
+          Semantics(
+            button: true,
+            selected: p == paper,
+            label: 'drawing.papers.${p.name}'.tr(),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => onPaper(p),
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: p.color,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: p == paper
+                        ? DrawingColors.violet
+                        : const Color(0xFFE8E1D3),
+                    width: 2.5,
+                  ),
+                ),
+                child: p == Paper.dots
+                    ? const Icon(
+                        Icons.grid_4x4_rounded,
+                        size: 20,
+                        color: DrawingColors.violetLine,
+                      )
+                    : null,
+              ),
+            ),
+          ),
+      ],
+    );
+
+    return Container(
+      width: vertical ? 340 : null,
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: vertical
+            ? const BorderRadiusDirectional.horizontal(
+                start: Radius.circular(28),
+              )
+            : const BorderRadius.vertical(top: Radius.circular(28)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x142D3A45),
+            blurRadius: 16,
+            offset: Offset(0, -4),
+          ),
+        ],
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            crayons,
+            const SizedBox(height: 10),
+            toolRow,
+            const SizedBox(height: 10),
+            sizesAndPapers,
           ],
         ),
       ),

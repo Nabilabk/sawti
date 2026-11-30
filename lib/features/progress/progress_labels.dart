@@ -15,8 +15,11 @@ String gameLabel(String name) {
 String activityLabel(Progress progress) {
   if (progress.isGame) return gameLabel(progress.name);
   if (progress.isDrawing) {
-    return progress.name.startsWith('coloriage')
-        ? 'drawing.activity_coloring'.tr()
+    if (progress.name.startsWith('coloriage')) {
+      return 'drawing.activity_coloring'.tr();
+    }
+    return progress.name.startsWith('guide')
+        ? 'drawing.activity_guided'.tr()
         : 'drawing.activity_free'.tr();
   }
   if (progress.isBonus) {

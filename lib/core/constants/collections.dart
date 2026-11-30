@@ -34,6 +34,10 @@ abstract final class Collections {
   static const String alerts = 'alerts';
   static const String drawings = 'drawings';
 
+  /// Petits réglages partagés de l'enfant (`settings/dessin` : idée du
+  /// jour choisie par le parent).
+  static const String settings = 'settings';
+
   /// `parents/{parentId}/children/{childId}`.
   static String childPath(String parentId, String childId) =>
       '$parents/$parentId/$children/$childId';

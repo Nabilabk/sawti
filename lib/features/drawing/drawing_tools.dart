@@ -4,10 +4,9 @@ import 'dart:ui' as ui;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as img;
 
-import '../../data/repositories/child_repository.dart';
+import '../../core/pictogram_image.dart';
 import '../../data/repositories/drawing_repository.dart';
 
 /// Les 10 couleurs douces de « Je dessine », avec la clé de leur nom
@@ -25,11 +24,87 @@ const List<(String, Color)> drawingPalette = [
   ('grey', Color(0xFF546E7A)),
 ];
 
-/// La toile : toujours blanche, comme une feuille (même en thème sombre).
-const Color paperColor = Colors.white;
+/// Mode « Calme » : 5 couleurs seulement, plus douces.
+const List<(String, Color)> calmPalette = [
+  ('blue', Color(0xFF90CAF9)),
+  ('green', Color(0xFFA5D6A7)),
+  ('yellow', Color(0xFFFFECB3)),
+  ('pink', Color(0xFFF8BBD0)),
+  ('grey', Color(0xFF78909C)),
+];
+
+/// Couleurs de l'espace « Je dessine » (celles de l'accueil enfant).
+abstract final class DrawingColors {
+  static const Color ink = Color(0xFF2D3A45);
+  static const Color muted = Color(0xFF5B6875);
+  static const Color background = Color(0xFFFBF7F0);
+  static const Color violet = Color(0xFF7E5BC2);
+  static const Color violetDark = Color(0xFF5B3FA8);
+  static const Color violetPale = Color(0xFFEDE4FA);
+  static const Color violetLine = Color(0xFFD9CFE9);
+  static const Color green = Color(0xFF3E9A5A);
+  static const Color star = Color(0xFFF2B233);
+}
 
 /// Côté le plus long de l'image enregistrée, en pixels.
 const int savedImageSide = 720;
+
+/// Les cadres de « J'ai fini » : id (stocké), fond et bord.
+const List<({String id, Color fill, Color edge})> drawingFrames = [
+  (id: '', fill: Colors.white, edge: Colors.white),
+  (id: 'or', fill: Color(0xFFFFE9A8), edge: Color(0xFFF2B233)),
+  (id: 'bois', fill: Color(0xFFE9D3B4), edge: Color(0xFFA1887F)),
+  (id: 'ciel', fill: Color(0xFFDCEBFA), edge: Color(0xFF64B5F6)),
+  (id: 'fleurs', fill: Color(0xFFFBE1EA), edge: Color(0xFFF48FB1)),
+];
+
+({String id, Color fill, Color edge}) frameById(String id) =>
+    drawingFrames.firstWhere((f) => f.id == id, orElse: () => drawingFrames[0]);
+
+/// Un dessin dans son cadre (galeries et « J'ai fini »).
+class FramedDrawing extends StatelessWidget {
+  const FramedDrawing({
+    super.key,
+    required this.image,
+    this.frame = '',
+    this.padding = 8,
+  });
+
+  /// `data:image/...` ou image déjà en mémoire ([MemoryImage]).
+  final Object image;
+  final String frame;
+  final double padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final f = frameById(frame);
+    final framed = f.id.isNotEmpty;
+    final picture = switch (image) {
+      final String data => PictogramImage(data),
+      final ImageProvider provider => Image(image: provider),
+      _ => const SizedBox.shrink(),
+    };
+    return Container(
+      padding: EdgeInsets.all(framed ? padding : 0),
+      decoration: BoxDecoration(
+        color: f.fill,
+        borderRadius: BorderRadius.circular(14),
+        border: framed ? Border.all(color: f.edge, width: padding / 2) : null,
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x292D3A45),
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: ColoredBox(color: Colors.white, child: picture),
+      ),
+    );
+  }
+}
 
 /// Un grand rond de couleur à toucher (au moins 48 px).
 class ColorDot extends StatelessWidget {
@@ -74,6 +149,149 @@ class ColorDot extends StatelessWidget {
           child: child,
         ),
       ),
+    );
+  }
+}
+
+/// Un crayon de la trousse : le choisi est levé (sans animation).
+class Crayon extends StatelessWidget {
+  const Crayon({
+    super.key,
+    required this.color,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Color color;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: 32,
+          height: 78,
+          child: Align(
+            alignment: selected ? Alignment.topCenter : Alignment.bottomCenter,
+            child: CustomPaint(
+              size: const Size(30, 66),
+              painter: _CrayonPainter(color),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CrayonPainter extends CustomPainter {
+  const _CrayonPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    final tip = size.height * 0.3;
+    canvas
+      ..drawPath(
+        Path()
+          ..moveTo(size.width * 0.17, tip)
+          ..lineTo(size.width / 2, 0)
+          ..lineTo(size.width * 0.83, tip)
+          ..close(),
+        paint,
+      )
+      ..drawPath(
+        Path()
+          ..moveTo(size.width * 0.4, tip * 0.36)
+          ..lineTo(size.width / 2, 0)
+          ..lineTo(size.width * 0.6, tip * 0.36)
+          ..close(),
+        Paint()..color = const Color(0x8C2D3A45),
+      )
+      ..drawRRect(
+        RRect.fromLTRBAndCorners(
+          0,
+          tip,
+          size.width,
+          size.height,
+          topLeft: const Radius.circular(4),
+          topRight: const Radius.circular(4),
+          bottomLeft: const Radius.circular(8),
+          bottomRight: const Radius.circular(8),
+        ),
+        paint,
+      )
+      ..drawRect(
+        Rect.fromLTWH(0, size.height - 10, size.width, 10),
+        Paint()..color = const Color(0x1A000000),
+      );
+  }
+
+  @override
+  bool shouldRepaint(_CrayonPainter old) => old.color != color;
+}
+
+/// Un bouton rond blanc de la barre du haut (au moins 48 px).
+class RoundToolButton extends StatelessWidget {
+  const RoundToolButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      iconSize: 26,
+      style: IconButton.styleFrom(
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
+        minimumSize: const Size(48, 48),
+        elevation: 1,
+        shadowColor: DrawingColors.violet.withValues(alpha: 0.3),
+      ),
+      icon: Icon(icon),
+    );
+  }
+}
+
+/// Le grand bouton vert « J'ai fini ».
+class DoneButton extends StatelessWidget {
+  const DoneButton({super.key, required this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton.icon(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: DrawingColors.green,
+        foregroundColor: Colors.white,
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+      ),
+      icon: const Icon(Icons.check_rounded),
+      label: Text('drawing.done'.tr()),
     );
   }
 }
@@ -193,53 +411,4 @@ Future<EncodedDrawing> encodeDrawing(ui.Image image) async {
     }
   }
   throw ArgumentError('Dessin trop lourd.');
-}
-
-/// « J'ai fini » : enregistre [image] sur le téléphone puis en ligne,
-/// donne 1 étoile, et dit bravo calmement (sans son ni animation).
-/// Renvoie `true` si le dessin est enregistré.
-Future<bool> finishDrawing(
-  BuildContext context,
-  WidgetRef ref, {
-  required ui.Image image,
-  required String kind,
-  String page = '',
-}) async {
-  final repository = ref.read(drawingRepositoryProvider);
-  final child = ref.read(selectedChildProvider);
-  if (repository == null || child == null) return false;
-  try {
-    final encoded = await encodeDrawing(image);
-    await repository.save(
-      childId: child.id,
-      bytes: encoded.bytes,
-      mimeType: encoded.mimeType,
-      kind: kind,
-      page: page,
-    );
-  } catch (_) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('drawing.save_error'.tr())));
-    }
-    return false;
-  }
-  if (!context.mounted) return true;
-  await showDialog<void>(
-    context: context,
-    builder: (context) => AlertDialog(
-      icon: const Icon(Icons.star_rounded, size: 64, color: Color(0xFFF2B233)),
-      title: Text('drawing.saved_title'.tr(), textAlign: TextAlign.center),
-      content: Text('drawing.saved_text'.tr(), textAlign: TextAlign.center),
-      actionsAlignment: MainAxisAlignment.center,
-      actions: [
-        FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size(120, 56)),
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text('drawing.ok'.tr()),
-        ),
-      ],
-    ),
-  );
-  return true;
 }

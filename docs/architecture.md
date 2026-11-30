@@ -61,7 +61,11 @@ parents/{parentId}                      nom, e-mail du parent
       │                                 (parent|therapeute), texte, date,
       │                                 reponseA, modifieLe, luPar: [uid]
       ├── drawings/{drawingId}          image (data:image/png|jpeg), type
-      │                                 (libre|coloriage), page, creeLe
+      │                                 (libre|coloriage|guide), page, creeLe,
+      │                                 cadre, pictogrammes[], texteFr/Ar,
+      │                                 favori, montre, reaction, reactionVoix,
+      │                                 duree, couleurs, tampons
+      ├── settings/dessin               idee (pictogramme du jour, parent)
       ├── goals/{lundi AAAA-MM-JJ}      objectifs: [{ id, type, cible,
       │                                 nombre, fait, auteurId }]
       └── stats/{lundi AAAA-MM-JJ}      semaine, jours{0..6}, niveaux,
@@ -136,9 +140,16 @@ templates/{templateId}                  type (routine|histoire|phrase|dabord),
 - **Dessins** (`DrawingRepository`, `features/drawing/`) : comme les
   photos, l'image est rangée dans le document (720 px au plus, PNG ou
   JPEG, 600 Ko au plus) au lieu de Firebase Storage. Les traits sont des
-  listes de points ; les 10 pages à colorier sont dessinées en code et
-  remplies par zone (`floodFill`). « J'ai fini » donne 1 étoile
-  (`type: dessin`).
+  listes de points (miroir possible), avec tampons et formes
+  agrandissables et 3 feuilles ; le dessin pas fini est gardé dans les
+  préférences de l'appareil (« Continue ton dessin »), comme le mode
+  « Calme » (5 couleurs). Les 10 pages à colorier sont dessinées en code
+  et remplies par zone (`floodFill`), avec un mode « Avec les numéros »
+  (zones et légende par page). « Dessine avec moi » : 4 dessins en étapes,
+  le tracé est validé s'il passe près de 70 % des points. « J'ai fini » :
+  cadre, pictogrammes qui disent ce que montre le dessin (phrase lue),
+  1 étoile (`type: dessin`) ; le parent répond par une réaction ou un mot
+  enregistré, visibles sur le « frigo » de l'enfant.
 - **Export CSV** (`features/progress/csv_export.dart`) : date, type, nom,
   score, étoiles, filtrés par période et par type ; format Excel (BOM
   UTF-8, `;`) avec le paquet `csv`, partagé avec `share_plus`.

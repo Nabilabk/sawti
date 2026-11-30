@@ -11,29 +11,240 @@ const int coloringSize = 800;
 /// et que les petits doigts ne débordent pas.
 const double coloringLine = 10;
 
+/// Une zone de « Avec les numéros » : un point au milieu de la zone (sur
+/// la page de [coloringSize] px) et le numéro de sa couleur (1 = la
+/// première couleur de la légende).
+typedef ColoringZone = ({double x, double y, int n});
+
 /// Une page à colorier : des contours noirs fermés, dessinés en code
 /// (aucune image à télécharger ni licence à vérifier). Son nom est
 /// `drawing.pages.<id>`.
 class ColoringPage {
-  const ColoringPage(this.id, this.draw);
+  const ColoringPage(
+    this.id,
+    this.draw, {
+    this.legend = const [],
+    this.zones = const [],
+  });
 
   final String id;
 
   /// Dessine les contours sur une toile de [coloringSize] × [coloringSize].
   final void Function(Canvas canvas, Paint line) draw;
+
+  /// « Avec les numéros » : la couleur de chaque numéro (1, 2, 3…).
+  final List<Color> legend;
+
+  /// Les zones numérotées de la page.
+  final List<ColoringZone> zones;
+
+  /// La couleur du numéro [n] (à partir de 1).
+  Color colorOf(int n) => legend[(n - 1).clamp(0, legend.length - 1)];
 }
 
 const List<ColoringPage> coloringPages = [
-  ColoringPage('maison', _house),
-  ColoringPage('voiture', _car),
-  ColoringPage('chat', _cat),
-  ColoringPage('poisson', _fish),
-  ColoringPage('fleur', _flower),
-  ColoringPage('arbre', _tree),
-  ColoringPage('soleil', _sun),
-  ColoringPage('bateau', _boat),
-  ColoringPage('papillon', _butterfly),
-  ColoringPage('tortue', _turtle),
+  ColoringPage(
+    'maison',
+    _house,
+    legend: [
+      Color(0xFFE57373),
+      Color(0xFFFFE082),
+      Color(0xFFA1887F),
+      Color(0xFFFFB74D),
+      Color(0xFF64B5F6),
+      Color(0xFF81C784),
+    ],
+    zones: [
+      (x: 380, y: 320, n: 1),
+      (x: 260, y: 600, n: 2),
+      (x: 360, y: 620, n: 3),
+      (x: 650, y: 150, n: 4),
+      (x: 250, y: 450, n: 5),
+      (x: 480, y: 450, n: 5),
+      (x: 400, y: 750, n: 6),
+    ],
+  ),
+  ColoringPage(
+    'voiture',
+    _car,
+    legend: [
+      Color(0xFFE57373),
+      Color(0xFF64B5F6),
+      Color(0xFF546E7A),
+      Color(0xFFFFE082),
+      Color(0xFFDCEBFA),
+    ],
+    zones: [
+      (x: 160, y: 480, n: 1),
+      (x: 410, y: 340, n: 1),
+      (x: 350, y: 360, n: 2),
+      (x: 460, y: 360, n: 2),
+      (x: 260, y: 615, n: 3),
+      (x: 540, y: 615, n: 3),
+      (x: 645, y: 450, n: 4),
+      (x: 400, y: 150, n: 5),
+    ],
+  ),
+  ColoringPage(
+    'chat',
+    _cat,
+    legend: [Color(0xFFFFB74D), Color(0xFFF48FB1), Color(0xFFA5D6A7)],
+    zones: [
+      (x: 400, y: 250, n: 1),
+      (x: 400, y: 600, n: 1),
+      (x: 700, y: 625, n: 1),
+      (x: 305, y: 190, n: 2),
+      (x: 495, y: 190, n: 2),
+      (x: 100, y: 750, n: 3),
+    ],
+  ),
+  ColoringPage(
+    'poisson',
+    _fish,
+    legend: [
+      Color(0xFF64B5F6),
+      Color(0xFFFFB74D),
+      Color(0xFFFFE082),
+      Color(0xFFDCEBFA),
+    ],
+    zones: [
+      (x: 450, y: 400, n: 1),
+      (x: 680, y: 400, n: 2),
+      (x: 420, y: 220, n: 3),
+      (x: 400, y: 760, n: 4),
+    ],
+  ),
+  ColoringPage(
+    'fleur',
+    _flower,
+    legend: [
+      Color(0xFFFFE082),
+      Color(0xFFF48FB1),
+      Color(0xFF81C784),
+      Color(0xFFA1887F),
+    ],
+    zones: [
+      (x: 400, y: 280, n: 1),
+      (x: 540, y: 280, n: 2),
+      (x: 470, y: 401, n: 2),
+      (x: 330, y: 401, n: 2),
+      (x: 260, y: 280, n: 2),
+      (x: 330, y: 159, n: 2),
+      (x: 470, y: 159, n: 2),
+      (x: 400, y: 450, n: 3),
+      (x: 310, y: 482, n: 3),
+      (x: 490, y: 532, n: 3),
+      (x: 400, y: 680, n: 4),
+    ],
+  ),
+  ColoringPage(
+    'arbre',
+    _tree,
+    legend: [
+      Color(0xFF81C784),
+      Color(0xFFE57373),
+      Color(0xFFA1887F),
+      Color(0xFFDCEBFA),
+    ],
+    zones: [
+      (x: 400, y: 150, n: 1),
+      (x: 200, y: 400, n: 1),
+      (x: 600, y: 400, n: 1),
+      (x: 330, y: 220, n: 2),
+      (x: 470, y: 190, n: 2),
+      (x: 250, y: 390, n: 2),
+      (x: 540, y: 400, n: 2),
+      (x: 410, y: 330, n: 2),
+      (x: 400, y: 650, n: 3),
+      (x: 400, y: 760, n: 1),
+      (x: 100, y: 100, n: 4),
+    ],
+  ),
+  ColoringPage(
+    'soleil',
+    _sun,
+    legend: [
+      Color(0xFFFFE082),
+      Color(0xFFFFB74D),
+      Color(0xFFB0BEC5),
+      Color(0xFFDCEBFA),
+    ],
+    zones: [
+      (x: 300, y: 230, n: 1),
+      (x: 460, y: 300, n: 2),
+      (x: 413, y: 413, n: 2),
+      (x: 300, y: 460, n: 2),
+      (x: 187, y: 413, n: 2),
+      (x: 140, y: 300, n: 2),
+      (x: 187, y: 187, n: 2),
+      (x: 300, y: 140, n: 2),
+      (x: 413, y: 187, n: 2),
+      (x: 610, y: 470, n: 3),
+      (x: 650, y: 150, n: 4),
+    ],
+  ),
+  ColoringPage(
+    'bateau',
+    _boat,
+    legend: [
+      Color(0xFFE57373),
+      Color(0xFFFFE082),
+      Color(0xFFA1887F),
+      Color(0xFFF48FB1),
+      Color(0xFFFFB74D),
+      Color(0xFF64B5F6),
+    ],
+    zones: [
+      (x: 400, y: 570, n: 1),
+      (x: 480, y: 450, n: 2),
+      (x: 340, y: 450, n: 2),
+      (x: 400, y: 400, n: 3),
+      (x: 430, y: 170, n: 4),
+      (x: 130, y: 130, n: 5),
+      (x: 400, y: 700, n: 6),
+    ],
+  ),
+  ColoringPage(
+    'papillon',
+    _butterfly,
+    legend: [
+      Color(0xFF9575CD),
+      Color(0xFFF48FB1),
+      Color(0xFFFFE082),
+      Color(0xFF546E7A),
+    ],
+    zones: [
+      (x: 200, y: 250, n: 1),
+      (x: 600, y: 250, n: 1),
+      (x: 240, y: 540, n: 2),
+      (x: 560, y: 540, n: 2),
+      (x: 260, y: 290, n: 3),
+      (x: 540, y: 290, n: 3),
+      (x: 290, y: 500, n: 3),
+      (x: 510, y: 500, n: 3),
+      (x: 400, y: 450, n: 4),
+    ],
+  ),
+  ColoringPage(
+    'tortue',
+    _turtle,
+    legend: [
+      Color(0xFF4DB6AC),
+      Color(0xFF81C784),
+      Color(0xFFA1887F),
+      Color(0xFFC5E1A5),
+    ],
+    zones: [
+      (x: 400, y: 385, n: 1),
+      (x: 400, y: 290, n: 2),
+      (x: 300, y: 330, n: 2),
+      (x: 500, y: 330, n: 2),
+      (x: 400, y: 465, n: 3),
+      (x: 650, y: 450, n: 4),
+      (x: 257, y: 540, n: 4),
+      (x: 542, y: 540, n: 4),
+    ],
+  ),
 ];
 
 ColoringPage? coloringPageById(String id) {
@@ -156,7 +367,7 @@ Path _polygon(List<Offset> points) => Path()..addPolygon(points, true);
 
 void _house(Canvas c, Paint p) {
   c
-    ..drawLine(const Offset(20, 700), const Offset(780, 700), p)
+    ..drawLine(const Offset(0, 700), const Offset(800, 700), p)
     ..drawCircle(const Offset(650, 150), 60, p)
     ..drawRect(const Rect.fromLTRB(470, 220, 520, 330), p)
     ..drawRect(const Rect.fromLTRB(200, 380, 560, 700), p)
@@ -177,7 +388,7 @@ void _house(Canvas c, Paint p) {
 
 void _car(Canvas c, Paint p) {
   c
-    ..drawLine(const Offset(20, 640), const Offset(780, 640), p)
+    ..drawLine(const Offset(0, 640), const Offset(800, 640), p)
     ..drawPath(
       _polygon(const [
         Offset(230, 400),
@@ -252,8 +463,8 @@ void _cat(Canvas c, Paint p) {
 }
 
 void _fish(Canvas c, Paint p) {
-  final waves = Path()..moveTo(20, 700);
-  for (var x = 20.0; x < 780; x += 80) {
+  final waves = Path()..moveTo(0, 700);
+  for (var x = 0.0; x < 800; x += 80) {
     waves.quadraticBezierTo(x + 40, 660, x + 80, 700);
   }
   c
@@ -307,7 +518,7 @@ void _flower(Canvas c, Paint p) {
 
 void _tree(Canvas c, Paint p) {
   c
-    ..drawLine(const Offset(20, 720), const Offset(780, 720), p)
+    ..drawLine(const Offset(0, 720), const Offset(800, 720), p)
     ..drawRect(const Rect.fromLTRB(360, 450, 440, 720), p)
     ..drawCircle(const Offset(400, 260), 150, p)
     ..drawCircle(const Offset(270, 380), 110, p)
@@ -352,8 +563,8 @@ void _sun(Canvas c, Paint p) {
 }
 
 void _boat(Canvas c, Paint p) {
-  final waves = Path()..moveTo(20, 620);
-  for (var x = 20.0; x < 780; x += 95) {
+  final waves = Path()..moveTo(0, 620);
+  for (var x = 0.0; x < 800; x += 95) {
     waves.quadraticBezierTo(x + 47, 580, x + 95, 620);
   }
   c
@@ -407,7 +618,7 @@ void _butterfly(Canvas c, Paint p) {
 
 void _turtle(Canvas c, Paint p) {
   c
-    ..drawLine(const Offset(20, 590), const Offset(780, 590), p)
+    ..drawLine(const Offset(0, 590), const Offset(800, 590), p)
     ..drawOval(const Rect.fromLTRB(215, 470, 300, 585), p)
     ..drawOval(const Rect.fromLTRB(500, 470, 585, 585), p)
     ..drawPath(

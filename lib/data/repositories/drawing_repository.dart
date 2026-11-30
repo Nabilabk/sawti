@@ -79,15 +79,17 @@ class DrawingRepository {
     );
   }
 
-  /// Enregistre le dessin ([bytes] : PNG ou JPEG déjà réduit) et donne
-  /// 1 étoile à l'enfant (activité `dessin`). Lève une [ArgumentError] si
-  /// l'image dépasse [maxImageBytes].
+  /// Enregistre le dessin ([bytes] : PNG ou JPEG déjà réduit) avec ce que
+  /// l'enfant a choisi ([details]) et donne 1 étoile à l'enfant (activité
+  /// `dessin`). Lève une [ArgumentError] si l'image dépasse
+  /// [maxImageBytes].
   Future<Drawing> save({
     required String childId,
     required Uint8List bytes,
     required String mimeType,
     required String kind,
     String page = '',
+    DrawingDetails details = const DrawingDetails(),
   }) async {
     if (bytes.length > maxImageBytes) {
       throw ArgumentError('Dessin trop lourd : ${bytes.length} octets.');
@@ -99,6 +101,14 @@ class DrawingRepository {
       kind: kind,
       page: page,
       createdAt: DateTime.now(),
+      frame: details.frame,
+      pictogramIds: details.pictogramIds,
+      textFr: details.textFr,
+      textAr: details.textAr,
+      shown: details.shown,
+      durationSeconds: details.durationSeconds,
+      colorCount: details.colorCount,
+      stampCount: details.stampCount,
     );
     await _sync.write([WriteOp.set(doc.path, drawing.toMap())]);
     await ProgressRepository(_firestore, parentId, _cache, _sync).record(
@@ -106,8 +116,52 @@ class DrawingRepository {
       type: progressTypeDrawing,
       name: page.isEmpty ? kind : '$kind:$page',
       stars: 1,
+      duration: Duration(seconds: details.durationSeconds),
     );
     return drawing;
+  }
+
+  /// L'enfant met (ou retire) une étoile sur son dessin.
+  Future<void> setFavorite(String childId, String drawingId, bool favorite) {
+    return _sync.write([
+      WriteOp.update(_drawings(childId).doc(drawingId).path, {
+        'favori': favorite,
+      }),
+    ]);
+  }
+
+  /// Le parent réagit : [reaction] (une de [Drawing.reactions], ou vide
+  /// pour retirer) et, s'il veut, un mot avec sa voix ([voice] :
+  /// `data:audio/...`, vide pour garder celle d'avant).
+  Future<void> setReaction(
+    String childId,
+    String drawingId, {
+    String? reaction,
+    String? voice,
+  }) {
+    return _sync.write([
+      WriteOp.update(_drawings(childId).doc(drawingId).path, {
+        'reaction': ?reaction,
+        'reactionVoix': ?voice,
+      }),
+    ]);
+  }
+
+  DocumentReference<Map<String, dynamic>> _settings(String childId) =>
+      _drawings(childId).parent!.collection(Collections.settings).doc('dessin');
+
+  /// L'idée du jour choisie par le parent (id d'un pictogramme), ou vide.
+  Stream<String> watchIdea(String childId) {
+    return _settings(childId)
+        .snapshots()
+        .map((snapshot) => snapshot.data()?['idee'] as String? ?? '');
+  }
+
+  /// Le parent choisit l'idée du jour (vide : l'app en propose une).
+  Future<void> setIdea(String childId, String pictogramId) {
+    return _sync.write([
+      WriteOp.set(_settings(childId).path, {'idee': pictogramId}),
+    ]);
   }
 
   Future<void> delete(String childId, String drawingId) {
@@ -136,6 +190,14 @@ final drawingsProvider = StreamProvider<List<Drawing>>((ref) {
   final childId = ref.watch(selectedChildProvider.select((child) => child?.id));
   if (repository == null || childId == null) return Stream.value(const []);
   return repository.watchDrawings(childId);
+});
+
+/// L'idée du jour choisie par le parent pour l'enfant actif (vide sinon).
+final drawingIdeaProvider = StreamProvider<String>((ref) {
+  final repository = ref.watch(drawingRepositoryProvider);
+  final childId = ref.watch(selectedChildProvider.select((child) => child?.id));
+  if (repository == null || childId == null) return Stream.value('');
+  return repository.watchIdea(childId);
 });
 
 /// Les dessins d'un enfant précis (galerie du thérapeute).

@@ -1,10 +1,16 @@
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:autism_app/data/models/drawing.dart';
+import 'package:autism_app/data/models/pictogram.dart';
 import 'package:autism_app/features/drawing/coloring_pages.dart';
+import 'package:autism_app/features/drawing/drawing_elements.dart';
+import 'package:autism_app/features/drawing/drawing_prefs.dart';
+import 'package:autism_app/features/drawing/finish_screen.dart';
+import 'package:autism_app/features/drawing/guided_drawings.dart';
 
 /// Une image blanche de 5 × 5 coupée en deux par une colonne noire (x = 2).
 Uint8List _split() {
@@ -65,5 +71,146 @@ void main() {
     expect(back.isColoring, isTrue);
     expect(back.page, 'chat');
     expect(back.createdAt, drawing.createdAt);
+  });
+
+  test('dessin : cadre, mots, étoile, réaction et détails', () {
+    final drawing = Drawing(
+      id: 'd2',
+      image: 'data:image/png;base64,AAAA',
+      kind: Drawing.kindGuided,
+      page: 'soleil',
+      createdAt: DateTime(2026, 12, 1),
+      frame: 'or',
+      pictogramIds: const ['maison'],
+      textFr: 'Mon dessin : maison.',
+      favorite: true,
+      shown: true,
+      reaction: Drawing.reactionHeart,
+      durationSeconds: 420,
+      colorCount: 5,
+      stampCount: 1,
+    );
+    final back = Drawing.fromMap('d2', drawing.toMap());
+    expect(back.isGuided, isTrue);
+    expect(back.frame, 'or');
+    expect(back.pictogramIds, ['maison']);
+    expect(back.text('fr'), 'Mon dessin : maison.');
+    expect(back.favorite && back.shown && back.hasReaction, isTrue);
+    expect(back.durationSeconds, 420);
+    expect(back.colorCount, 5);
+    expect(back.stampCount, 1);
+    // Les champs vides ne sont pas écrits.
+    final plain = Drawing(
+      id: 'd3',
+      image: 'x',
+      kind: Drawing.kindFree,
+      createdAt: DateTime(2026),
+    ).toMap();
+    expect(plain.keys, unorderedEquals(['image', 'type', 'creeLe']));
+  });
+
+  test('brouillon : traits, tampons et formes gardés tels quels', () {
+    final stroke = Stroke(
+      color: const Color(0xFF64B5F6),
+      width: 0.03,
+      mirror: true,
+    )..points.addAll(const [Offset(0.1, 0.2), Offset(0.3, 0.4)]);
+    final draft = DrawingDraft(
+      elements: [
+        stroke,
+        Stamp(
+          image: 'assets/pictograms/maison.webp',
+          center: const Offset(0.5, 0.5),
+          size: 0.3,
+        ),
+        ShapeMark(
+          shape: 'etoile',
+          center: const Offset(0.2, 0.8),
+          color: const Color(0xFFE57373),
+        ),
+      ],
+      paper: Paper.dots,
+      seconds: 90,
+    );
+    final back = DrawingDraft.decode(draft.encode())!;
+    expect(back.paper, Paper.dots);
+    expect(back.seconds, 90);
+    expect(back.elements, hasLength(3));
+    final s = back.elements[0] as Stroke;
+    expect(s.mirror, isTrue);
+    expect(s.points, const [Offset(0.1, 0.2), Offset(0.3, 0.4)]);
+    expect((back.elements[1] as Stamp).size, 0.3);
+    expect((back.elements[2] as ShapeMark).shape, 'etoile');
+    expect(DrawingDraft.decode('pas du json'), isNull);
+  });
+
+  test('« C\'est quoi, ton dessin ? » : la phrase lue', () {
+    const maison = Pictogram(
+      id: 'maison',
+      labelFr: 'maison',
+      labelAr: 'منزل',
+      image: '',
+      category: 'lieux',
+      articleFr: 'une',
+    );
+    const soleil = Pictogram(
+      id: 'soleil',
+      labelFr: 'soleil',
+      labelAr: 'شمس',
+      image: '',
+      category: 'objets',
+      articleFr: 'un',
+    );
+    expect(
+      drawingSentence([maison, soleil], 'fr'),
+      'Mon dessin : une maison et un soleil.',
+    );
+    expect(drawingSentence([maison, soleil], 'ar'), 'رسمي: منزل وشمس.');
+    expect(drawingSentence([], 'fr'), isEmpty);
+  });
+
+  test('dessine avec moi : un tracé proche des points finit l\'étape', () {
+    final sun = guidedDrawingById('soleil')!;
+    final circle = sun.steps.first;
+    final traced = [
+      for (final p in circle.paths.first) p + const Offset(0.02, 0),
+    ];
+    expect(stepCoverage(circle, traced), greaterThan(0.9));
+    expect(stepCoverage(circle, const [Offset(0.05, 0.05)]), lessThan(0.1));
+  });
+
+  testWidgets('coloriage : chaque numéro est dans une zone, pas sur un trait', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      for (final page in coloringPages) {
+        final image = await renderColoringPage(page);
+        final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+        final pixels = data!.buffer.asUint8List();
+        for (final zone in page.zones) {
+          final i = (zone.y.round() * coloringSize + zone.x.round()) * 4;
+          expect(
+            pixels[i] + pixels[i + 1] + pixels[i + 2],
+            greaterThan(600),
+            reason: '${page.id} (${zone.x}, ${zone.y})',
+          );
+        }
+      }
+    });
+  });
+
+  test('coloriage avec les numéros : chaque zone a une couleur', () {
+    for (final page in coloringPages) {
+      expect(page.zones, isNotEmpty, reason: page.id);
+      for (final zone in page.zones) {
+        expect(
+          zone.n,
+          inInclusiveRange(1, page.legend.length),
+          reason: page.id,
+        );
+        expect(zone.x, inInclusiveRange(0, coloringSize));
+        expect(zone.y, inInclusiveRange(0, coloringSize));
+      }
+    }
   });
 }

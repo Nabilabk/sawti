@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show ValueKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -57,6 +58,8 @@ import '../features/drawing/coloring_screen.dart';
 import '../features/drawing/draw_screen.dart';
 import '../features/drawing/drawing_gallery.dart';
 import '../features/drawing/drawing_home_screen.dart';
+import '../features/drawing/guided_drawings.dart';
+import '../features/drawing/guided_screen.dart';
 
 /// Chemins de navigation de l'application.
 class AppRoutes {
@@ -188,6 +191,15 @@ class AppRoutes {
   static String coloringPage(String pageId) => '/drawing/coloring/$pageId';
   static const String drawingGallery = '/drawing/gallery';
 
+  /// Reprendre le dessin pas fini, ou dessiner l'idée du jour.
+  static const String drawingResume = '/drawing/free?suite=1';
+  static String drawingIdea(String pictogramId) =>
+      '/drawing/free?idee=${Uri.encodeQueryComponent(pictogramId)}';
+
+  /// « Dessine avec moi » : le choix, puis un dessin pas à pas.
+  static const String guided = '/drawing/guided';
+  static String guidedDrawing(String id) => '/drawing/guided/$id';
+
   /// Galerie des dessins de l'enfant actif, côté parent.
   static const String parentDrawings = '/parent/drawings';
 }
@@ -312,7 +324,28 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: 'free',
-                builder: (context, state) => const DrawScreen(),
+                builder: (context, state) => DrawScreen(
+                  key: ValueKey(state.uri.toString()),
+                  resume: state.uri.queryParameters['suite'] == '1',
+                  ideaPictogramId: state.uri.queryParameters['idee'],
+                ),
+              ),
+              GoRoute(
+                path: 'guided',
+                builder: (context, state) => const GuidedPickerScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    redirect: (context, state) =>
+                        guidedDrawingById(state.pathParameters['id'] ?? '') ==
+                            null
+                        ? AppRoutes.guided
+                        : null,
+                    builder: (context, state) => GuidedScreen(
+                      drawing: guidedDrawingById(state.pathParameters['id']!)!,
+                    ),
+                  ),
+                ],
               ),
               GoRoute(
                 path: 'gallery',
