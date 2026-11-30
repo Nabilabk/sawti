@@ -10,7 +10,6 @@ import 'package:go_router/go_router.dart';
 import '../../app/router.dart';
 import '../../data/models/drawing.dart';
 import 'coloring_pages.dart';
-import 'drawing_prefs.dart';
 import 'drawing_tools.dart';
 import 'finish_screen.dart';
 
@@ -94,10 +93,7 @@ class _ColoringScreenState extends ConsumerState<ColoringScreen> {
 
   Color get _fillColor {
     if (_numbers) return widget.page.colorOf(_number);
-    final palette = ref.read(drawingCalmProvider)
-        ? calmPalette
-        : drawingPalette;
-    return palette[_color.clamp(0, palette.length - 1)].$2;
+    return drawingPalette[_color].$2;
   }
 
   /// Vrai si la zone a déjà la couleur de son numéro.
@@ -178,8 +174,7 @@ class _ColoringScreenState extends ConsumerState<ColoringScreen> {
     final image = _image;
     final wide = MediaQuery.sizeOf(context).width >= 700;
     final colored = _history.isNotEmpty;
-    final calm = ref.watch(drawingCalmProvider);
-    final palette = calm ? calmPalette : drawingPalette;
+    const palette = drawingPalette;
     final page = widget.page;
     final zones = page.zones;
     final doneCount = zones.where(_done).length;
@@ -238,7 +233,7 @@ class _ColoringScreenState extends ConsumerState<ColoringScreen> {
             color: c,
             size: 56,
             label: 'drawing.colors.$key'.tr(),
-            selected: i == _color.clamp(0, palette.length - 1),
+            selected: i == _color,
             onTap: () => setState(() => _color = i),
           ),
       ],

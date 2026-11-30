@@ -51,7 +51,6 @@ class DrawingDraft {
 }
 
 String _draftKey(String childId) => 'drawing.draft.$childId';
-String _calmKey(String childId) => 'drawing.calm.$childId';
 
 /// Le brouillon de l'enfant actif, et de quoi le garder ou l'effacer.
 class DraftNotifier extends Notifier<DrawingDraft?> {
@@ -87,27 +86,4 @@ class DraftNotifier extends Notifier<DrawingDraft?> {
 
 final drawingDraftProvider = NotifierProvider<DraftNotifier, DrawingDraft?>(
   DraftNotifier.new,
-);
-
-/// « Calme » : moins de couleurs, plus douces, pour l'enfant vite
-/// débordé. Choisi sur l'accueil de « Je dessine », gardé par enfant.
-class CalmNotifier extends Notifier<bool> {
-  @override
-  bool build() {
-    final childId = ref.watch(selectedChildProvider.select((c) => c?.id));
-    if (childId == null) return false;
-    return ref.read(sharedPreferencesProvider).getBool(_calmKey(childId)) ??
-        false;
-  }
-
-  void toggle() {
-    final childId = ref.read(selectedChildProvider)?.id;
-    if (childId == null) return;
-    state = !state;
-    ref.read(sharedPreferencesProvider).setBool(_calmKey(childId), state);
-  }
-}
-
-final drawingCalmProvider = NotifierProvider<CalmNotifier, bool>(
-  CalmNotifier.new,
 );

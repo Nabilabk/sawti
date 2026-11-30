@@ -20,7 +20,7 @@ const List<double> brushSizes = [0.012, 0.03, 0.06];
 enum _Tool { brush, eraser, stamp, shape }
 
 /// « Dessin libre » : une toile plein écran, la trousse de crayons (10
-/// couleurs, 5 en mode calme), 3 pinceaux, la gomme, les tampons et les
+/// couleurs), 3 pinceaux, la gomme, les tampons et les
 /// formes (agrandis avec le rond violet), le miroir et 3 feuilles. Le
 /// dessin est gardé à chaque trait (« Continue ton dessin »). Aucun son,
 /// aucune animation.
@@ -68,13 +68,7 @@ class _DrawScreenState extends ConsumerState<DrawScreen> {
     }
   }
 
-  List<(String, Color)> get _palette =>
-      ref.read(drawingCalmProvider) ? calmPalette : drawingPalette;
-
-  Color get _currentColor {
-    final palette = _palette;
-    return palette[_color.clamp(0, palette.length - 1)].$2;
-  }
+  Color get _currentColor => drawingPalette[_color].$2;
 
   int get _seconds => _earlierSeconds + _clock.elapsed.inSeconds;
 
@@ -242,8 +236,7 @@ class _DrawScreenState extends ConsumerState<DrawScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final calm = ref.watch(drawingCalmProvider);
-    final palette = calm ? calmPalette : drawingPalette;
+    const palette = drawingPalette;
     final wide = MediaQuery.sizeOf(context).width >= 700;
     final hint = switch (_pending) {
       null => null,
@@ -371,7 +364,7 @@ class _DrawScreenState extends ConsumerState<DrawScreen> {
 
     final tools = _Tools(
       palette: palette,
-      color: _color.clamp(0, palette.length - 1),
+      color: _color,
       size: _size,
       tool: _tool,
       mirror: _mirror,

@@ -4,12 +4,9 @@
   "no_child": "Demande à papa ou maman de préparer ton espace.",
   "back": "Retour",
   "back_home": "Retour à l'accueil",
-  "calm": "Calme",
-  "calm_hint": "Moins de couleurs, plus douces",
   "free": "Dessin libre",
   "coloring": "Colorier",
   "with_me": "Dessine avec moi",
-  "new_badge": "Nouveau",
   "gallery": "Mes dessins",
   "fridge": "Mon frigo",
   "count": "{} dessin(s)",
@@ -175,5 +172,10 @@
     "idea_auto": "Laisser l'app choisir chaque jour",
     "idea_saved": "Idée du jour enregistrée.",
     "therapist_hint": "Les dessins de l'enfant"
-  }
+  },
+  "free_hint": "Une feuille, tes crayons et tes tampons.",
+  "coloring_hint": "10 images à colorier, avec ou sans numéros.",
+  "with_me_hint": "Le soleil, la maison… pas à pas.",
+  "gallery_hint": "{} dessin(s) sur ton frigo.",
+  "gallery_hint_empty": "Ton frigo t'attend."
 }

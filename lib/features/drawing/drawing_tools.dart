@@ -24,15 +24,6 @@ const List<(String, Color)> drawingPalette = [
   ('grey', Color(0xFF546E7A)),
 ];
 
-/// Mode « Calme » : 5 couleurs seulement, plus douces.
-const List<(String, Color)> calmPalette = [
-  ('blue', Color(0xFF90CAF9)),
-  ('green', Color(0xFFA5D6A7)),
-  ('yellow', Color(0xFFFFECB3)),
-  ('pink', Color(0xFFF8BBD0)),
-  ('grey', Color(0xFF78909C)),
-];
-
 /// Couleurs de l'espace « Je dessine » (celles de l'accueil enfant).
 abstract final class DrawingColors {
   static const Color ink = Color(0xFF2D3A45);
