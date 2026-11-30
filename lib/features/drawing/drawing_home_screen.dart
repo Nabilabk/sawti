@@ -4,16 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
-import '../../core/pictogram_image.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/loading_view.dart';
 import '../../core/widgets/pop_on_tap.dart';
 import '../../data/models/drawing.dart';
-import '../../data/models/pictogram.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/drawing_repository.dart';
-import '../../data/repositories/pictogram_repository.dart';
-import '../../data/sentence_words.dart';
 import '../boards/train_page.dart';
 import '../counting/train_widgets.dart';
 import 'coloring_pages.dart';
@@ -22,21 +18,16 @@ import 'drawing_prefs.dart';
 import 'drawing_tools.dart';
 import 'guided_drawings.dart';
 
-/// L'idée du jour : celle choisie par le parent, sinon un pictogramme de
-/// l'enfant qui change chaque jour. `null` sans pictogramme.
-final drawingIdeaPictogramProvider = Provider<Pictogram?>((ref) {
-  final pictograms = [
-    for (final p in ref.watch(pictogramsProvider).value ?? const <Pictogram>[])
-      if (p.category != sentenceCategoryLinks) p,
-  ];
-  if (pictograms.isEmpty) return null;
+/// L'idée du jour : un des 10 sujets faciles à dessiner (ceux des pages à
+/// colorier : maison, chat, soleil…), choisi par le parent, sinon un
+/// nouveau chaque jour.
+final drawingIdeaPageProvider = Provider<ColoringPage>((ref) {
   final chosen = ref.watch(drawingIdeaProvider).value ?? '';
-  for (final p in pictograms) {
-    if (p.id == chosen) return p;
-  }
+  final page = coloringPageById(chosen);
+  if (page != null) return page;
   final now = DateTime.now();
   final day = now.difference(DateTime(now.year)).inDays;
-  return pictograms[day % pictograms.length];
+  return coloringPages[day % coloringPages.length];
 });
 
 /// « Je dessine » sur l'accueil enfant, au style des autres espaces (la
@@ -63,8 +54,7 @@ class DrawingHomeScreen extends ConsumerWidget {
     final draft = ref.watch(drawingDraftProvider);
     final count =
         (ref.watch(drawingsProvider).value ?? const <Drawing>[]).length;
-    final idea = ref.watch(drawingIdeaPictogramProvider);
-    final arabic = context.locale.languageCode == 'ar';
+    final idea = ref.watch(drawingIdeaPageProvider);
 
     Widget iconTile(IconData icon, Color tint, Color accent) => Container(
       width: 92,
@@ -143,24 +133,25 @@ class DrawingHomeScreen extends ConsumerWidget {
         ),
         onTap: () => context.go(AppRoutes.drawingGallery),
       ),
-      if (idea != null)
-        _SpaceCard(
-          title: 'drawing.idea_title'.tr(),
-          subtitle: 'drawing.idea_text'.tr(
-            args: [arabic ? idea.labelAr : idea.labelFr],
-          ),
-          leading: Container(
-            width: 92,
-            height: 92,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: TrainColors.violetPale,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: ExcludeSemantics(child: PictogramImage(idea.image)),
-          ),
-          onTap: () => context.go(AppRoutes.drawingIdea(idea.id)),
+      _SpaceCard(
+        title: 'drawing.idea_title'.tr(),
+        subtitle: 'drawing.idea_text'.tr(
+          args: ['drawing.ideas.${idea.id}'.tr()],
         ),
+        leading: Container(
+          width: 92,
+          height: 92,
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: TrainColors.violetPale,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: ExcludeSemantics(
+            child: CustomPaint(painter: ColoringThumbnailPainter(idea)),
+          ),
+        ),
+        onTap: () => context.go(AppRoutes.drawingIdea(idea.id)),
+      ),
     ];
 
     return TrainPage(

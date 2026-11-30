@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
 import '../../data/models/drawing.dart';
+import 'coloring_pages.dart';
 import 'drawing_elements.dart';
 import 'drawing_prefs.dart';
 import 'drawing_tools.dart';
@@ -25,13 +26,14 @@ enum _Tool { brush, eraser, stamp, shape }
 /// dessin est gardé à chaque trait (« Continue ton dessin »). Aucun son,
 /// aucune animation.
 class DrawScreen extends ConsumerStatefulWidget {
-  const DrawScreen({super.key, this.resume = false, this.ideaPictogramId});
+  const DrawScreen({super.key, this.resume = false, this.idea});
 
   /// Reprendre le brouillon gardé.
   final bool resume;
 
-  /// L'idée du jour (proposée à « C'est quoi, ton dessin ? »).
-  final String? ideaPictogramId;
+  /// L'idée du jour (id d'un sujet de `coloringPages`) : son modèle est
+  /// montré en haut, et elle est proposée à « C'est quoi, ton dessin ? ».
+  final String? idea;
 
   @override
   ConsumerState<DrawScreen> createState() => _DrawScreenState();
@@ -222,7 +224,7 @@ class _DrawScreenState extends ConsumerState<DrawScreen> {
           seconds: _seconds,
           colorCount: colors.length,
           stampCount: _elements.whereType<Stamp>().length,
-          suggestedPictogramIds: [?widget.ideaPictogramId, ..._stampPictograms],
+          suggestedPictogramIds: [?widget.idea, ..._stampPictograms],
         ),
       );
       if (saved && mounted) {
@@ -420,6 +422,31 @@ class _DrawScreenState extends ConsumerState<DrawScreen> {
                     onPressed: _elements.isEmpty ? null : _clear,
                   ),
                   const Spacer(),
+                  if (coloringPageById(widget.idea ?? '')
+                      case final model?) ...[
+                    Semantics(
+                      label: 'drawing.idea_model'.tr(
+                        args: ['drawing.ideas.${model.id}'.tr()],
+                      ),
+                      child: Container(
+                        width: 52,
+                        height: 52,
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: DrawingColors.violetLine,
+                            width: 2,
+                          ),
+                        ),
+                        child: CustomPaint(
+                          painter: ColoringThumbnailPainter(model),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   DoneButton(
                     onPressed: _elements.isEmpty || _saving ? null : _finish,
                   ),

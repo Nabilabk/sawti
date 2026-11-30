@@ -15,7 +15,7 @@
   "continue_text": "Il t'attend, comme tu l'as laissé.",
   "continue": "Continuer",
   "idea_title": "Idée du jour",
-  "idea_text": "Dessine : {}",
+  "idea_text": "Dessine {}",
   "pick_page": "Choisis une image à colorier.",
   "pick_guided": "Choisis ce que nous dessinons ensemble.",
   "canvas": "Toile de dessin",
@@ -167,7 +167,7 @@
     "others": "Les autres dessins",
     "delete_title": "Supprimer ce dessin ?",
     "delete_text": "Il disparaît aussi du frigo de l'enfant. L'étoile gagnée reste.",
-    "idea_hint": "Choisissez le pictogramme à dessiner.",
+    "idea_hint": "Choisissez ce que l'enfant dessinera.",
     "idea_question": "Que dessiner aujourd'hui ?",
     "idea_auto": "Laisser l'app choisir chaque jour",
     "idea_saved": "Idée du jour enregistrée.",
@@ -177,5 +177,18 @@
   "coloring_hint": "10 images à colorier, avec ou sans numéros.",
   "with_me_hint": "Le soleil, la maison… pas à pas.",
   "gallery_hint": "{} dessin(s) sur ton frigo.",
-  "gallery_hint_empty": "Ton frigo t'attend."
+  "gallery_hint_empty": "Ton frigo t'attend.",
+  "ideas": {
+    "maison": "une maison",
+    "voiture": "une voiture",
+    "chat": "un chat",
+    "poisson": "un poisson",
+    "fleur": "une fleur",
+    "arbre": "un arbre",
+    "soleil": "un soleil",
+    "bateau": "un bateau",
+    "papillon": "un papillon",
+    "tortue": "une tortue"
+  },
+  "idea_model": "Idée du jour : {}"
 }

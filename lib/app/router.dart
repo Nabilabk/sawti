@@ -193,8 +193,8 @@ class AppRoutes {
 
   /// Reprendre le dessin pas fini, ou dessiner l'idée du jour.
   static const String drawingResume = '/drawing/free?suite=1';
-  static String drawingIdea(String pictogramId) =>
-      '/drawing/free?idee=${Uri.encodeQueryComponent(pictogramId)}';
+  static String drawingIdea(String ideaId) =>
+      '/drawing/free?idee=${Uri.encodeQueryComponent(ideaId)}';
 
   /// « Dessine avec moi » : le choix, puis un dessin pas à pas.
   static const String guided = '/drawing/guided';
@@ -327,7 +327,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => DrawScreen(
                   key: ValueKey(state.uri.toString()),
                   resume: state.uri.queryParameters['suite'] == '1',
-                  ideaPictogramId: state.uri.queryParameters['idee'],
+                  idea: state.uri.queryParameters['idee'],
                 ),
               ),
               GoRoute(

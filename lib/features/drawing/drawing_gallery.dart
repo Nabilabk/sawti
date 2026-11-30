@@ -13,15 +13,13 @@ import '../../core/pictogram_image.dart';
 import '../../core/tts_service.dart';
 import '../../core/voice_player.dart';
 import '../../data/models/drawing.dart';
-import '../../data/models/pictogram.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/drawing_repository.dart';
-import '../../data/repositories/pictogram_repository.dart';
 import '../../data/repositories/progress_repository.dart';
-import '../../data/sentence_words.dart';
 import '../parent/space/parent_space_widgets.dart';
 import '../parent/voice_recorder_sheet.dart';
 import 'drawing_print.dart' deferred as drawing_print;
+import 'coloring_pages.dart';
 import 'drawing_tools.dart';
 
 /// Le nom d'un dessin : « Dessin libre », la page coloriée ou le dessin
@@ -536,16 +534,13 @@ class _ParentGalleryState extends ConsumerState<ParentGalleryScreen> {
   }
 
   Future<void> _chooseIdea() async {
-    final pictograms = [
-      for (final p in ref.read(pictogramsProvider).value ?? const <Pictogram>[])
-        if (p.category != sentenceCategoryLinks) p,
-    ];
+    final current = ref.read(drawingIdeaProvider).value ?? '';
     final chosen = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: ParentColors.surface,
-      builder: (_) => _IdeaSheet(pictograms: pictograms),
+      builder: (_) => _IdeaSheet(current: current),
     );
     final repository = ref.read(drawingRepositoryProvider);
     final child = ref.read(selectedChildProvider);
@@ -859,24 +854,24 @@ class _ParentGalleryState extends ConsumerState<ParentGalleryScreen> {
   }
 }
 
-/// Choisir l'idée du jour parmi les pictogrammes de l'enfant (vide :
-/// l'app en propose une chaque jour).
+/// Choisir l'idée du jour parmi les 10 sujets faciles à dessiner (vide :
+/// l'app en propose un nouveau chaque jour).
 class _IdeaSheet extends StatelessWidget {
-  const _IdeaSheet({required this.pictograms});
+  const _IdeaSheet({required this.current});
 
-  final List<Pictogram> pictograms;
+  /// L'idée choisie aujourd'hui, ou vide (choix de l'app).
+  final String current;
 
   @override
   Widget build(BuildContext context) {
-    final arabic = context.locale.languageCode == 'ar';
     return SafeArea(
       child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.7,
+        height: MediaQuery.sizeOf(context).height * 0.75,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
               child: Text(
                 'drawing.parent.idea_question'.tr(),
                 style: Theme.of(context).textTheme.titleLarge,
@@ -884,34 +879,68 @@ class _IdeaSheet extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: TextButton.icon(
-                onPressed: () => Navigator.of(context).pop(''),
-                icon: const Icon(Icons.autorenew_rounded),
-                label: Text('drawing.parent.idea_auto'.tr()),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: () => Navigator.of(context).pop(''),
+                  icon: Icon(
+                    current.isEmpty
+                        ? Icons.check_circle_rounded
+                        : Icons.autorenew_rounded,
+                  ),
+                  label: Text('drawing.parent.idea_auto'.tr()),
+                ),
               ),
             ),
             Expanded(
               child: GridView.extent(
-                maxCrossAxisExtent: 110,
+                maxCrossAxisExtent: 150,
                 padding: const EdgeInsets.all(16),
                 mainAxisSpacing: 12,
                 crossAxisSpacing: 12,
+                childAspectRatio: 0.82,
                 children: [
-                  for (final p in pictograms)
+                  for (final page in coloringPages)
                     Semantics(
                       button: true,
-                      label: arabic ? p.labelAr : p.labelFr,
+                      selected: page.id == current,
+                      label: 'drawing.pages.${page.id}'.tr(),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(16),
-                        onTap: () => Navigator.of(context).pop(p.id),
+                        onTap: () => Navigator.of(context).pop(page.id),
                         child: Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: ParentColors.pictoBackground,
+                            color: Colors.white,
                             borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: page.id == current
+                                  ? ParentColors.purple
+                                  : ParentColors.border,
+                              width: page.id == current ? 2.5 : 1,
+                            ),
                           ),
                           child: ExcludeSemantics(
-                            child: PictogramImage(p.image),
+                            child: Column(
+                              children: [
+                                Expanded(
+                                  child: CustomPaint(
+                                    size: Size.infinite,
+                                    painter: ColoringThumbnailPainter(page),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'drawing.pages.${page.id}'.tr(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: ParentTheme.body(
+                                    13,
+                                    weight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
