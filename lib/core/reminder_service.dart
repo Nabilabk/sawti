@@ -109,8 +109,10 @@ class ReminderService {
     if (!_ready) return;
     for (final request in await _plugin.pendingNotificationRequests()) {
       var payload = request.payload ?? '';
-      if (payload.startsWith(_eventPrefix)) {
-        payload = payload.substring(_eventPrefix.length);
+      for (final prefix in [_eventPrefix, _summaryPrefix]) {
+        if (payload.startsWith(prefix)) {
+          payload = payload.substring(prefix.length);
+        }
       }
       final childId = payload.split('/').first;
       if (!childIds.contains(childId)) await _plugin.cancel(id: request.id);
@@ -118,6 +120,63 @@ class ReminderService {
   }
 
   static const String _eventPrefix = 'event:';
+  static const String _summaryPrefix = 'summary:';
+
+  /// Heure de la notification « Résumé de la semaine », le lundi.
+  static const ({int hour, int minute}) summaryTime = (hour: 9, minute: 0);
+
+  /// Chaque lundi matin, une notification douce : le résumé de la semaine
+  /// de [child] est prêt (il est calculé à l'ouverture de l'espace
+  /// parent). Planifiée une fois, elle se répète toutes les semaines.
+  Future<void> scheduleWeeklySummary(Child child) async {
+    if (!_ready) return;
+    try {
+      await _plugin.zonedSchedule(
+        id: notificationId(child.id, _summaryPrefix),
+        scheduledDate: nextWeekday(
+          tz.TZDateTime.now(tz.local),
+          DateTime.monday,
+          summaryTime,
+        ),
+        title: 'summary.notification.title'.tr(),
+        body: 'summary.notification.body'.tr(args: [child.firstName]),
+        payload: '$_summaryPrefix${child.id}',
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            'week_summary',
+            'summary.notification.channel'.tr(),
+            channelDescription: 'summary.notification.channel_description'.tr(),
+            playSound: false,
+          ),
+          iOS: const DarwinNotificationDetails(presentSound: false),
+        ),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+      );
+    } catch (error) {
+      debugPrint('Résumé de ${child.firstName} non planifié : $error');
+    }
+  }
+
+  /// Le prochain [weekday] (`DateTime.monday`…) à [time], après [now].
+  static tz.TZDateTime nextWeekday(
+    tz.TZDateTime now,
+    int weekday,
+    ({int hour, int minute}) time,
+  ) {
+    var next = nextInstance(now, time);
+    while (next.weekday != weekday) {
+      next = tz.TZDateTime(
+        next.location,
+        next.year,
+        next.month,
+        next.day + 1,
+        time.hour,
+        time.minute,
+      );
+    }
+    return next;
+  }
 
   /// Met les rappels de l'agenda de [child] en accord avec [events] : un
   /// rappel la veille de chaque événement à venir, à 18 h ; les rappels

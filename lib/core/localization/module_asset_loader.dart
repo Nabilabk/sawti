@@ -35,6 +35,7 @@ class ModuleAssetLoader extends AssetLoader {
     'backup',
     'agenda',
     'library',
+    'summary',
   ];
 
   @override

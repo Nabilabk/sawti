@@ -20,6 +20,7 @@ import '../../notes/notes_screen.dart';
 import '../../progress/activity_tile.dart';
 import '../../progress/progress_pdf.dart';
 import '../../progress/report_extras.dart';
+import '../../summary/week_summary_card.dart';
 import '../auth_service.dart';
 import '../child_actions.dart';
 import '../co_parents_screen.dart';
@@ -147,6 +148,8 @@ class _ChildDashboard extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        WeekSummaryCard(child: child),
+        const SizedBox(height: 12),
         _TodayCard(all: all, onOpenRoutines: () => openTab(ParentTab.routines)),
         const SizedBox(height: 12),
         Row(

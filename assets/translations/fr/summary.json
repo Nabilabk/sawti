@@ -1,0 +1,29 @@
+{
+  "title": "Résumé de la semaine",
+  "range": "Du {} au {}",
+  "empty": "Pas d'activité notée pour {} la semaine dernière. Le prochain résumé arrive lundi.",
+  "sentence": {
+    "routines": "La semaine dernière, {name} a terminé {count} routine(s), {diff}.",
+    "activities": "{name} a construit {sentences} phrase(s) et joué {games} partie(s)."
+  },
+  "diff": {
+    "more": "{} de plus que la semaine d'avant",
+    "less": "{} de moins que la semaine d'avant",
+    "same": "autant que la semaine d'avant"
+  },
+  "routines": "Routines terminées",
+  "sentences": "Phrases construites",
+  "games": "Parties jouées",
+  "mastered": "Nombres maîtrisés",
+  "stars": "Étoiles gagnées",
+  "goals": "Objectifs atteints",
+  "no_goals": "Aucun",
+  "top_mood": "Humeur la plus fréquente : {}",
+  "no_mood": "Aucune humeur notée cette semaine-là.",
+  "notification": {
+    "title": "Résumé de la semaine",
+    "body": "Le résumé de la semaine de {} est prêt dans l'espace parent.",
+    "channel": "Résumé de la semaine",
+    "channel_description": "Un message doux le lundi matin quand le résumé de la semaine est prêt."
+  }
+}

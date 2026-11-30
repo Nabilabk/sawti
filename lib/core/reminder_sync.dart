@@ -16,6 +16,7 @@ final reminderSyncProvider = Provider<void>((ref) {
   final service = ReminderService.instance;
   unawaited(service.keepOnlyChildren({for (final c in children) c.id}));
   for (final child in children) {
+    unawaited(service.scheduleWeeklySummary(child));
     final routines = ref
         .watch(
           childRoutinesProvider((parentId: child.parentId, childId: child.id)),
