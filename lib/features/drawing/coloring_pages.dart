@@ -1,0 +1,450 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+
+/// Taille des pages à colorier, en pixels (carrées).
+const int coloringSize = 800;
+
+/// Épaisseur des contours : assez large pour qu'une zone soit bien fermée
+/// et que les petits doigts ne débordent pas.
+const double coloringLine = 10;
+
+/// Une page à colorier : des contours noirs fermés, dessinés en code
+/// (aucune image à télécharger ni licence à vérifier). Son nom est
+/// `drawing.pages.<id>`.
+class ColoringPage {
+  const ColoringPage(this.id, this.draw);
+
+  final String id;
+
+  /// Dessine les contours sur une toile de [coloringSize] × [coloringSize].
+  final void Function(Canvas canvas, Paint line) draw;
+}
+
+const List<ColoringPage> coloringPages = [
+  ColoringPage('maison', _house),
+  ColoringPage('voiture', _car),
+  ColoringPage('chat', _cat),
+  ColoringPage('poisson', _fish),
+  ColoringPage('fleur', _flower),
+  ColoringPage('arbre', _tree),
+  ColoringPage('soleil', _sun),
+  ColoringPage('bateau', _boat),
+  ColoringPage('papillon', _butterfly),
+  ColoringPage('tortue', _turtle),
+];
+
+ColoringPage? coloringPageById(String id) {
+  for (final page in coloringPages) {
+    if (page.id == id) return page;
+  }
+  return null;
+}
+
+Paint coloringPaint({bool antiAlias = false}) => Paint()
+  ..color = Colors.black
+  ..style = PaintingStyle.stroke
+  ..strokeWidth = coloringLine
+  ..strokeCap = StrokeCap.round
+  ..strokeJoin = StrokeJoin.round
+  // Sans anticrénelage : pas de pixels gris le long des traits, le
+  // remplissage va jusqu'au contour.
+  ..isAntiAlias = antiAlias;
+
+/// La page en image (fond blanc, contours noirs), prête à colorier.
+Future<ui.Image> renderColoringPage(ColoringPage page) {
+  final recorder = ui.PictureRecorder();
+  const side = coloringSize * 1.0;
+  final canvas = Canvas(recorder)
+    ..drawRect(
+      const Rect.fromLTWH(0, 0, side, side),
+      Paint()..color = Colors.white,
+    );
+  final line = coloringPaint();
+  page.draw(canvas, line);
+  canvas.drawRect(const Rect.fromLTWH(6, 6, side - 12, side - 12), line);
+  return recorder.endRecording().toImage(coloringSize, coloringSize);
+}
+
+/// Miniature d'une page (pour le choix des pages).
+class ColoringThumbnailPainter extends CustomPainter {
+  const ColoringThumbnailPainter(this.page);
+
+  final ColoringPage page;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = math.min(size.width, size.height) / coloringSize;
+    canvas
+      ..save()
+      ..scale(scale);
+    page.draw(canvas, coloringPaint(antiAlias: true));
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(ColoringThumbnailPainter old) => old.page != page;
+}
+
+/// Remplit la zone qui contient le pixel ([x], [y]) avec [color] (image
+/// RGBA de [width] × [height]). Les contours (pixels sombres) arrêtent le
+/// remplissage. Renvoie `false` si rien ne change (appui sur un contour,
+/// ou zone déjà de cette couleur).
+bool floodFill(
+  Uint8List pixels,
+  int width,
+  int height,
+  int x,
+  int y,
+  Color color,
+) {
+  if (x < 0 || y < 0 || x >= width || y >= height) return false;
+  int at(int px, int py) => (py * width + px) * 4;
+  final seed = at(x, y);
+  final tr = pixels[seed], tg = pixels[seed + 1], tb = pixels[seed + 2];
+  // Un contour noir : on ne le colorie pas.
+  if (tr + tg + tb < 150) return false;
+  final fr = (color.r * 255).round(),
+      fg = (color.g * 255).round(),
+      fb = (color.b * 255).round();
+  if (tr == fr && tg == fg && tb == fb) return false;
+
+  const tolerance = 12;
+  bool matches(int i) =>
+      (pixels[i] - tr).abs() <= tolerance &&
+      (pixels[i + 1] - tg).abs() <= tolerance &&
+      (pixels[i + 2] - tb).abs() <= tolerance;
+
+  final stack = <int>[x, y];
+  while (stack.isNotEmpty) {
+    final cy = stack.removeLast();
+    final cx = stack.removeLast();
+    if (!matches(at(cx, cy))) continue;
+    var left = cx;
+    while (left > 0 && matches(at(left - 1, cy))) {
+      left--;
+    }
+    var right = cx;
+    while (right < width - 1 && matches(at(right + 1, cy))) {
+      right++;
+    }
+    for (var i = left; i <= right; i++) {
+      final k = at(i, cy);
+      pixels[k] = fr;
+      pixels[k + 1] = fg;
+      pixels[k + 2] = fb;
+      pixels[k + 3] = 255;
+    }
+    for (final ny in [cy - 1, cy + 1]) {
+      if (ny < 0 || ny >= height) continue;
+      var inRun = false;
+      for (var i = left; i <= right; i++) {
+        final open = matches(at(i, ny));
+        if (open && !inRun) stack.addAll([i, ny]);
+        inRun = open;
+      }
+    }
+  }
+  return true;
+}
+
+// ------------------------------------------------------------- les pages
+
+Path _polygon(List<Offset> points) => Path()..addPolygon(points, true);
+
+void _house(Canvas c, Paint p) {
+  c
+    ..drawLine(const Offset(20, 700), const Offset(780, 700), p)
+    ..drawCircle(const Offset(650, 150), 60, p)
+    ..drawRect(const Rect.fromLTRB(470, 220, 520, 330), p)
+    ..drawRect(const Rect.fromLTRB(200, 380, 560, 700), p)
+    ..drawPath(
+      _polygon(const [Offset(160, 380), Offset(380, 200), Offset(600, 380)]),
+      p,
+    )
+    ..drawRect(const Rect.fromLTRB(330, 540, 430, 700), p)
+    ..drawCircle(const Offset(410, 625), 8, p);
+  for (final left in [230.0, 460.0]) {
+    final window = Rect.fromLTWH(left, 430, 80, 80);
+    c
+      ..drawRect(window, p)
+      ..drawLine(window.topCenter, window.bottomCenter, p)
+      ..drawLine(window.centerLeft, window.centerRight, p);
+  }
+}
+
+void _car(Canvas c, Paint p) {
+  c
+    ..drawLine(const Offset(20, 640), const Offset(780, 640), p)
+    ..drawPath(
+      _polygon(const [
+        Offset(230, 400),
+        Offset(300, 280),
+        Offset(520, 280),
+        Offset(590, 400),
+      ]),
+      p,
+    )
+    ..drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTRB(120, 400, 680, 560),
+        const Radius.circular(40),
+      ),
+      p,
+    )
+    ..drawPath(
+      _polygon(const [
+        Offset(262, 392),
+        Offset(314, 300),
+        Offset(398, 300),
+        Offset(398, 392),
+      ]),
+      p,
+    )
+    ..drawPath(
+      _polygon(const [
+        Offset(422, 392),
+        Offset(422, 300),
+        Offset(506, 300),
+        Offset(558, 392),
+      ]),
+      p,
+    )
+    ..drawCircle(const Offset(645, 450), 18, p);
+  for (final x in [260.0, 540.0]) {
+    c
+      ..drawCircle(Offset(x, 560), 70, p)
+      ..drawCircle(Offset(x, 560), 25, p);
+  }
+}
+
+void _cat(Canvas c, Paint p) {
+  c
+    ..drawOval(const Rect.fromLTRB(560, 600, 760, 650), p)
+    ..drawOval(const Rect.fromLTRB(220, 420, 580, 700), p)
+    ..drawPath(
+      _polygon(const [Offset(300, 240), Offset(290, 110), Offset(385, 200)]),
+      p,
+    )
+    ..drawPath(
+      _polygon(const [Offset(500, 240), Offset(510, 110), Offset(415, 200)]),
+      p,
+    )
+    ..drawCircle(const Offset(400, 320), 130, p)
+    ..drawCircle(const Offset(350, 300), 22, p)
+    ..drawCircle(const Offset(450, 300), 22, p)
+    ..drawPath(
+      _polygon(const [Offset(382, 350), Offset(418, 350), Offset(400, 372)]),
+      p,
+    )
+    ..drawLine(const Offset(400, 372), const Offset(378, 398), p)
+    ..drawLine(const Offset(400, 372), const Offset(422, 398), p);
+  for (final (from, to) in [
+    (const Offset(330, 360), const Offset(240, 345)),
+    (const Offset(330, 375), const Offset(245, 390)),
+    (const Offset(470, 360), const Offset(560, 345)),
+    (const Offset(470, 375), const Offset(555, 390)),
+  ]) {
+    c.drawLine(from, to, p);
+  }
+}
+
+void _fish(Canvas c, Paint p) {
+  final waves = Path()..moveTo(20, 700);
+  for (var x = 20.0; x < 780; x += 80) {
+    waves.quadraticBezierTo(x + 40, 660, x + 80, 700);
+  }
+  c
+    ..drawPath(waves, p)
+    ..drawPath(
+      _polygon(const [Offset(560, 400), Offset(720, 270), Offset(720, 530)]),
+      p,
+    )
+    ..drawPath(
+      _polygon(const [Offset(350, 262), Offset(420, 160), Offset(480, 270)]),
+      p,
+    )
+    ..drawOval(const Rect.fromLTRB(170, 250, 590, 550), p)
+    ..drawCircle(const Offset(280, 370), 26, p)
+    ..drawCircle(const Offset(280, 370), 8, p)
+    ..drawPath(
+      Path()
+        ..moveTo(340, 315)
+        ..quadraticBezierTo(390, 400, 340, 485),
+      p,
+    )
+    ..drawCircle(const Offset(140, 210), 22, p)
+    ..drawCircle(const Offset(110, 140), 15, p)
+    ..drawCircle(const Offset(160, 80), 11, p);
+}
+
+void _flower(Canvas c, Paint p) {
+  c
+    ..drawRect(const Rect.fromLTRB(385, 390, 415, 600), p)
+    ..drawOval(const Rect.fromLTRB(240, 450, 385, 515), p)
+    ..drawOval(const Rect.fromLTRB(415, 500, 560, 565), p)
+    ..drawPath(
+      _polygon(const [
+        Offset(290, 600),
+        Offset(510, 600),
+        Offset(470, 740),
+        Offset(330, 740),
+      ]),
+      p,
+    );
+  for (var i = 0; i < 6; i++) {
+    final angle = i * math.pi / 3;
+    c.drawCircle(
+      Offset(400 + 105 * math.cos(angle), 280 + 105 * math.sin(angle)),
+      58,
+      p,
+    );
+  }
+  c.drawCircle(const Offset(400, 280), 60, p);
+}
+
+void _tree(Canvas c, Paint p) {
+  c
+    ..drawLine(const Offset(20, 720), const Offset(780, 720), p)
+    ..drawRect(const Rect.fromLTRB(360, 450, 440, 720), p)
+    ..drawCircle(const Offset(400, 260), 150, p)
+    ..drawCircle(const Offset(270, 380), 110, p)
+    ..drawCircle(const Offset(530, 380), 110, p);
+  for (final apple in const [
+    Offset(330, 220),
+    Offset(470, 190),
+    Offset(250, 390),
+    Offset(540, 400),
+    Offset(410, 330),
+  ]) {
+    c.drawCircle(apple, 24, p);
+  }
+}
+
+void _sun(Canvas c, Paint p) {
+  const center = Offset(300, 300);
+  for (var i = 0; i < 8; i++) {
+    final a = i * math.pi / 4;
+    Offset at(double angle, double r) =>
+        center + Offset(r * math.cos(angle), r * math.sin(angle));
+    c.drawPath(_polygon([at(a - 0.2, 128), at(a, 205), at(a + 0.2, 128)]), p);
+  }
+  c
+    ..drawCircle(center, 115, p)
+    ..drawCircle(const Offset(260, 280), 14, p)
+    ..drawCircle(const Offset(340, 280), 14, p)
+    ..drawPath(
+      Path()
+        ..moveTo(250, 340)
+        ..quadraticBezierTo(300, 380, 350, 340),
+      p,
+    );
+  for (final (x, y, r) in const [
+    (520.0, 560.0, 80.0),
+    (610.0, 530.0, 95.0),
+    (700.0, 575.0, 70.0),
+    (580.0, 610.0, 70.0),
+  ]) {
+    c.drawCircle(Offset(x, y), r, p);
+  }
+}
+
+void _boat(Canvas c, Paint p) {
+  final waves = Path()..moveTo(20, 620);
+  for (var x = 20.0; x < 780; x += 95) {
+    waves.quadraticBezierTo(x + 47, 580, x + 95, 620);
+  }
+  c
+    ..drawPath(waves, p)
+    ..drawCircle(const Offset(130, 130), 60, p)
+    ..drawRect(const Rect.fromLTRB(390, 190, 410, 520), p)
+    ..drawPath(
+      _polygon(const [Offset(415, 220), Offset(415, 500), Offset(610, 500)]),
+      p,
+    )
+    ..drawPath(
+      _polygon(const [Offset(385, 260), Offset(385, 500), Offset(230, 500)]),
+      p,
+    )
+    ..drawPath(
+      _polygon(const [Offset(410, 190), Offset(410, 140), Offset(480, 165)]),
+      p,
+    )
+    ..drawPath(
+      _polygon(const [
+        Offset(190, 520),
+        Offset(610, 520),
+        Offset(545, 615),
+        Offset(255, 615),
+      ]),
+      p,
+    );
+}
+
+void _butterfly(Canvas c, Paint p) {
+  c
+    ..drawOval(const Rect.fromLTRB(140, 170, 390, 420), p)
+    ..drawOval(const Rect.fromLTRB(410, 170, 660, 420), p)
+    ..drawOval(const Rect.fromLTRB(190, 400, 390, 590), p)
+    ..drawOval(const Rect.fromLTRB(410, 400, 610, 590), p)
+    ..drawOval(const Rect.fromLTRB(375, 250, 425, 570), p)
+    ..drawCircle(const Offset(400, 222), 32, p)
+    ..drawLine(const Offset(388, 194), const Offset(335, 115), p)
+    ..drawLine(const Offset(412, 194), const Offset(465, 115), p)
+    ..drawCircle(const Offset(330, 105), 14, p)
+    ..drawCircle(const Offset(470, 105), 14, p);
+  for (final spot in const [
+    Offset(260, 290),
+    Offset(540, 290),
+    Offset(290, 500),
+    Offset(510, 500),
+  ]) {
+    c.drawCircle(spot, 38, p);
+  }
+}
+
+void _turtle(Canvas c, Paint p) {
+  c
+    ..drawLine(const Offset(20, 590), const Offset(780, 590), p)
+    ..drawOval(const Rect.fromLTRB(215, 470, 300, 585), p)
+    ..drawOval(const Rect.fromLTRB(500, 470, 585, 585), p)
+    ..drawPath(
+      _polygon(const [Offset(190, 455), Offset(120, 480), Offset(190, 478)]),
+      p,
+    )
+    ..drawCircle(const Offset(660, 430), 62, p)
+    ..drawCircle(const Offset(680, 412), 11, p)
+    ..drawPath(
+      Path()
+        ..moveTo(180, 480)
+        ..arcTo(
+          Rect.fromCircle(center: const Offset(400, 480), radius: 220),
+          math.pi,
+          math.pi,
+          false,
+        )
+        ..close(),
+      p,
+    );
+  final hexagon = [
+    for (var i = 0; i < 6; i++)
+      Offset(
+        400 + 80 * math.cos(i * math.pi / 3),
+        385 + 80 * math.sin(i * math.pi / 3),
+      ),
+  ];
+  c.drawPath(_polygon(hexagon), p);
+  // Des coins de l'hexagone jusqu'au bord de la carapace (cercle de rayon
+  // 220 centré en (400, 480)) : la carapace est découpée en zones.
+  const start = Offset(400, 385);
+  const shellCenter = Offset(400, 480);
+  final v = start - shellCenter;
+  for (final corner in [hexagon[0], hexagon[3], hexagon[4], hexagon[5]]) {
+    final d = (corner - start) / (corner - start).distance;
+    final dot = v.dx * d.dx + v.dy * d.dy;
+    final t = -dot + math.sqrt(dot * dot - v.distanceSquared + 220 * 220);
+    c.drawLine(corner, start + d * t, p);
+  }
+}

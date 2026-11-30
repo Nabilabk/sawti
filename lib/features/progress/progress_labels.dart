@@ -14,6 +14,11 @@ String gameLabel(String name) {
 /// titre de l'histoire, ou « Objectif atteint » pour un bonus.
 String activityLabel(Progress progress) {
   if (progress.isGame) return gameLabel(progress.name);
+  if (progress.isDrawing) {
+    return progress.name.startsWith('coloriage')
+        ? 'drawing.activity_coloring'.tr()
+        : 'drawing.activity_free'.tr();
+  }
   if (progress.isBonus) {
     final separator = progress.name.indexOf(':');
     final type = separator < 0 ? '' : progress.name.substring(0, separator);

@@ -38,6 +38,9 @@ class LocalCache {
   /// recherche hors ligne de l'espace parent.
   static const String eventsBox = 'events';
 
+  /// Galerie « Mes dessins » (des `Map` avec l'image en `data:`).
+  static const String drawingsBox = 'drawings';
+
   /// Écritures pas encore envoyées à Firestore (voir `SyncService`).
   static const String pendingBox = 'pending';
 
@@ -59,6 +62,7 @@ class LocalCache {
     choiceBoardsBox,
     categoriesBox,
     eventsBox,
+    drawingsBox,
     pendingBox,
   ];
 

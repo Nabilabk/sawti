@@ -49,6 +49,11 @@ import '../features/calm/thermometer_screen.dart';
 import '../features/mood/mood_checkin_screen.dart';
 import '../features/library/library_screen.dart';
 import '../features/search/parent_search_screen.dart';
+import '../features/drawing/coloring_pages.dart';
+import '../features/drawing/coloring_screen.dart';
+import '../features/drawing/draw_screen.dart';
+import '../features/drawing/drawing_gallery.dart';
+import '../features/drawing/drawing_home_screen.dart';
 
 /// Chemins de navigation de l'application.
 class AppRoutes {
@@ -172,6 +177,16 @@ class AppRoutes {
 
   /// Recherche dans les données de l'enfant actif (hors ligne).
   static const String parentSearch = '/parent/search';
+
+  /// « Je dessine » : dessin libre, coloriage et « Mes dessins ».
+  static const String drawing = '/drawing';
+  static const String drawingFree = '/drawing/free';
+  static const String coloring = '/drawing/coloring';
+  static String coloringPage(String pageId) => '/drawing/coloring/$pageId';
+  static const String drawingGallery = '/drawing/gallery';
+
+  /// Galerie des dessins de l'enfant actif, côté parent.
+  static const String parentDrawings = '/parent/drawings';
 }
 
 /// Les écrans sont des sous-routes de l'accueil : le bouton retour
@@ -278,6 +293,37 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'choice',
                 builder: (context, state) => const ChoiceScreen(),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'drawing',
+            builder: (context, state) => const DrawingHomeScreen(),
+            routes: [
+              GoRoute(
+                path: 'free',
+                builder: (context, state) => const DrawScreen(),
+              ),
+              GoRoute(
+                path: 'gallery',
+                builder: (context, state) => const ChildGalleryScreen(),
+              ),
+              GoRoute(
+                path: 'coloring',
+                builder: (context, state) => const ColoringPickerScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':page',
+                    redirect: (context, state) =>
+                        coloringPageById(state.pathParameters['page'] ?? '') ==
+                            null
+                        ? AppRoutes.coloring
+                        : null,
+                    builder: (context, state) => ColoringScreen(
+                      page: coloringPageById(state.pathParameters['page']!)!,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -411,6 +457,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: 'sentences',
                 builder: (context, state) =>
                     const ParentSpace(child: ParentSentencesScreen()),
+              ),
+              GoRoute(
+                path: 'drawings',
+                builder: (context, state) =>
+                    const ParentSpace(child: ParentGalleryScreen()),
               ),
               GoRoute(
                 path: 'search',

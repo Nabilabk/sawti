@@ -39,6 +39,12 @@ class ActivityTile extends StatelessWidget {
                 )
               : activity.isStory
               ? const IconBadge(icon: Icons.menu_book_outlined)
+              : activity.isDrawing
+              ? const IconBadge(
+                  icon: Icons.brush_outlined,
+                  background: ParentColors.purpleSoft,
+                  foreground: ParentColors.purple,
+                )
               : const IconBadge(
                   icon: Icons.wb_sunny_outlined,
                   background: ParentColors.amberSoft,

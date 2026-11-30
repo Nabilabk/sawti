@@ -18,6 +18,7 @@ import '../../data/repositories/stats_repository.dart';
 import '../../data/repositories/therapist_repository.dart';
 import '../goals/goals_screen.dart';
 import '../notes/notes_screen.dart';
+import '../drawing/drawing_gallery.dart';
 import '../parent/space/parent_space_widgets.dart';
 import '../progress/advanced_stats_screen.dart';
 import '../progress/progress_screen.dart';
@@ -153,6 +154,19 @@ class TherapistChildScreen extends ConsumerWidget {
                 subtitle: 'therapist.progressHint'.tr(),
                 onTap: () => open(
                   ProgressScreen(childKey: key, childName: child.firstName),
+                ),
+              ),
+              _ActionTile(
+                icon: Icons.brush_outlined,
+                background: ParentColors.purpleSoft,
+                foreground: ParentColors.purple,
+                title: 'drawing.parent.title'.tr(),
+                subtitle: 'drawing.parent.therapist_hint'.tr(),
+                onTap: () => open(
+                  ParentGalleryScreen(
+                    childKey: key,
+                    childName: child.firstName,
+                  ),
                 ),
               ),
             ],

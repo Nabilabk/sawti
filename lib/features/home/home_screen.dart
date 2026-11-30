@@ -79,6 +79,12 @@ class HomeScreen extends ConsumerWidget {
         colors: _yellow,
         onTap: () => context.go(AppRoutes.boards),
       ),
+      _HomeCard(
+        label: 'drawing.title'.tr(),
+        icon: Icons.brush_rounded,
+        colors: _pink,
+        onTap: () => context.go(AppRoutes.drawing),
+      ),
     ];
 
     // Mode verrouillé : le bouton retour du téléphone ne quitte pas l'app.

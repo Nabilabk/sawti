@@ -107,7 +107,7 @@ service cloud.firestore {
     // est un champ `profil` du document enfant, déjà lisible.
     match /parents/{parentId}/children/{childId}/{collection}/{docId} {
       allow read: if collection in ['progress', 'routines', 'pictograms',
-          'moods', 'stories', 'notes', 'goals', 'stats', 'events']
+          'moods', 'stories', 'notes', 'goals', 'stats', 'events', 'drawings']
         && isTherapistOf(parentId, childId);
     }
 

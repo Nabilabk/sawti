@@ -15,6 +15,10 @@ const String progressTypeStory = 'histoire';
 /// = texte de la phrase). Sans étoile : elle compte les phrases par jour.
 const String progressTypeSentence = 'phrase';
 
+/// Un dessin terminé (« J'ai fini ») : 1 étoile. [Progress.name] =
+/// `libre` ou `coloriage:{page}`.
+const String progressTypeDrawing = 'dessin';
+
 /// Étoiles bonus d'un objectif de la semaine atteint ([Progress.name] =
 /// type et cible de l'objectif, par exemple `routine:Matin`).
 const String progressTypeBonus = 'bonus';
@@ -74,6 +78,7 @@ class Progress {
   bool get isStory => type == progressTypeStory;
   bool get isBonus => type == progressTypeBonus;
   bool get isSentence => type == progressTypeSentence;
+  bool get isDrawing => type == progressTypeDrawing;
 
   /// L'id n'est pas stocké dans le document : c'est le nom du document.
   Map<String, dynamic> toMap() {
