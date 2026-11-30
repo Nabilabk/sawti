@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/parent/auth_service.dart';
 import 'child_repository.dart';
+import '../../core/constants/collections.dart';
 
 /// Un besoin de l'enfant à signaler au parent (par exemple un câlin).
 class ChildAlert {
@@ -37,11 +38,11 @@ class AlertRepository {
 
   CollectionReference<Map<String, dynamic>> _alerts(String childId) {
     return _firestore
-        .collection('parents')
+        .collection(Collections.parents)
         .doc(parentId)
-        .collection('children')
+        .collection(Collections.children)
         .doc(childId)
-        .collection('alerts');
+        .collection(Collections.alerts);
   }
 
   /// Envoie une alerte. Sans Internet, Firestore la garde et l'envoie au

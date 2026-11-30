@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/parent/auth_service.dart';
+import '../../core/constants/collections.dart';
 
 /// Une ancienne photo de profil d'un enfant.
 class AvatarPhoto {
@@ -39,9 +40,9 @@ class AvatarPhotosRepository {
 
   CollectionReference<Map<String, dynamic>> _photos(String childId) {
     return _firestore
-        .collection('parents')
+        .collection(Collections.parents)
         .doc(parentId)
-        .collection('children')
+        .collection(Collections.children)
         .doc(childId)
         .collection('avatar_photos');
   }

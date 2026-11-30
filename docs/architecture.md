@@ -10,7 +10,8 @@ Hive pour fonctionner sans Internet.
 ```
 lib/
 ├── app/          Routeur (go_router) et thème
-├── core/         Services transverses et widgets partagés
+├── core/         Services transverses, widgets partagés et constantes
+│   └── constants/  Noms des collections, délais réseau, tailles maximales
 ├── data/         Modèles, dépôts (repositories), cache local, synchronisation
 └── features/     Écrans, rangés par fonctionnalité
 ```
@@ -22,6 +23,7 @@ lib/
 | **data/local/**, **data/sync/** | Cache Hive (`LocalCache`) et écritures hors ligne (`SyncService`). | |
 | **data/models/** | Classes simples avec `toMap()` / `fromMap()`. Les adaptateurs Hive sont dans `data/local/hive_adapters.dart`. | `Child`, `Routine`, `Progress`, `Invitation` |
 | **core/** | Services sans écran : voix (TTS), rappels, suivi des erreurs, cache audio, traductions. | `reminder_service.dart`, `monitoring.dart` |
+| **core/constants/** | Constantes partagées : `Collections` (noms des collections Firestore, `childPath`), `Timeouts` (délais réseau), `SizeLimits` (images et voix dans les documents). Les couleurs restent dans `app/theme.dart` et `app/parent_theme.dart`. | `collections.dart`, `limits.dart` |
 
 **État** : Riverpod 3. Chaque dépôt est exposé par un `Provider` qui
 dépend de l'utilisateur connecté (`authStateProvider`). Les données sont
@@ -47,7 +49,8 @@ parents/{parentId}                      nom, e-mail du parent
       ├── pictograms/{pictoId}          labelFr, labelAr, image, category
       ├── routines/{routineId}          name, moment, steps[] (storyId),
       │                                 rappel ("07:30")
-      ├── progress/{progressId}         type (routine|jeu|compter|histoire|bonus),
+      ├── progress/{progressId}         type (routine|jeu|compter|histoire|
+      │                                 phrase|dessin|bonus),
       │                                 nom, score, etoiles, date, duree,
       │                                 niveau, trouves[], rates[]
       ├── stories/{storyId}             titreFr, titreAr, pages[], creeLe
@@ -57,6 +60,8 @@ parents/{parentId}                      nom, e-mail du parent
       ├── notes/{noteId}                auteurId, auteurNom, role
       │                                 (parent|therapeute), texte, date,
       │                                 reponseA, modifieLe, luPar: [uid]
+      ├── drawings/{drawingId}          image (data:image/png|jpeg), type
+      │                                 (libre|coloriage), page, creeLe
       ├── goals/{lundi AAAA-MM-JJ}      objectifs: [{ id, type, cible,
       │                                 nombre, fait, auteurId }]
       └── stats/{lundi AAAA-MM-JJ}      semaine, jours{0..6}, niveaux,
@@ -66,6 +71,10 @@ therapists/{uid}                        nom, e-mail du thérapeute
 invitations/{code}                      parentId, childId, childName,
                                         expiresAt (48 h), createdAt,
                                         role (therapeute|parent)
+templates/{templateId}                  type (routine|histoire|phrase|dabord),
+                                        titreFr, titreAr, contenu, auteurId,
+                                        utilisations, signalements,
+                                        signalePar: [uid], masque, creeLe
 ```
 
 - Les **photos** (pictogrammes du parent, photo de profil) sont rangées
@@ -105,6 +114,34 @@ invitations/{code}                      parentId, childId, childName,
   la supprime pas.
 - **Agenda** : `events` garde un mois d'historique ; « Ma semaine » montre
   du lundi au dimanche de la semaine en cours.
+- **Bibliothèque de modèles** (`templates`, `TemplateRepository`,
+  `features/library/`) : un parent partage une routine, une histoire, une
+  phrase prête ou un tableau « D'abord / Ensuite ». Le modèle contient ses
+  pictogrammes (mots, image, rôle) mais **jamais** de photo ni de voix :
+  seules les images ARASAAC et `assets/` passent (`isShareableImage`), le
+  reste est retiré et l'aperçu le dit. Aucun nom : seul `auteurId` est
+  gardé. « Ajouter à mon enfant » copie le modèle et les pictogrammes qui
+  manquent chez l'enfant (via `SyncService`), puis `utilisations + 1`.
+  Trois signalements : `masque: true`. Liste paginée par 20, triée par
+  `utilisations` ou `creeLe` (index composites).
+- **Résumé de la semaine** (`WeekSummary`, `features/summary/`) : calculé
+  sur l'appareil à partir des progrès, des humeurs et des objectifs, pour
+  la dernière semaine terminée (il change chaque lundi), comparé à la
+  semaine d'avant. Les nombres maîtrisés n'ont pas d'historique : leur
+  nombre est gardé chaque semaine dans les préférences de l'appareil.
+- **Recherche** (`features/search/`) : dans les listes déjà en cache
+  (pictogrammes, routines, histoires, phrases, agenda, notes), sans
+  accents, majuscules ni voyelles courtes arabes (`normalizeForSearch`).
+  Les 5 dernières recherches sont dans les préférences.
+- **Dessins** (`DrawingRepository`, `features/drawing/`) : comme les
+  photos, l'image est rangée dans le document (720 px au plus, PNG ou
+  JPEG, 600 Ko au plus) au lieu de Firebase Storage. Les traits sont des
+  listes de points ; les 10 pages à colorier sont dessinées en code et
+  remplies par zone (`floodFill`). « J'ai fini » donne 1 étoile
+  (`type: dessin`).
+- **Export CSV** (`features/progress/csv_export.dart`) : date, type, nom,
+  score, étoiles, filtrés par période et par type ; format Excel (BOM
+  UTF-8, `;`) avec le paquet `csv`, partagé avec `share_plus`.
 
 ## 3. Stratégie hors ligne
 
@@ -126,10 +163,14 @@ vide depuis son propre cache : elle est ignorée si Hive connaît déjà des
 données.
 
 Boîtes Hive : `children` (clé = id du parent), `pictograms`, `routines`,
-`progress`, `stories`, `notes` (clé = id de l'enfant), `goals` (clé =
-`{id de l'enfant}|{lundi}`), `pending` (écritures en attente). Les humeurs
-(`moods`) et l'agenda (`events`) n'ont pas de boîte Hive : ils comptent sur
-le cache de Firestore, et leurs écritures passent aussi par `SyncService`. Les
+`progress`, `stories`, `sentences`, `choice_boards`, `categories`, `notes`,
+`events`, `drawings` (clé = id de l'enfant ; seulement les 24 derniers
+dessins), `goals` (clé = `{id de l'enfant}|{lundi}`), `pending` (écritures
+en attente). Au démarrage, seules les boîtes de l'espace enfant sont
+ouvertes (`LocalCache.childBoxNames`) ; les autres (`notes`, `goals`,
+`events`, `drawings`) juste après le premier affichage. Les humeurs
+(`moods`) n'ont pas de boîte Hive : elles comptent sur le cache de
+Firestore, et leurs écritures passent aussi par `SyncService`. Les
 adaptateurs sont écrits à la main (pas de build_runner). Quand un
 adaptateur change, on augmente `LocalCache.schemaVersion` : l'ancien cache
 est effacé au démarrage et Firestore le remplit à nouveau. Les écritures
@@ -176,12 +217,13 @@ appareil ne voit rien.
 | **Parent** | Tout sous `parents/{son uid}` : profil, enfants, pictogrammes, routines, progrès, histoires, humeurs, notes, objectifs, agrégats, agenda. |
 | **Co-parent** | L'enfant dont le champ `parents` contient son uid : lire et modifier la fiche (pas la supprimer), et lire/écrire toutes ses sous-collections. Il peut aussi inviter un thérapeute pour cet enfant. |
 | **Co-parent, avec un code** | S'ajouter lui-même à `parents` (et son prénom dans `parentsNoms`), si l'invitation a `role: parent`, vise ce parent et cet enfant, et n'a pas expiré. |
-| **Thérapeute** | Lire l'enfant dont le champ `therapeutes` contient son uid (avec son `profil`), et ses `progress`, `routines`, `pictograms`, `stories`, `moods`, `notes`, `goals`, `stats`, `events`. |
+| **Thérapeute** | Lire l'enfant dont le champ `therapeutes` contient son uid (avec son `profil`), et ses `progress`, `routines`, `pictograms`, `stories`, `moods`, `notes`, `goals`, `stats`, `events`, `drawings`. |
 | **Thérapeute (notes)** | Créer une note signée de son uid avec `role: therapeute` ; modifier ou supprimer **seulement ses** notes ; sur les autres, seulement s'ajouter à `luPar`. Texte de 1 à 2000 caractères. |
 | **Thérapeute (objectifs)** | Créer, modifier, supprimer `goals/{semaine}` (champs `objectifs` et `modifieLe` seulement, 20 objectifs au plus). |
 | **Thérapeute, avec un code** | S'ajouter lui-même à `therapeutes` (seul changement accepté), si l'invitation existe, n'est pas un code de parent, vise ce parent et cet enfant, et n'a pas expiré. |
 | **Tout utilisateur connecté** | Lire un profil `therapists/{uid}` ; lire une invitation dont il connaît le code. |
 | **Parent** | Créer une invitation pour un de ses enfants (code à 6 chiffres) ; supprimer ses invitations. |
+| **Tout utilisateur connecté (bibliothèque)** | Lire `templates`. Créer un modèle signé de son uid (compteurs à zéro, `masque: false`) ; modifier le titre ou le contenu et supprimer **seulement les siens**. Sur les autres : seulement `utilisations + 1`, ou se signaler une fois (`signalePar`, `signalements + 1`, `masque` vrai au 3e). |
 
 - Les listes des enfants du thérapeute et du co-parent utilisent une
   requête **collection group** sur `children` (`therapeutes` ou `parents`
@@ -206,6 +248,9 @@ appareil ne voit rien.
 | Export PDF | `features/progress/progress_pdf.dart`, `report_extras.dart` | Bilan de la semaine (`pdf`) : en-tête avec avatar, objectifs, humeurs, courbe sur 4 semaines, notes du thérapeute ; partagé par WhatsApp ou e-mail (`printing`). |
 | Sauvegarde | `data/backup/child_backup.dart`, `features/parent/backup_actions.dart` | Export JSON d'un enfant (pictogrammes, routines, histoires, progrès) partagé avec `share_plus` ; import (`file_picker`) qui recrée l'enfant sur le compte connecté. |
 | Voix | `core/tts_service.dart` | Synthèse vocale FR/AR (`flutter_tts`). |
+| Résumé du lundi | `core/reminder_service.dart` (`scheduleWeeklySummary`) | Notification douce chaque lundi à 9 h, sans son (`payload` `summary:{enfant}`). |
+| Écrans chargés à l'ouverture | `core/widgets/deferred_screen.dart` | `deferred as` pour les progrès (`fl_chart`), les statistiques avancées, le PDF et les histoires. |
+| Images de l'app | `core/pictogram_image.dart` (`assetImagePath`) | Assets en WebP sans perte ; les anciens chemins `.png` enregistrés sont redirigés. |
 
 ## 6. Tests
 
@@ -217,4 +262,6 @@ d'invitation, calcul des rappels, notes (fils, non lues), objectifs
 statistiques avancées en FR et AR, sauvegarde JSON et modèles de
 routines, code PIN (redémarrage, ancien code repris), espace Compter
 (séries, questions, rendu téléphone/tablette/arabe), co-parent et agenda
-(modèles).
+(modèles), modèles partagés (photos et voix retirées), résumé de la
+semaine, recherche (accents, arabe), dessins (remplissage par zone),
+export CSV et comparaison des semaines.

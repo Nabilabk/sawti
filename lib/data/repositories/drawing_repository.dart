@@ -11,6 +11,8 @@ import '../models/progress.dart';
 import '../sync/sync_service.dart';
 import 'child_repository.dart';
 import 'progress_repository.dart';
+import '../../core/constants/collections.dart';
+import '../../core/constants/limits.dart';
 
 /// Les dessins d'un enfant, dans
 /// `parents/{parentId}/children/{childId}/drawings`.
@@ -29,7 +31,7 @@ class DrawingRepository {
 
   /// Taille maximale d'une image. Un document Firestore ne dépasse pas
   /// 1 Mo, et le texte base64 est un tiers plus long que l'image.
-  static const int maxImageBytes = 600 * 1024;
+  static const int maxImageBytes = SizeLimits.drawingBytes;
 
   /// Les dessins plus anciens ne sont pas chargés dans la galerie.
   static const int galleryLimit = 60;
@@ -39,11 +41,11 @@ class DrawingRepository {
 
   CollectionReference<Map<String, dynamic>> _drawings(String childId) {
     return _firestore
-        .collection('parents')
+        .collection(Collections.parents)
         .doc(parentId)
-        .collection('children')
+        .collection(Collections.children)
         .doc(childId)
-        .collection('drawings');
+        .collection(Collections.drawings);
   }
 
   /// Les dessins de l'enfant, du plus récent au plus ancien.

@@ -10,6 +10,8 @@ import '../models/pictogram.dart';
 import '../pictograms_data.dart';
 import '../sync/sync_service.dart';
 import 'child_repository.dart';
+import '../../core/constants/collections.dart';
+import '../../core/constants/limits.dart';
 
 /// Les pictogrammes d'un enfant, dans
 /// `parents/{parentId}/children/{childId}/pictograms`.
@@ -30,18 +32,18 @@ class PictogramRepository {
 
   /// Taille maximale d'une photo. Un document Firestore ne peut pas
   /// dépasser 1 Mo, et le texte base64 est un tiers plus long que la photo.
-  static const int maxPhotoBytes = 700 * 1024;
+  static const int maxPhotoBytes = SizeLimits.photoBytes;
 
   /// Taille maximale de la photo et de la voix réunies, en caractères.
-  static const int maxDocumentChars = 980 * 1024;
+  static const int maxDocumentChars = SizeLimits.pictogramDocumentChars;
 
   CollectionReference<Map<String, dynamic>> _pictograms(String childId) {
     return _firestore
-        .collection('parents')
+        .collection(Collections.parents)
         .doc(parentId)
-        .collection('children')
+        .collection(Collections.children)
         .doc(childId)
-        .collection('pictograms');
+        .collection(Collections.pictograms);
   }
 
   /// Les pictogrammes de l'enfant : ceux de base dans l'ordre du tableau,
@@ -132,12 +134,15 @@ class PictogramRepository {
   /// étape de routine, avec le même id.
   Future<void> savePictogram(String childId, Pictogram pictogram) {
     return _sync.write([
-      WriteOp.set(_pictograms(childId).doc(pictogram.id).path, pictogram.toMap()),
+      WriteOp.set(
+        _pictograms(childId).doc(pictogram.id).path,
+        pictogram.toMap(),
+      ),
     ]);
   }
 
   /// Taille maximale d'une voix enregistrée (5 s en AAC : environ 30 Ko).
-  static const int maxVoiceBytes = 300 * 1024;
+  static const int maxVoiceBytes = SizeLimits.voiceBytes;
 
   /// Enregistre la voix du parent sur le pictogramme, dans le champ
   /// `audioUrl`. Comme les photos, le son est rangé dans le document

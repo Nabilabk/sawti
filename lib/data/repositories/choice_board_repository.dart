@@ -5,6 +5,7 @@ import '../local/local_cache.dart';
 import '../models/choice_board.dart';
 import '../sync/sync_service.dart';
 import 'child_repository.dart';
+import '../../core/constants/collections.dart';
 
 /// Les tableaux « Je choisis » d'un enfant (`choiceBoards`) et
 /// l'historique de ses choix (`choices`).
@@ -29,9 +30,9 @@ class ChoiceBoardRepository {
   static const int historyLimit = 200;
 
   DocumentReference<Map<String, dynamic>> _child(String childId) => _firestore
-      .collection('parents')
+      .collection(Collections.parents)
       .doc(parentId)
-      .collection('children')
+      .collection(Collections.children)
       .doc(childId);
 
   /// Clé du cache de l'historique (les tableaux sont sous l'id de l'enfant).
@@ -48,7 +49,7 @@ class ChoiceBoardRepository {
           ChoiceBoard.fromMap(map['id'] as String? ?? '', map),
       ],
       remote: _child(childId)
-          .collection('choiceBoards')
+          .collection(Collections.choiceBoards)
           .snapshots()
           .map((snapshot) {
             final list =
@@ -73,7 +74,7 @@ class ChoiceBoardRepository {
           ChoiceRecord.fromMap(map['id'] as String? ?? '', map),
       ],
       remote: _child(childId)
-          .collection('choices')
+          .collection(Collections.choices)
           .orderBy('date', descending: true)
           .limit(historyLimit)
           .snapshots()
@@ -93,7 +94,7 @@ class ChoiceBoardRepository {
 
   /// Crée le tableau si son id est vide, sinon le remplace.
   Future<void> saveBoard(String childId, ChoiceBoard board) {
-    final collection = _child(childId).collection('choiceBoards');
+    final collection = _child(childId).collection(Collections.choiceBoards);
     final doc = board.id.isEmpty ? collection.doc() : collection.doc(board.id);
     return _sync.write([WriteOp.set(doc.path, board.toMap())]);
   }
@@ -101,7 +102,7 @@ class ChoiceBoardRepository {
   Future<void> deleteBoard(String childId, String boardId) {
     return _sync.write([
       WriteOp.delete(
-        _child(childId).collection('choiceBoards').doc(boardId).path,
+        _child(childId).collection(Collections.choiceBoards).doc(boardId).path,
       ),
     ]);
   }
@@ -112,7 +113,7 @@ class ChoiceBoardRepository {
     String boardId,
     String pictogramId,
   ) {
-    final doc = _child(childId).collection('choices').doc();
+    final doc = _child(childId).collection(Collections.choices).doc();
     final choice = ChoiceRecord(
       id: doc.id,
       boardId: boardId,

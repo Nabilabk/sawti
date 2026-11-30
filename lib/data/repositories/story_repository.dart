@@ -8,6 +8,8 @@ import '../local/local_cache.dart';
 import '../models/story.dart';
 import '../sync/sync_service.dart';
 import 'child_repository.dart';
+import '../../core/constants/collections.dart';
+import '../../core/constants/limits.dart';
 
 /// Une histoire trop lourde pour un document Firestore (1 Mo au plus).
 class StoryTooLargeException implements Exception {
@@ -35,18 +37,18 @@ class StoryRepository {
   /// Taille maximale d'une histoire enregistrée. Les photos et les voix
   /// sont rangées dans le document, et Firestore refuse un document de
   /// plus de 1 Mo : on garde de la marge.
-  static const int maxStoryBytes = 900 * 1024;
+  static const int maxStoryBytes = SizeLimits.storyBytes;
 
   /// Taille maximale de la voix d'une page (comme pour les pictogrammes).
-  static const int maxVoiceBytes = 300 * 1024;
+  static const int maxVoiceBytes = SizeLimits.voiceBytes;
 
   CollectionReference<Map<String, dynamic>> _stories(String childId) {
     return _firestore
-        .collection('parents')
+        .collection(Collections.parents)
         .doc(parentId)
-        .collection('children')
+        .collection(Collections.children)
         .doc(childId)
-        .collection('stories');
+        .collection(Collections.stories);
   }
 
   /// Les histoires de l'enfant, de la plus récente à la plus ancienne :

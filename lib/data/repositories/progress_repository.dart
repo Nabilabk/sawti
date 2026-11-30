@@ -14,6 +14,7 @@ import '../sync/sync_service.dart';
 import 'child_repository.dart';
 import 'goals_repository.dart';
 import 'stats_repository.dart';
+import '../../core/constants/collections.dart';
 
 /// Un enfant précis : l'id de son parent et le sien. Le parent voit ses
 /// enfants ; le thérapeute voit des enfants de plusieurs parents.
@@ -34,11 +35,11 @@ class ProgressRepository {
 
   CollectionReference<Map<String, dynamic>> _progress(String childId) {
     return _firestore
-        .collection('parents')
+        .collection(Collections.parents)
         .doc(parentId)
-        .collection('children')
+        .collection(Collections.children)
         .doc(childId)
-        .collection('progress');
+        .collection(Collections.progress);
   }
 
   /// Enregistre une activité terminée : à appeler en fin de partie

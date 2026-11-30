@@ -6,6 +6,7 @@ import '../models/pictogram.dart';
 import '../models/routine.dart';
 import '../sync/sync_service.dart';
 import 'child_repository.dart';
+import '../../core/constants/collections.dart';
 
 /// Les routines d'un enfant, dans
 /// `parents/{parentId}/children/{childId}/routines`.
@@ -21,11 +22,11 @@ class RoutineRepository {
 
   CollectionReference<Map<String, dynamic>> _routines(String childId) {
     return _firestore
-        .collection('parents')
+        .collection(Collections.parents)
         .doc(parentId)
-        .collection('children')
+        .collection(Collections.children)
         .doc(childId)
-        .collection('routines');
+        .collection(Collections.routines);
   }
 
   /// Les routines de l'enfant, du matin au soir, puis par nom. D'abord
@@ -77,7 +78,7 @@ class RoutineRepository {
     List<Pictogram> missingPictograms,
   ) {
     final routines = _routines(childId);
-    final pictograms = routines.parent!.collection('pictograms');
+    final pictograms = routines.parent!.collection(Collections.pictograms);
     return _sync.write([
       for (final pictogram in missingPictograms)
         WriteOp.set(pictograms.doc(pictogram.id).path, pictogram.toMap()),

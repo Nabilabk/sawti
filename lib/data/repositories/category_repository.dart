@@ -5,6 +5,7 @@ import '../local/local_cache.dart';
 import '../models/pictogram_category.dart';
 import '../sync/sync_service.dart';
 import 'child_repository.dart';
+import '../../core/constants/collections.dart';
 
 /// Les catégories créées par le parent pour un enfant. Même stratégie hors
 /// ligne que le reste : copie dans le cache Hive (une liste de `Map`) et
@@ -19,11 +20,11 @@ class CategoryRepository {
 
   CollectionReference<Map<String, dynamic>> _categories(String childId) =>
       _firestore
-          .collection('parents')
+          .collection(Collections.parents)
           .doc(parentId)
-          .collection('children')
+          .collection(Collections.children)
           .doc(childId)
-          .collection('categories');
+          .collection(Collections.categories);
 
   /// Les catégories de l'enfant, de la plus ancienne à la plus récente.
   Stream<List<PictogramCategory>> watch(String childId) {

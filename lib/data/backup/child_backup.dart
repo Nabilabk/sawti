@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../features/parent/auth_service.dart';
 import '../models/child.dart';
 import '../sync/sync_service.dart';
+import '../../core/constants/collections.dart';
+import '../../core/constants/limits.dart';
 
 /// Pourquoi un fichier ne peut pas être importé : `format` (pas un
 /// fichier Sawti), `version` (fichier d'une version plus récente de l'app).
@@ -99,7 +101,7 @@ class ChildBackup {
   /// documents sont gardés, pour que les routines retrouvent leurs
   /// pictogrammes et leurs histoires.
   List<WriteOp> restoreOps(String parentId, String childId) {
-    final path = 'parents/$parentId/children/$childId';
+    final path = Collections.childPath(parentId, childId);
     return [
       WriteOp.set(path, {...child, 'therapeutes': <String>[]}),
       for (final MapEntry(key: name, value: docs) in collections.entries)
@@ -142,14 +144,14 @@ class BackupService {
   /// Lit le profil et les collections de [child] (depuis le serveur, ou
   /// depuis le cache de Firestore sans Internet).
   Future<ChildBackup> export(Child child) async {
-    final path = 'parents/$parentId/children/${child.id}';
+    final path = Collections.childPath(parentId, child.id);
     final collections = <String, Map<String, Map<String, dynamic>>>{};
     for (final name in ChildBackup.collectionNames.keys) {
       try {
         final snapshot = await _firestore
             .collection('$path/$name')
             .get()
-            .timeout(const Duration(seconds: 20));
+            .timeout(Timeouts.backup);
         collections[name] = {
           for (final doc in snapshot.docs) doc.id: doc.data(),
         };
@@ -166,7 +168,7 @@ class BackupService {
   /// connecté (marche aussi hors ligne). Renvoie son id.
   Future<String> import(ChildBackup backup) async {
     final childId = _firestore
-        .collection('parents/$parentId/children')
+        .collection('${Collections.parents}/$parentId/${Collections.children}')
         .doc()
         .id;
     await _sync.write(backup.restoreOps(parentId, childId));

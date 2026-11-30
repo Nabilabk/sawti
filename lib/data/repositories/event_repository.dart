@@ -7,6 +7,7 @@ import '../models/agenda_event.dart';
 import '../sync/sync_service.dart';
 import 'child_repository.dart';
 import 'progress_repository.dart';
+import '../../core/constants/collections.dart';
 
 /// L'agenda d'un enfant, dans
 /// `parents/{parentId}/children/{childId}/events`.
@@ -27,11 +28,11 @@ class EventRepository {
 
   CollectionReference<Map<String, dynamic>> _events(String childId) {
     return _firestore
-        .collection('parents')
+        .collection(Collections.parents)
         .doc(parentId)
-        .collection('children')
+        .collection(Collections.children)
         .doc(childId)
-        .collection('events');
+        .collection(Collections.events);
   }
 
   /// Les événements de l'enfant depuis un mois, du plus proche au plus

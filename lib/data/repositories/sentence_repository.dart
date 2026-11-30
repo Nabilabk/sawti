@@ -5,6 +5,7 @@ import '../local/local_cache.dart';
 import '../models/sentence.dart';
 import '../sync/sync_service.dart';
 import 'child_repository.dart';
+import '../../core/constants/collections.dart';
 
 /// Les phrases d'un enfant, dans
 /// `parents/{parentId}/children/{childId}/sentences/{id}`.
@@ -21,11 +22,11 @@ class SentenceRepository {
 
   CollectionReference<Map<String, dynamic>> _sentences(String childId) {
     return _firestore
-        .collection('parents')
+        .collection(Collections.parents)
         .doc(parentId)
-        .collection('children')
+        .collection(Collections.children)
         .doc(childId)
-        .collection('sentences');
+        .collection(Collections.sentences);
   }
 
   List<Sentence> _cached(String childId) => [

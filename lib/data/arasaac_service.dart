@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import '../core/constants/limits.dart';
+
 /// Un résultat de recherche dans la banque ARASAAC.
 class ArasaacResult {
   const ArasaacResult({required this.id, required this.keyword});
@@ -38,17 +40,14 @@ class ArasaacService {
   final http.Client _client;
 
   static const _host = 'api.arasaac.org';
-  static const _timeout = Duration(seconds: 10);
+  static const _timeout = Timeouts.request;
 
   /// Cherche [word] en [language] (`fr` ou `ar`). Liste vide si rien.
   Future<List<ArasaacResult>> search(String word, String language) async {
     final query = word.trim();
     if (query.isEmpty) return const [];
 
-    final uri = Uri.https(
-      _host,
-      '/v1/pictograms/$language/search/$query',
-    );
+    final uri = Uri.https(_host, '/v1/pictograms/$language/search/$query');
 
     final http.Response response;
     try {
@@ -75,7 +74,7 @@ class ArasaacService {
       if (item is! Map<String, dynamic>) continue;
       final id = item['_id'];
       if (id is! int) continue;
-            results.add(ArasaacResult(id: id, keyword: _bestKeyword(item, query)));
+      results.add(ArasaacResult(id: id, keyword: _bestKeyword(item, query)));
     }
     return results.take(60).toList();
   }
@@ -107,7 +106,8 @@ class ArasaacService {
     }
     return fallback;
   }
-    /// Le mot qui contient la recherche, sinon le premier mot du pictogramme.
+
+  /// Le mot qui contient la recherche, sinon le premier mot du pictogramme.
   static String _bestKeyword(Map<String, dynamic> item, String query) {
     final keywords = item['keywords'];
     if (keywords is List) {

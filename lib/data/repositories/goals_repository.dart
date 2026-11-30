@@ -11,6 +11,8 @@ import '../models/mood.dart';
 import '../models/progress.dart';
 import '../sync/sync_service.dart';
 import 'progress_repository.dart';
+import '../../core/constants/collections.dart';
+import '../../core/constants/limits.dart';
 
 /// Une semaine précise d'un enfant : ses objectifs sont dans un document.
 typedef GoalsKey = ({ChildKey child, DateTime week});
@@ -34,11 +36,11 @@ class GoalsRepository {
 
   DocumentReference<Map<String, dynamic>> _doc(String childId, DateTime week) {
     return _firestore
-        .collection('parents')
+        .collection(Collections.parents)
         .doc(parentId)
-        .collection('children')
+        .collection(Collections.children)
         .doc(childId)
-        .collection('goals')
+        .collection(Collections.goals)
         .doc(weekKey(week));
   }
 
@@ -129,7 +131,7 @@ class GoalsRepository {
       final snapshot = await _doc(
         childId,
         week,
-      ).get().timeout(const Duration(seconds: 4));
+      ).get().timeout(Timeouts.quickRead);
       goals = _fromData(snapshot.data());
     } catch (error) {
       debugPrint('Objectifs lus dans le cache : $error');

@@ -9,6 +9,8 @@ import '../../core/reminder_service.dart';
 import '../../data/local/local_cache.dart';
 import '../../data/models/parent.dart';
 import 'lock/pin_store.dart';
+import '../../core/constants/collections.dart';
+import '../../core/constants/limits.dart';
 
 /// Inscription, connexion et déconnexion des parents.
 class AuthService {
@@ -90,11 +92,11 @@ class AuthService {
   Future<void> deleteAccount(String password) async {
     final user = await reauthenticate(password);
     final uid = user.uid;
-    final parentDoc = _firestore.collection('parents').doc(uid);
+    final parentDoc = _firestore.collection(Collections.parents).doc(uid);
 
     // 1. Firestore : tout ce qui est sous parents/{uid}.
     final refs = <DocumentReference>[];
-    final children = await parentDoc.collection('children').get();
+    final children = await parentDoc.collection(Collections.children).get();
     for (final child in children.docs) {
       for (final name in const ['pictograms', 'routines', 'progress']) {
         final docs = await child.reference.collection(name).get();
@@ -108,7 +110,7 @@ class AuthService {
     // Invitations de thérapeute créées par le parent.
     await _tryDelete(() async {
       final invitations = await _firestore
-          .collection('invitations')
+          .collection(Collections.invitations)
           .where('parentId', isEqualTo: uid)
           .get();
       await _deleteAll(invitations.docs.map((doc) => doc.reference).toList());
@@ -116,7 +118,7 @@ class AuthService {
 
     // Profil thérapeute, si le compte en est un.
     await _tryDelete(
-      () => _firestore.collection('therapists').doc(uid).delete(),
+      () => _firestore.collection(Collections.therapists).doc(uid).delete(),
     );
 
     // 2. Storage : les fichiers du parent (voix enregistrées...).
@@ -211,10 +213,10 @@ final userRoleProvider = FutureProvider<UserRole?>((ref) async {
   final key = 'role_${user.uid}';
   try {
     final doc = await FirebaseFirestore.instance
-        .collection('therapists')
+        .collection(Collections.therapists)
         .doc(user.uid)
         .get()
-        .timeout(const Duration(seconds: 10));
+        .timeout(Timeouts.request);
     final role = doc.exists ? UserRole.therapist : UserRole.parent;
     await prefs.setString(key, role.name);
     return role;

@@ -15,6 +15,8 @@ import '../sync/sync_service.dart';
 import 'pictogram_repository.dart';
 import 'progress_repository.dart';
 import 'routine_repository.dart';
+import '../../core/constants/collections.dart';
+import '../../core/constants/limits.dart';
 
 /// Le profil d'un thérapeute, dans `therapists/{uid}`.
 class TherapistProfile {
@@ -65,10 +67,10 @@ class TherapistRepository {
   final String uid;
   final SyncService _sync;
 
-  static const Duration _timeout = Duration(seconds: 15);
+  static const Duration _timeout = Timeouts.write;
 
   CollectionReference<Map<String, dynamic>> get _invitations =>
-      _firestore.collection('invitations');
+      _firestore.collection(Collections.invitations);
 
   // ---------------------------------------------------------------- parent
 
@@ -246,7 +248,7 @@ final therapistChildrenProvider = StreamProvider<List<Child>>((ref) {
 final therapistProfileProvider =
     FutureProvider.family<TherapistProfile?, String>((ref, uid) async {
       final doc = await FirebaseFirestore.instance
-          .collection('therapists')
+          .collection(Collections.therapists)
           .doc(uid)
           .get();
       final data = doc.data();

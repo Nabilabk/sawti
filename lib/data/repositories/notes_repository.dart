@@ -6,6 +6,7 @@ import '../local/local_cache.dart';
 import '../models/note.dart';
 import '../sync/sync_service.dart';
 import 'progress_repository.dart';
+import '../../core/constants/collections.dart';
 
 /// Qui écrit : l'utilisateur connecté (parent ou thérapeute).
 typedef NoteAuthor = ({String uid, String name, String role});
@@ -32,11 +33,11 @@ class NotesRepository {
 
   CollectionReference<Map<String, dynamic>> _notes(String childId) {
     return _firestore
-        .collection('parents')
+        .collection(Collections.parents)
         .doc(parentId)
-        .collection('children')
+        .collection(Collections.children)
         .doc(childId)
-        .collection('notes');
+        .collection(Collections.notes);
   }
 
   /// Nombre de notes lues à la fois (pagination).

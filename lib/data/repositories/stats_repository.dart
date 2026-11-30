@@ -11,6 +11,8 @@ import '../models/week_stats.dart';
 import '../sync/sync_service.dart';
 import 'mood_repository.dart';
 import 'progress_repository.dart';
+import '../../core/constants/collections.dart';
+import '../../core/constants/limits.dart';
 
 /// Un enfant et une période (pour les statistiques avancées).
 typedef StatsKey = ({ChildKey child, StatsPeriod period});
@@ -36,10 +38,13 @@ class StatsRepository {
   static String weekKey(DateTime week) => Mood.dateKey(weekStart(week));
 
   static String docPath(String parentId, String childId, DateTime week) =>
-      'parents/$parentId/children/$childId/stats/${weekKey(week)}';
+      '${Collections.childPath(parentId, childId)}/${Collections.stats}/'
+      '${weekKey(week)}';
 
   CollectionReference<Map<String, dynamic>> _stats(String childId) =>
-      _firestore.collection('parents/$parentId/children/$childId/stats');
+      _firestore.collection(
+        '${Collections.childPath(parentId, childId)}/${Collections.stats}',
+      );
 
   /// `true` quand les agrégats de l'enfant sont complets.
   Stream<bool> watchReady(String childId) {
@@ -70,9 +75,11 @@ class StatsRepository {
   /// le thérapeute ne peut pas écrire.
   Future<void> rebuild(String childId) async {
     final snapshot = await _firestore
-        .collection('parents/$parentId/children/$childId/progress')
+        .collection(
+          '${Collections.childPath(parentId, childId)}/${Collections.progress}',
+        )
         .get()
-        .timeout(const Duration(seconds: 30));
+        .timeout(Timeouts.stats);
     // Sans réponse du serveur, la liste peut être incomplète : on
     // réessaiera à la prochaine ouverture.
     if (snapshot.metadata.isFromCache) return;

@@ -9,6 +9,8 @@ import '../models/shared_template.dart';
 import '../sentence_words.dart';
 import '../sync/sync_service.dart';
 import 'child_repository.dart';
+import '../../core/constants/collections.dart';
+import '../../core/constants/limits.dart';
 
 /// Ordre de la bibliothèque : les plus utilisés ou les plus récents.
 enum TemplateSort { popular, recent }
@@ -52,10 +54,10 @@ class TemplateRepository {
 
   /// Délai pour les écritures qui demandent Internet (partage,
   /// signalement).
-  static const Duration _timeout = Duration(seconds: 15);
+  static const Duration _timeout = Timeouts.write;
 
   CollectionReference<Map<String, dynamic>> get _templates =>
-      _firestore.collection('templates');
+      _firestore.collection(Collections.templates);
 
   // ------------------------------------------------------------ lecture
 
@@ -144,7 +146,7 @@ class TemplateRepository {
     required Set<String> knownPictogramIds,
     required String routineName,
   }) async {
-    final child = 'parents/$ownerId/children/$childId';
+    final child = Collections.childPath(ownerId, childId);
     String newPath(String collection) =>
         '$child/$collection/${_firestore.collection('$child/$collection').doc().id}';
 
@@ -155,7 +157,7 @@ class TemplateRepository {
       return [
         for (final p in pictograms)
           if (p.id.isNotEmpty && !skip.contains(p.id) && seen.add(p.id))
-            WriteOp.set('$child/pictograms/${p.id}', p.toMap()),
+            WriteOp.set('$child/${Collections.pictograms}/${p.id}', p.toMap()),
       ];
     }
 
@@ -165,21 +167,26 @@ class TemplateRepository {
         final copy = template.toRoutine(routineName);
         ops = [
           ...pictogramOps(copy.pictograms),
-          WriteOp.set(newPath('routines'), copy.item.toMap()),
+          WriteOp.set(newPath(Collections.routines), copy.item.toMap()),
         ];
       case TemplateType.story:
-        ops = [WriteOp.set(newPath('stories'), template.toStory().toMap())];
+        ops = [
+          WriteOp.set(newPath(Collections.stories), template.toStory().toMap()),
+        ];
       case TemplateType.sentence:
         final copy = template.toSentence();
         ops = [
           ...pictogramOps(copy.pictograms),
-          WriteOp.set('$child/sentences/${copy.item.id}', copy.item.toMap()),
+          WriteOp.set(
+            '$child/${Collections.sentences}/${copy.item.id}',
+            copy.item.toMap(),
+          ),
         ];
       case TemplateType.firstThen:
         final copy = template.toFirstThen();
         ops = [
           ...pictogramOps(copy.pictograms),
-          WriteOp.set(newPath('choiceBoards'), copy.item.toMap()),
+          WriteOp.set(newPath(Collections.choiceBoards), copy.item.toMap()),
         ];
     }
     await _sync.write(ops);

@@ -13,6 +13,8 @@ import '../models/routine.dart';
 import '../pictograms_data.dart';
 import '../routines_data.dart';
 import '../sync/sync_service.dart';
+import '../../core/constants/collections.dart';
+import '../../core/constants/limits.dart';
 
 /// Les enfants d'un parent, dans `parents/{parentId}/children`, et ceux
 /// d'un autre parent qui l'a invité (co-parent, champ `parents`).
@@ -32,8 +34,10 @@ class ChildRepository {
   /// les enfants partagés par un autre parent.
   final Map<String, String> _owners = {};
 
-  CollectionReference<Map<String, dynamic>> get _children =>
-      _firestore.collection('parents').doc(parentId).collection('children');
+  CollectionReference<Map<String, dynamic>> get _children => _firestore
+      .collection(Collections.parents)
+      .doc(parentId)
+      .collection(Collections.children);
 
   String _childPath(String childId) =>
       'parents/${_owners[childId] ?? parentId}/children/$childId';
@@ -169,7 +173,11 @@ class ChildRepository {
   }) async {
     // L'id est créé sur l'appareil : pas besoin du serveur.
     final childId = _children.doc().id;
-    final routineId = _children.doc(childId).collection('routines').doc().id;
+    final routineId = _children
+        .doc(childId)
+        .collection(Collections.routines)
+        .doc()
+        .id;
     final child = Child(
       id: childId,
       firstName: firstName,
@@ -288,7 +296,7 @@ class ChildRepository {
       final snapshot = await _firestore
           .collection(collectionPath)
           .get()
-          .timeout(const Duration(seconds: 5));
+          .timeout(Timeouts.read);
       ids.addAll(snapshot.docs.map((doc) => doc.id));
     } catch (error) {
       debugPrint('Lecture de $collectionPath impossible : $error');

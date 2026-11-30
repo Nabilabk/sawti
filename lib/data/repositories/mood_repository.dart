@@ -7,6 +7,7 @@ import '../models/mood.dart';
 import '../sync/sync_service.dart';
 import 'child_repository.dart';
 import 'progress_repository.dart' show ChildKey;
+import '../../core/constants/collections.dart';
 
 /// Les humeurs d'un enfant, une par jour, dans
 /// `parents/{parentId}/children/{childId}/moods/{date}`, et les niveaux du
@@ -24,11 +25,11 @@ class MoodRepository {
 
   CollectionReference<Map<String, dynamic>> _moods(String childId) {
     return _firestore
-        .collection('parents')
+        .collection(Collections.parents)
         .doc(parentId)
-        .collection('children')
+        .collection(Collections.children)
         .doc(childId)
-        .collection('moods');
+        .collection(Collections.moods);
   }
 
   /// Enregistre l'humeur du jour. Un deuxième choix le même jour remplace
