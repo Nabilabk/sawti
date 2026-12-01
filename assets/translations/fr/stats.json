@@ -25,5 +25,6 @@
   "successRate": "{} % · {} parties",
   "bestEmotions": "Émotions les mieux reconnues",
   "worstEmotions": "Émotions à travailler",
-  "countingTitle": "Compter"
+  "countingTitle": "Compter",
+  "lettersTitle": "Lettres"
 }

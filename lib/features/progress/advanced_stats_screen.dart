@@ -1,4 +1,5 @@
 import '../../data/models/counting_profile.dart';
+import '../../data/models/letters_profile.dart';
 import '../../data/repositories/therapist_repository.dart';
 import '../counting/counting_parent_screen.dart';
 
@@ -163,6 +164,17 @@ class _AdvancedStatsScreenState extends ConsumerState<AdvancedStatsScreen> {
                         .value
                         ?.counting ??
                     const CountingProfile(),
+              ),
+              const SizedBox(height: 12),
+              SectionHeader(title: 'stats.lettersTitle'.tr()),
+              const SizedBox(height: 10),
+              LettersProgressCard(
+                profile:
+                    ref
+                        .watch(childDocProvider(widget.childKey))
+                        .value
+                        ?.letters ??
+                    const LettersProfile(),
               ),
             ],
           ),

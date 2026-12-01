@@ -11,12 +11,14 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/loading_view.dart';
 import '../../core/widgets/pop_on_tap.dart';
 import '../../data/repositories/child_repository.dart';
+import '../../data/seed/sequences.dart';
 import '../boards/train_page.dart';
 import '../counting/train_widgets.dart';
 import 'emotions/emotions_game.dart';
 import 'game_progress_store.dart';
 import 'game_rules.dart';
 import 'game_type.dart';
+import 'sequence/sequence_cover.dart';
 import 'sorting/sorting_game.dart';
 
 /// Choix du jeu : une grande image par jeu et le niveau atteint par
@@ -33,11 +35,12 @@ class _GamesMenuScreenState extends ConsumerState<GamesMenuScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Images des jeux (dont celles en ligne du jeu des émotions) mises en
+    // Images des jeux (dont celles en ligne : émotions, séquences) mises en
     // cache tout de suite : elles resteront visibles sans Internet.
     precachePictograms(context, [
       for (final game in GameType.menuGames) ?game.cover,
       ...emotionNetworkImages,
+      ...sequenceNetworkImages,
     ]);
   }
 
@@ -160,6 +163,8 @@ class _GameStation extends StatelessWidget {
                     ),
                     child: cover != null
                         ? PictogramImage(cover)
+                        : game == GameType.sequence
+                        ? const SequenceCover()
                         : const _SortingCover(),
                   ),
                   const SizedBox(width: 14),
@@ -183,7 +188,7 @@ class _GameStation extends StatelessWidget {
                           runSpacing: 8,
                           children: [
                             for (var l = 1; l <= GameRules.maxLevel; l++)
-                              _LevelPill(
+                              GameLevelPill(
                                 level: l,
                                 unlocked: l <= level,
                                 color: accent,
@@ -204,8 +209,10 @@ class _GameStation extends StatelessWidget {
   }
 }
 
-class _LevelPill extends StatelessWidget {
-  const _LevelPill({
+/// Un niveau d'un jeu : son numéro, ou un cadenas s'il n'est pas débloqué.
+class GameLevelPill extends StatelessWidget {
+  const GameLevelPill({
+    super.key,
     required this.level,
     required this.unlocked,
     required this.color,

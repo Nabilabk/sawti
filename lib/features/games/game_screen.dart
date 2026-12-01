@@ -84,9 +84,11 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   GameQuestion get _question => widget.questions[_index];
 
   /// Les réponses sont gardées dans les progrès : émotions trouvées ou
-  /// ratées, nombres réussis ou à retravailler.
+  /// ratées, nombres et lettres réussis ou à retravailler.
   bool get _keepsAnswers =>
-      widget.game == GameType.emotions || widget.game.isCounting;
+      widget.game == GameType.emotions ||
+      widget.game.isCounting ||
+      widget.game.isLetters;
 
   @override
   void initState() {

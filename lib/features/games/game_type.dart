@@ -3,18 +3,27 @@ import 'package:flutter/material.dart';
 /// Les jeux. [id] est le nom enregistré dans les progrès
 /// (`children/{childId}/progress`, champ `nom`) et le nom de la route.
 ///
-/// Les 4 premiers sont dans le menu « Jeux » ; les 3 derniers
-/// ([isCounting]) dans l'espace « Compter ».
+/// Ceux du menu « Jeux », puis ceux des espaces « Compter »
+/// ([isCounting]) et « Lettres » ([isLetters]).
 enum GameType {
   emotions('emotions', Icons.mood_rounded, 'assets/pictograms/content.png'),
   memory('memoire', Icons.style_rounded, 'assets/pictograms/jouer.png'),
   imageWord('image_mot', Icons.abc_rounded, 'assets/pictograms/manger.png'),
   sorting('tri', Icons.category_rounded, null),
+  sequence('sequence', Icons.format_list_numbered_rounded, null),
   howMany('combien', Icons.help_outline_rounded, null, isCounting: true),
   showMe('montre_moi', Icons.touch_app_rounded, null, isCounting: true),
-  basket('panier', Icons.shopping_basket_rounded, null, isCounting: true);
+  basket('panier', Icons.shopping_basket_rounded, null, isCounting: true),
+  findLetter('trouve_lettre', Icons.hearing_rounded, null, isLetters: true),
+  firstLetter('premiere_lettre', Icons.abc_rounded, null, isLetters: true);
 
-  const GameType(this.id, this.icon, this.cover, {this.isCounting = false});
+  const GameType(
+    this.id,
+    this.icon,
+    this.cover, {
+    this.isCounting = false,
+    this.isLetters = false,
+  });
 
   final String id;
   final IconData icon;
@@ -25,13 +34,20 @@ enum GameType {
   /// Un jeu de l'espace « Compter » (progrès de type `compter`).
   final bool isCounting;
 
+  /// Un jeu de l'espace « Lettres » (progrès de type `lettres`).
+  final bool isLetters;
+
   /// Les jeux du menu « Jeux ».
   static List<GameType> get menuGames =>
-      values.where((game) => !game.isCounting).toList();
+      values.where((game) => !game.isCounting && !game.isLetters).toList();
 
   /// Les jeux de l'espace « Compter ».
   static List<GameType> get countingGames =>
       values.where((game) => game.isCounting).toList();
+
+  /// Les jeux de l'espace « Lettres ».
+  static List<GameType> get lettersGames =>
+      values.where((game) => game.isLetters).toList();
 
   /// Clé de traduction du nom du jeu (module `games`).
   String get titleKey => 'games.titles.$id';

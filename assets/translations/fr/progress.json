@@ -25,7 +25,10 @@
     "tri": "Tri couleurs et formes",
     "combien": "Compter : Combien ?",
     "montre_moi": "Compter : Montre-moi",
-    "panier": "Compter : Remplis le wagon"
+    "panier": "Compter : Remplis le wagon",
+    "sequence": "Remets dans l'ordre",
+    "trouve_lettre": "Lettres : Trouve la lettre",
+    "premiere_lettre": "Lettres : Par quelle lettre ?"
   },
   "exportPdf": "Exporter en PDF",
   "exportError": "Export impossible. Réessayez.",
@@ -45,7 +48,8 @@
     "jeu": "Jeux",
     "histoire": "Histoires",
     "bonus": "Objectifs",
-    "compter": "Compter"
+    "compter": "Compter",
+    "lettres": "Lettres"
   },
   "pdfGoals": "Objectifs de la semaine",
   "pdfNoGoals": "Aucun objectif cette semaine.",

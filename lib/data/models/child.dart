@@ -1,4 +1,5 @@
 import 'counting_profile.dart';
+import 'letters_profile.dart';
 
 /// Un enfant suivi par un parent. Stocké dans Firestore sous
 /// `parents/{parentId}/children/{id}`.
@@ -15,6 +16,7 @@ class Child {
     this.avatar = '',
     this.favoriteColor = '',
     this.counting = const CountingProfile(),
+    this.letters = const LettersProfile(),
     this.parents = const [],
     this.parentNames = const {},
   });
@@ -55,6 +57,9 @@ class Child {
   /// Réglages et progrès de l'espace « Compter » (champ `compter`).
   final CountingProfile counting;
 
+  /// Progrès de l'espace « Lettres » (champ `lettres`).
+  final LettersProfile letters;
+
   /// Uid des autres parents (co-parents) qui ont les mêmes droits que le
   /// parent qui a créé la fiche (champ `parents`). Ils rejoignent l'enfant
   /// avec un code ; chacun garde son propre code PIN sur son téléphone.
@@ -78,6 +83,7 @@ class Child {
     String? avatar,
     String? favoriteColor,
     CountingProfile? counting,
+    LettersProfile? letters,
     List<String>? parents,
     Map<String, String>? parentNames,
   }) {
@@ -93,6 +99,7 @@ class Child {
       avatar: avatar ?? this.avatar,
       favoriteColor: favoriteColor ?? this.favoriteColor,
       counting: counting ?? this.counting,
+      letters: letters ?? this.letters,
       parents: parents ?? this.parents,
       parentNames: parentNames ?? this.parentNames,
     );
@@ -109,6 +116,7 @@ class Child {
       'niveauxJeux': gameLevels,
       'profil': {'avatar': avatar, 'couleurPreferee': favoriteColor},
       'compter': counting.toMap(),
+      'lettres': letters.toMap(),
       'parents': parents,
       'parentsNoms': parentNames,
     };
@@ -143,6 +151,7 @@ class Child {
           ? profil['couleurPreferee'] as String? ?? ''
           : '',
       counting: CountingProfile.fromMap(map['compter']),
+      letters: LettersProfile.fromMap(map['lettres']),
       parents: parents.whereType<String>().toList(),
       parentNames: {
         if (names is Map)

@@ -6,6 +6,7 @@ import '../../app/parent_theme.dart';
 import '../../core/pictogram_image.dart';
 import '../../data/models/child.dart';
 import '../../data/models/counting_profile.dart';
+import '../../data/models/letters_profile.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/pictogram_repository.dart';
 import 'counting.dart';
@@ -175,25 +176,70 @@ class CountingProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (profile.streaks.isEmpty) {
+    List<String> text(List<int> numbers) => [for (final n in numbers) '$n'];
+    return StreakProgressCard(
+      keys: 'games.counting.parent',
+      mastered: text(profile.mastered),
+      learning: text(profile.learning),
+      toRework: text(profile.toRework),
+    );
+  }
+}
+
+/// Les lettres maîtrisées, en cours et à retravailler (statistiques).
+class LettersProgressCard extends StatelessWidget {
+  const LettersProgressCard({super.key, required this.profile});
+
+  final LettersProfile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreakProgressCard(
+      keys: 'games.letters.parent',
+      mastered: profile.mastered,
+      learning: profile.learning,
+      toRework: profile.toRework,
+    );
+  }
+}
+
+/// Trois listes (maîtrisés, en cours, à retravailler) avec les textes de
+/// [keys] (`games.counting.parent` ou `games.letters.parent`).
+class StreakProgressCard extends StatelessWidget {
+  const StreakProgressCard({
+    super.key,
+    required this.keys,
+    required this.mastered,
+    required this.learning,
+    required this.toRework,
+  });
+
+  final String keys;
+  final List<String> mastered;
+  final List<String> learning;
+  final List<String> toRework;
+
+  @override
+  Widget build(BuildContext context) {
+    if (mastered.isEmpty && learning.isEmpty && toRework.isEmpty) {
       return ParentCard(
         child: Text(
-          'games.counting.parent.noProgress'.tr(),
+          '$keys.noProgress'.tr(),
           style: ParentTheme.body(14, color: ParentColors.textMuted),
         ),
       );
     }
-    Widget line(String key, List<int> numbers, Color fg, Color bg) => Padding(
+    Widget line(String key, List<String> items, Color fg, Color bg) => Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            key.tr(args: ['${numbers.length}']),
+            key.tr(args: ['${items.length}']),
             style: ParentTheme.body(14, weight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
-          if (numbers.isEmpty)
+          if (items.isEmpty)
             Text(
               '—',
               style: ParentTheme.body(14, color: ParentColors.textMuted),
@@ -203,7 +249,7 @@ class CountingProgressCard extends StatelessWidget {
               spacing: 6,
               runSpacing: 6,
               children: [
-                for (final n in numbers)
+                for (final item in items)
                   Container(
                     constraints: const BoxConstraints(minWidth: 36),
                     padding: const EdgeInsets.symmetric(
@@ -215,7 +261,7 @@ class CountingProgressCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
-                      '$n',
+                      item,
                       textAlign: TextAlign.center,
                       style: ParentTheme.body(
                         15,
@@ -235,25 +281,25 @@ class CountingProgressCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           line(
-            'games.counting.parent.mastered',
-            profile.mastered,
+            '$keys.mastered',
+            mastered,
             ParentColors.green,
             ParentColors.greenSoft,
           ),
           line(
-            'games.counting.parent.learning',
-            profile.learning,
+            '$keys.learning',
+            learning,
             ParentColors.ink,
             ParentColors.accentSoft,
           ),
           line(
-            'games.counting.parent.toRework',
-            profile.toRework,
+            '$keys.toRework',
+            toRework,
             ParentColors.amber,
             ParentColors.amberSoft,
           ),
           Text(
-            'games.counting.parent.reworkHint'.tr(),
+            '$keys.reworkHint'.tr(),
             style: ParentTheme.body(13, color: ParentColors.textMuted),
           ),
         ],

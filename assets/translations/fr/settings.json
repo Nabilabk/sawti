@@ -17,14 +17,18 @@
   "mood_checkin": "Comment je me sens ? (chaque jour)",
   "lock_mode": "Mode verrouillé",
   "lock_mode_hint": "Plein écran. Pour sortir : appui long de 3 secondes sur le cadenas.",
-    "theme_mode": "Thème",
+  "theme_mode": "Thème",
   "theme_auto": "Automatique",
   "theme_light": "Toujours clair",
   "theme_dark": "Toujours sombre",
   "light_from": "Thème clair à partir de",
   "dark_from": "Thème sombre à partir de",
-    "section_sound": "Son et voix",
+  "section_sound": "Son et voix",
   "section_display": "Affichage",
   "section_child": "Pour l'enfant",
-  "section_calm": "Coin calme"
+  "section_calm": "Coin calme",
+  "no_voice_title_ar": "Pas de voix arabe sur ce téléphone",
+  "no_voice_title_fr": "Pas de voix française sur ce téléphone",
+  "no_voice_hint": "L'app ne peut pas lire les mots dans la langue de l'enfant. Installez cette voix dans les paramètres du téléphone (Synthèse vocale), ou un moteur vocal comme eSpeak NG. Vous pouvez aussi enregistrer votre voix sur les pictogrammes.",
+  "no_voice_retry": "Vérifier à nouveau"
 }
