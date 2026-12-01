@@ -1,4 +1,4 @@
-import 'dart:math' show pi, sin;
+import 'dart:math' show min, pi, sin;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -32,7 +32,7 @@ const _green = _TileColors(Color(0xFFDDF3DD), Color(0xFF3E9A5A));
 const _pink = _TileColors(Color(0xFFFBE1EA), Color(0xFFC8577E));
 const _purple = _TileColors(Color(0xFFEDE4FA), Color(0xFF7E5BC2));
 
-/// Accueil enfant : un paysage doux, la mascotte de l'enfant, quatre
+/// Accueil enfant : un paysage doux, la mascotte de l'enfant, de
 /// grandes cartes colorées et un petit bouton parent.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -72,6 +72,12 @@ class HomeScreen extends ConsumerWidget {
         icon: Icons.onetwothree_rounded,
         colors: _purple,
         onTap: () => context.go(AppRoutes.counting),
+      ),
+      _HomeCard(
+        label: 'games.letters.title'.tr(),
+        icon: Icons.abc_rounded,
+        colors: _blue,
+        onTap: () => context.go(AppRoutes.letters),
       ),
       _HomeCard(
         label: 'boards.title'.tr(),
@@ -140,16 +146,33 @@ class HomeScreen extends ConsumerWidget {
                         builder: (context, orientation) {
                           final isPortrait =
                               orientation == Orientation.portrait;
-                          return Flex(
-                            direction: isPortrait
-                                ? Axis.vertical
-                                : Axis.horizontal,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                          // Sept cartes sur une seule ligne seraient trop
+                          // petites : 2 par ligne debout, 4 couché.
+                          final perRow = isPortrait ? 2 : 4;
+                          return Column(
                             children: [
-                              for (var i = 0; i < cards.length; i++) ...[
-                                if (i > 0)
-                                  const SizedBox(width: 24, height: 24),
-                                Expanded(child: cards[i]),
+                              for (
+                                var row = 0;
+                                row < cards.length;
+                                row += perRow
+                              ) ...[
+                                if (row > 0) const SizedBox(height: 16),
+                                Expanded(
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (
+                                        var i = row;
+                                        i < min(row + perRow, cards.length);
+                                        i++
+                                      ) ...[
+                                        if (i > row) const SizedBox(width: 16),
+                                        Expanded(child: cards[i]),
+                                      ],
+                                    ],
+                                  ),
+                                ),
                               ],
                             ],
                           );

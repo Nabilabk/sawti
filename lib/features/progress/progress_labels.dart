@@ -27,7 +27,9 @@ String activityLabel(Progress progress) {
 /// du jeu traduit, le nom de la routine ou le titre de l'histoire.
 String goalTargetLabel(String type, String target) {
   if (target.isEmpty) return 'goals.any.$type'.tr();
-  return type == progressTypeGame || type == progressTypeCounting
+  return type == progressTypeGame ||
+          type == progressTypeCounting ||
+          type == progressTypeLetters
       ? gameLabel(target)
       : target;
 }

@@ -18,6 +18,7 @@ import 'package:autism_app/core/localization/module_asset_loader.dart';
 import 'package:autism_app/data/models/agenda_event.dart';
 import 'package:autism_app/data/models/child.dart';
 import 'package:autism_app/data/models/choice_board.dart';
+import 'package:autism_app/data/models/letters_profile.dart';
 import 'package:autism_app/data/models/pictogram.dart';
 import 'package:autism_app/data/models/pictogram_category.dart';
 import 'package:autism_app/data/models/routine.dart';
@@ -33,6 +34,7 @@ import 'package:autism_app/data/repositories/progress_repository.dart';
 import 'package:autism_app/data/repositories/routine_repository.dart';
 import 'package:autism_app/data/repositories/sentence_repository.dart';
 import 'package:autism_app/data/repositories/story_repository.dart';
+import 'package:autism_app/data/routines_data.dart';
 import 'package:autism_app/data/seed/stories.dart';
 import 'package:autism_app/data/sentence_words.dart';
 import 'package:autism_app/features/agenda/my_week_screen.dart';
@@ -51,9 +53,16 @@ import 'package:autism_app/features/games/game_strings.dart';
 import 'package:autism_app/features/games/game_type.dart';
 import 'package:autism_app/features/games/games_menu_screen.dart';
 import 'package:autism_app/features/games/memory/memory_game_screen.dart';
+import 'package:autism_app/features/games/sequence/sequence_game.dart';
+import 'package:autism_app/features/games/sequence/sequence_game_screen.dart';
+import 'package:autism_app/features/games/sequence/sequence_picker.dart';
 import 'package:autism_app/features/games/sorting/sorting_game.dart';
 import 'package:autism_app/features/games/sorting/sorting_game_screen.dart';
 import 'package:autism_app/features/games/widgets/game_widgets.dart';
+import 'package:autism_app/features/home/home_screen.dart';
+import 'package:autism_app/features/letters/letters_discover_screen.dart';
+import 'package:autism_app/features/letters/letters_games.dart';
+import 'package:autism_app/features/letters/letters_space_screen.dart';
 import 'package:autism_app/features/parent/add_pictogram_screen.dart';
 import 'package:autism_app/features/parent/category_widgets.dart';
 import 'package:autism_app/features/schedule/schedule_screen.dart';
@@ -137,6 +146,7 @@ void main() {
     required Size size,
     String locale = 'fr',
     bool connected = true,
+    bool settle = true,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -279,7 +289,12 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 50));
     }
-    await tester.pumpAndSettle();
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      // Images en ligne : leur attente tourne sans fin en test.
+      await tester.pump(const Duration(milliseconds: 300));
+    }
     final context = tester.element(find.byWidget(screen));
     await tester.runAsync(() async {
       for (final image in {...assets, 'assets/avatars/chat.png'}) {
@@ -287,7 +302,11 @@ void main() {
         await precacheImage(AssetImage(image), context, onError: (_, _) {});
       }
     });
-    await tester.pumpAndSettle();
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
   }
 
   Future<void> shot(WidgetTester tester, String name) async {
@@ -680,7 +699,11 @@ void main() {
         final id = '${locale}_$name';
         await pump(tester, const GamesMenuScreen(), size: size, locale: locale);
         expect(tester.takeException(), isNull, reason: id);
-        expect(find.byIcon(Icons.lock_rounded), findsNWidgets(8));
+        // Niveaux 2 et 3 de chaque jeu : pas encore débloqués.
+        expect(
+          find.byIcon(Icons.lock_rounded),
+          findsNWidgets(2 * GameType.menuGames.length),
+        );
         await shot(tester, 'jeux_$id');
 
         await pump(
@@ -742,6 +765,64 @@ void main() {
             ),
           ),
           (
+            'sequence_choix',
+            SequencePicker(
+              routines: [RoutineSequence.from(morningRoutine, pictograms)!],
+              onPick: (_) {},
+              onBack: () {},
+            ),
+          ),
+          (
+            'sequence',
+            SequenceGameScreen(
+              level: 3,
+              strings: strings,
+              rounds: buildSequenceRounds(
+                level: 3,
+                random: Random(1),
+                routine: RoutineSequence.from(morningRoutine, pictograms),
+              ),
+              onReplay: () {},
+              onBack: () {},
+            ),
+          ),
+          ('lettres_accueil', const HomeScreen()),
+          ('lettres', const LettersSpaceScreen()),
+          ('lettres_decouvrir', const LettersDiscoverScreen()),
+          (
+            'lettres_trouve',
+            GameScreen(
+              game: GameType.findLetter,
+              level: 3,
+              strings: strings,
+              questions: buildFindLetterQuestions(
+                level: 3,
+                profile: const LettersProfile(),
+                strings: strings,
+                random: Random(1),
+              ),
+              onReplay: () {},
+              onBack: () {},
+            ),
+          ),
+          (
+            'lettres_premiere',
+            GameScreen(
+              game: GameType.firstLetter,
+              level: 3,
+              strings: strings,
+              questions: buildFirstLetterQuestions(
+                level: 3,
+                profile: const LettersProfile(),
+                pictograms: pictograms,
+                strings: strings,
+                random: Random(4),
+              ),
+              onReplay: () {},
+              onBack: () {},
+            ),
+          ),
+          (
             'fin',
             Builder(
               builder: (context) => Scaffold(
@@ -760,7 +841,22 @@ void main() {
             ),
           ),
         ]) {
-          await pump(tester, screen, size: size, locale: locale);
+          await pump(
+            tester,
+            screen,
+            size: size,
+            locale: locale,
+            settle: !game.startsWith('lettres'),
+          );
+          if (game == 'lettres_decouvrir') {
+            // Les textes de l'enfant se chargent.
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 100)),
+            );
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 300));
+            expect(find.byType(LetterGlyph), findsWidgets, reason: id);
+          }
           expect(tester.takeException(), isNull, reason: '$game $id');
           await shot(tester, 'jeux_${game}_$id');
         }

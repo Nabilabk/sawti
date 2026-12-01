@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/pictogram_image.dart';
 import '../../core/time_of_day.dart';
 import '../../core/tts_service.dart';
+import '../../core/widgets/missing_voice_card.dart';
 import '../../data/models/sensory_settings.dart';
 import '../../data/pictograms_data.dart';
 import '../calm/calm_strategies.dart';
@@ -78,6 +79,9 @@ class SettingsScreen extends ConsumerWidget {
                   icon: Icons.volume_up_rounded,
                   title: 'settings.section_sound'.tr(),
                   children: [
+                    const MissingVoiceCard(
+                      padding: EdgeInsets.only(bottom: 12),
+                    ),
                     _SwitchRow(
                       title: 'settings.sound'.tr(),
                       value: settings.sonActive,

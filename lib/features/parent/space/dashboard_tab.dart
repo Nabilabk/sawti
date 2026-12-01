@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/parent_theme.dart';
 import '../../../app/router.dart';
 import '../../../core/pictogram_image.dart';
+import '../../../core/widgets/missing_voice_card.dart';
 import '../../../data/models/child.dart';
 import '../../../data/models/pictogram.dart';
 import '../../../data/models/progress.dart';
@@ -72,6 +73,8 @@ class DashboardTab extends ConsumerWidget {
             style: ParentTheme.body(15, color: ParentColors.textMuted),
           ),
         const SizedBox(height: 20),
+        if (child != null)
+          const MissingVoiceCard(padding: EdgeInsets.only(bottom: 20)),
         if (childrenAsync.isLoading && child == null)
           const Padding(
             padding: EdgeInsets.all(32),

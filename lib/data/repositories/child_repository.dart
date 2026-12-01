@@ -221,6 +221,14 @@ class ChildRepository {
     ]);
   }
 
+  /// Les réussites de suite de chaque lettre, après une partie de
+  /// « Lettres ».
+  Future<void> saveLetterStreaks(String childId, Map<String, int> streaks) {
+    return _sync.write([
+      WriteOp.update(_childPath(childId), {'lettres.series': streaks}),
+    ]);
+  }
+
   /// Modifie le prénom, l'âge, la langue et la photo. Les autres champs
   /// (comme la liste des thérapeutes) ne sont pas touchés.
   Future<void> updateProfile(Child child) {

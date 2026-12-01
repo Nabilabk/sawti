@@ -9,7 +9,8 @@ plugins {
 
 android {
     namespace = "com.autismapp.autism_app"
-    compileSdk = flutter.compileSdkVersion
+    // 37 au minimum pour flutter_local_notifications.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

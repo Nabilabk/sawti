@@ -46,6 +46,8 @@ import '../features/parent/co_parents_screen.dart';
 import '../features/counting/counting_space_screen.dart';
 import '../features/counting/discover_screen.dart';
 import '../features/calm/thermometer_screen.dart';
+import '../features/letters/letters_discover_screen.dart';
+import '../features/letters/letters_space_screen.dart';
 import '../features/mood/mood_checkin_screen.dart';
 
 /// Chemins de navigation de l'application.
@@ -80,6 +82,16 @@ class AppRoutes {
   /// Une partie d'un jeu de compter ([GameType.isCounting]).
   static String playCounting(GameType game, int level) =>
       '/counting/${game.id}?level=$level';
+
+  /// Espace « Lettres ».
+  static const String letters = '/letters';
+
+  /// « Découvrir » les lettres de l'alphabet.
+  static const String lettersDiscover = '/letters/discover';
+
+  /// Une partie d'un jeu de lettres ([GameType.isLetters]).
+  static String playLetters(GameType game, int level) =>
+      '/letters/${game.id}?level=$level';
 
   /// « Ma semaine » : l'agenda de la semaine côté enfant.
   static const String myWeek = '/schedule/week';
@@ -239,6 +251,31 @@ final routerProvider = Provider<GoRouter>((ref) {
                         true
                     ? null
                     : AppRoutes.counting,
+                builder: (context, state) => GamePlayScreen(
+                  game: GameType.fromId(state.pathParameters['game']!)!,
+                  level:
+                      int.tryParse(state.uri.queryParameters['level'] ?? '') ??
+                      1,
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'letters',
+            builder: (context, state) => const LettersSpaceScreen(),
+            routes: [
+              GoRoute(
+                path: 'discover',
+                builder: (context, state) => const LettersDiscoverScreen(),
+              ),
+              GoRoute(
+                path: ':game',
+                redirect: (context, state) =>
+                    GameType.fromId(state.pathParameters['game'] ?? '')
+                            ?.isLetters ==
+                        true
+                    ? null
+                    : AppRoutes.letters,
                 builder: (context, state) => GamePlayScreen(
                   game: GameType.fromId(state.pathParameters['game']!)!,
                   level:
