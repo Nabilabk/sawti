@@ -13,24 +13,12 @@ import '../../core/widgets/child_avatar.dart';
 import '../../core/widgets/pop_on_tap.dart';
 import '../../data/child_profile.dart';
 import '../../data/models/child.dart';
+import '../../data/models/home_layout.dart';
 import '../../data/repositories/child_repository.dart';
 import '../mood/mood_checkin_screen.dart';
 import '../parent/lock/parent_lock_button.dart';
 import '../settings/settings_provider.dart';
-
-/// Couleurs d'une carte de l'accueil : fond pastel et icône.
-class _TileColors {
-  const _TileColors(this.background, this.icon);
-
-  final Color background;
-  final Color icon;
-}
-
-const _blue = _TileColors(Color(0xFFDCEBFA), Color(0xFF4A86C5));
-const _yellow = _TileColors(Color(0xFFFFF1C9), Color(0xFFD99A00));
-const _green = _TileColors(Color(0xFFDDF3DD), Color(0xFF3E9A5A));
-const _pink = _TileColors(Color(0xFFFBE1EA), Color(0xFFC8577E));
-const _purple = _TileColors(Color(0xFFEDE4FA), Color(0xFF7E5BC2));
+import 'home_cards.dart';
 
 /// Accueil enfant : un paysage doux, la mascotte de l'enfant, de
 /// grandes cartes colorées et un petit bouton parent.
@@ -42,49 +30,19 @@ class HomeScreen extends ConsumerWidget {
     final language = context.locale.languageCode;
     final locked = ref.watch(settingsProvider.select((s) => s.modeVerrouille));
 
+    // Les cartes choisies par le parent (« Accueil de l'enfant »), dans son
+    // ordre. ref.watch : un changement du parent s'applique aussitôt.
+    final layout =
+        ref.watch(selectedChildProvider)?.homeLayout ?? const HomeLayout();
+
     final cards = [
-      _HomeCard(
-        label: 'common.communicate'.tr(),
-        icon: Icons.record_voice_over_rounded,
-        colors: _blue,
-        onTap: () => context.go(AppRoutes.communication),
-      ),
-      _HomeCard(
-        label: 'common.myDay'.tr(),
-        icon: Icons.wb_sunny_rounded,
-        colors: _yellow,
-        onTap: () => context.go(AppRoutes.schedule),
-      ),
-      _HomeCard(
-        label: 'games.title'.tr(),
-        icon: Icons.extension_rounded,
-        colors: _green,
-        onTap: () => context.go(AppRoutes.games),
-      ),
-      _HomeCard(
-        label: 'stories.title'.tr(),
-        icon: Icons.menu_book_rounded,
-        colors: _pink,
-        onTap: () => context.go(AppRoutes.stories),
-      ),
-      _HomeCard(
-        label: 'games.counting.title'.tr(),
-        icon: Icons.onetwothree_rounded,
-        colors: _purple,
-        onTap: () => context.go(AppRoutes.counting),
-      ),
-      _HomeCard(
-        label: 'games.letters.title'.tr(),
-        icon: Icons.abc_rounded,
-        colors: _blue,
-        onTap: () => context.go(AppRoutes.letters),
-      ),
-      _HomeCard(
-        label: 'boards.title'.tr(),
-        icon: Icons.dashboard_customize_rounded,
-        colors: _yellow,
-        onTap: () => context.go(AppRoutes.boards),
-      ),
+      for (final card in layout.visible)
+        _HomeCard(
+          label: homeCardInfo(card).labelKey.tr(),
+          icon: homeCardInfo(card).icon,
+          colors: homeCardColors(card),
+          onTap: () => context.go(homeCardInfo(card).route),
+        ),
     ];
 
     // Mode verrouillé : le bouton retour du téléphone ne quitte pas l'app.
@@ -146,9 +104,11 @@ class HomeScreen extends ConsumerWidget {
                         builder: (context, orientation) {
                           final isPortrait =
                               orientation == Orientation.portrait;
-                          // Sept cartes sur une seule ligne seraient trop
-                          // petites : 2 par ligne debout, 4 couché.
-                          final perRow = isPortrait ? 2 : 4;
+                          // Nombre choisi par le parent, sinon automatique :
+                          // 2 par ligne debout, 4 couché.
+                          final perRow = layout.perRow != 0
+                              ? layout.perRow
+                              : (isPortrait ? 2 : 4);
                           return Column(
                             children: [
                               for (
@@ -202,7 +162,7 @@ class _HomeCard extends ConsumerWidget {
 
   final String label;
   final IconData icon;
-  final _TileColors colors;
+  final HomeCardColors colors;
   final VoidCallback onTap;
 
   @override

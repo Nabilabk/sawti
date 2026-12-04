@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/parent/home_layout_screen.dart';
 import '../core/widgets/offline_banner.dart';
 import '../data/models/routine.dart';
 import '../data/models/story.dart';
@@ -176,6 +177,9 @@ class AppRoutes {
 
   /// Thérapeutes de l'enfant actif (invitation par code, retrait).
   static const String therapists = '/parent/therapists';
+
+  /// Écran parent « Accueil de l'enfant ».
+  static const String homeLayout = '/parent/home-layout';
 }
 
 /// Les écrans sont des sous-routes de l'accueil : le bouton retour
@@ -402,6 +406,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: 'agenda',
                 builder: (context, state) =>
                     const ParentSpace(child: AgendaParentScreen()),
+              ),
+              GoRoute(
+                path: 'home-layout',
+                builder: (context, state) =>
+                    const ParentSpace(child: HomeLayoutScreen()),
               ),
               GoRoute(
                 path: 'progress',

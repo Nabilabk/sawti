@@ -94,5 +94,34 @@
     "soir": "Soir",
     "ecole": "Départ à l'école",
     "bain": "Bain"
+  },
+    "homeLayout": {
+    "open": "Accueil de l'enfant",
+    "title": "Accueil de {}",
+    "preview": "Aperçu",
+    "shown": "{} / {} affichées",
+    "intro": "Voici ce que {} voit sur son accueil. Chaque changement s'applique tout de suite.",
+    "presets": "Préréglages",
+    "beginner": "Débutant",
+    "intermediate": "Intermédiaire",
+    "complete": "Complet",
+    "cardsCount": "{} cartes",
+    "perRow": "Cartes par ligne",
+    "perRowHint": "Moins de cartes par ligne = des cartes plus grandes. « Auto » : 2 debout, 4 couché.",
+    "auto": "Auto",
+    "list": "Les cartes",
+    "listHint": "Glissez ⋮⋮ pour changer l'ordre ; l'interrupteur affiche ou masque la carte.",
+    "visible": "Affichée",
+    "hiddenLabel": "Masquée",
+    "lastCard": "Au moins une carte doit rester visible.",
+    "drag": "Déplacer",
+    "noChild": "Ajoutez d'abord un enfant.",
+    "saveError": "Enregistrement impossible. Réessayez.",
+    "names": {
+      "calm": "Coin calme",
+      "myWeek": "Ma semaine",
+      "firstThen": "D'abord / Ensuite",
+      "choice": "Je choisis"
+    }
   }
 }
