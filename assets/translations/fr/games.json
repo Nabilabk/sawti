@@ -12,7 +12,9 @@
     "panier": "Remplis le wagon",
     "sequence": "Remets dans l'ordre",
     "trouve_lettre": "Trouve la lettre",
-    "premiere_lettre": "Par quelle lettre ?"
+    "premiere_lettre": "Par quelle lettre ?",
+    "range_mots": "Range les mots",
+    "sons": "Les sons"
   },
   "level": "Niveau {level}",
   "level_locked": "Niveau {level} : pas encore débloqué",
@@ -182,7 +184,8 @@
     "station": {
       "discover": "Les {count} lettres de l'alphabet",
       "trouve_lettre": "Écoute et touche la lettre",
-      "premiere_lettre": "Regarde l'image et trouve la lettre"
+      "premiere_lettre": "Regarde l'image et trouve la lettre",
+      "trace": "Trace les lettres et les chiffres avec le doigt"
     },
     "find": "Écoute et touche la bonne lettre",
     "find_say": "Touche la lettre {name}",
@@ -200,6 +203,35 @@
       "learning": "En cours ({})",
       "toRework": "À retravailler ({})",
       "reworkHint": "Maîtrisée : trouvée du premier coup 3 fois de suite. Les lettres à retravailler reviennent plus souvent dans les jeux."
+    },
+    "trace": "J'écris",
+    "trace_letters": "Lettres",
+    "trace_digits": "Chiffres",
+    "trace_hint": "Suis les points avec le doigt, en commençant par le rond vert.",
+    "trace_restart": "Recommencer"
+  },
+  "words": {
+    "instruction": "Range les mots pour faire la phrase"
+  },
+  "sounds": {
+    "instruction": "Écoute. Qu'est-ce que c'est ?",
+    "unavailable": "Le jeu des sons a besoin du son : demande à papa ou maman.",
+    "names": {
+      "chien": "le chien",
+      "chat": "le chat",
+      "voiture": "la voiture",
+      "pluie": "la pluie",
+      "telephone": "le téléphone",
+      "eau": "l'eau",
+      "vache": "la vache",
+      "mouton": "le mouton",
+      "coq": "le coq",
+      "cheval": "le cheval",
+      "oiseau": "l'oiseau",
+      "canard": "le canard",
+      "train": "le train",
+      "cloche": "la cloche",
+      "bebe": "le bébé"
     }
   }
 }

@@ -21,12 +21,16 @@
     "routine": "Routine",
     "jeu": "Jeu",
     "histoire": "Histoire",
-    "compter": "Compter"
+    "compter": "Compter",
+    "lettres": "Lettres",
+    "sequence": "Remets dans l'ordre"
   },
   "any": {
     "routine": "N'importe quelle routine",
     "jeu": "N'importe quel jeu",
     "histoire": "N'importe quelle histoire",
-    "compter": "N'importe quel jeu de compter"
+    "compter": "N'importe quel jeu de compter",
+    "lettres": "N'importe quel jeu de lettres",
+    "sequence": "Une partie de « Remets dans l'ordre »"
   }
 }

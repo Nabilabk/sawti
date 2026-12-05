@@ -6,12 +6,18 @@ const String goalTypeRoutine = progressTypeRoutine;
 const String goalTypeGame = progressTypeGame;
 const String goalTypeStory = progressTypeStory;
 const String goalTypeCounting = progressTypeCounting;
+const String goalTypeLetters = progressTypeLetters;
+
+/// « Remets dans l'ordre » : une partie du jeu `sequence` (type `jeu`).
+const String goalTypeSequence = 'sequence';
 
 const List<String> goalTypes = [
   goalTypeRoutine,
   goalTypeGame,
   goalTypeStory,
   goalTypeCounting,
+  goalTypeLetters,
+  goalTypeSequence,
 ];
 
 /// Étoiles bonus quand un objectif est atteint.
@@ -55,8 +61,16 @@ class Goal {
   double get ratio => count <= 0 ? 0 : (done / count).clamp(0.0, 1.0);
 
   /// Vrai si l'activité [progress] fait avancer cet objectif.
-  bool matches(Progress progress) =>
-      progress.type == type && (target.isEmpty || target == progress.name);
+  bool matches(Progress progress) => switch (type) {
+    goalTypeSequence =>
+      progress.type == progressTypeGame && progress.name == goalTypeSequence,
+    // « Range les mots » est un jeu, enregistré à part (`phrase-jeu`).
+    goalTypeGame =>
+      (progress.type == progressTypeGame ||
+              progress.type == progressTypeSentenceGame) &&
+          (target.isEmpty || target == progress.name),
+    _ => progress.type == type && (target.isEmpty || target == progress.name),
+  };
 
   Goal copyWith({String? type, String? target, int? count, int? done}) {
     return Goal(

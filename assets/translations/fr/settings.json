@@ -30,5 +30,7 @@
   "no_voice_title_ar": "Pas de voix arabe sur ce téléphone",
   "no_voice_title_fr": "Pas de voix française sur ce téléphone",
   "no_voice_hint": "L'app ne peut pas lire les mots dans la langue de l'enfant. Installez cette voix dans les paramètres du téléphone (Synthèse vocale), ou un moteur vocal comme eSpeak NG. Vous pouvez aussi enregistrer votre voix sur les pictogrammes.",
-  "no_voice_retry": "Vérifier à nouveau"
+  "no_voice_retry": "Vérifier à nouveau",
+  "write_tab": "Onglet « Écrire » dans Parler",
+  "write_tab_hint": "Un grand clavier pour écrire un mot, pour un enfant qui commence à lire."
 }

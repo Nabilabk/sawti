@@ -28,7 +28,9 @@
     "panier": "Compter : Remplis le wagon",
     "sequence": "Remets dans l'ordre",
     "trouve_lettre": "Lettres : Trouve la lettre",
-    "premiere_lettre": "Lettres : Par quelle lettre ?"
+    "premiere_lettre": "Lettres : Par quelle lettre ?",
+    "range_mots": "Range les mots",
+    "sons": "Les sons"
   },
   "exportPdf": "Exporter en PDF",
   "exportError": "Export impossible. Réessayez.",
@@ -49,7 +51,8 @@
     "histoire": "Histoires",
     "bonus": "Objectifs",
     "compter": "Compter",
-    "lettres": "Lettres"
+    "lettres": "Lettres",
+    "phrase-jeu": "Range les mots"
   },
   "pdfGoals": "Objectifs de la semaine",
   "pdfNoGoals": "Aucun objectif cette semaine.",

@@ -115,6 +115,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   Future<void> _speakInstruction() async {
     if (!mounted || _result != null) return;
+    final sound = _question.targetSound;
+    if (sound != null) {
+      // La consigne, puis le son à reconnaître.
+      final tts = ref.read(ttsServiceProvider);
+      await tts.speak(_question.spoken, widget.strings.language);
+      await tts.waitUntilDone();
+      if (!mounted || _result != null) return;
+      await ref.read(voicePlayerProvider).playGameSound(sound);
+      return;
+    }
     final voice = _question.targetVoice;
     if (voice != null && await ref.read(voicePlayerProvider).play(voice)) {
       return;

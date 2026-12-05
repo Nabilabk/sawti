@@ -227,6 +227,12 @@ class SettingsScreen extends ConsumerWidget {
                       value: settings.modeVerrouille,
                       onChanged: notifier.setModeVerrouille,
                     ),
+                    _SwitchRow(
+                      title: 'settings.write_tab'.tr(),
+                      subtitle: 'settings.write_tab_hint'.tr(),
+                      value: settings.ongletEcrire,
+                      onChanged: notifier.setOngletEcrire,
+                    ),
                   ],
                 ),
 
