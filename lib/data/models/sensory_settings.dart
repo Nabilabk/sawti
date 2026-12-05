@@ -76,6 +76,11 @@ class SensorySettings {
   /// qui ne lisent pas). La voix et TalkBack disent toujours le mot.
   final bool pictosSeuls;
 
+  /// Appareil partagé (école, centre, fratrie) : au démarrage, l'écran
+  /// « Qui es-tu ? » laisse chaque enfant choisir son avatar. Réglage de
+  /// l'appareil, pas d'un enfant.
+  final bool appareilPartage;
+
   const SensorySettings({
     this.sonActive = true,
     this.volume = 1.0,
@@ -92,6 +97,7 @@ class SensorySettings {
     this.policeFacile = false,
     this.tailleTexte = TailleTexte.normale,
     this.pictosSeuls = false,
+    this.appareilPartage = false,
   });
 
   /// Copie la fiche en changeant seulement certaines valeurs.
@@ -111,6 +117,7 @@ class SensorySettings {
     bool? policeFacile,
     TailleTexte? tailleTexte,
     bool? pictosSeuls,
+    bool? appareilPartage,
   }) {
     return SensorySettings(
       sonActive: sonActive ?? this.sonActive,
@@ -128,6 +135,7 @@ class SensorySettings {
       policeFacile: policeFacile ?? this.policeFacile,
       tailleTexte: tailleTexte ?? this.tailleTexte,
       pictosSeuls: pictosSeuls ?? this.pictosSeuls,
+      appareilPartage: appareilPartage ?? this.appareilPartage,
     );
   }
 
@@ -151,6 +159,7 @@ class SensorySettings {
     'policeFacile': policeFacile,
     'tailleTexte': tailleTexte.name,
     'pictosSeuls': pictosSeuls,
+    'appareilPartage': appareilPartage,
   };
 
   factory SensorySettings.fromMap(Map<String, dynamic> map) {
@@ -185,6 +194,7 @@ class SensorySettings {
         orElse: () => TailleTexte.normale,
       ),
       pictosSeuls: map['pictosSeuls'] as bool? ?? false,
+      appareilPartage: map['appareilPartage'] as bool? ?? false,
     );
   }
 }

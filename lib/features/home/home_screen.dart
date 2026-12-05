@@ -17,6 +17,7 @@ import '../../data/models/home_layout.dart';
 import '../../data/repositories/child_repository.dart';
 import '../mood/mood_checkin_screen.dart';
 import '../parent/lock/parent_lock_button.dart';
+import '../profile/who_are_you_screen.dart';
 import '../settings/settings_provider.dart';
 import 'home_cards.dart';
 
@@ -29,6 +30,7 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final language = context.locale.languageCode;
     final locked = ref.watch(settingsProvider.select((s) => s.modeVerrouille));
+    final shared = ref.watch(settingsProvider.select((s) => s.appareilPartage));
 
     // Les cartes choisies par le parent (« Accueil de l'enfant »), dans son
     // ordre. ref.watch : un changement du parent s'applique aussitôt.
@@ -66,6 +68,9 @@ class HomeScreen extends ConsumerWidget {
                         final actions = Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
+                            // Appareil partagé : appui long 3 s pour revenir
+                            // à « Qui es-tu ? ».
+                            if (shared) const SwitchChildButton(),
                             const _StarButton(),
                             ParentLockButton(
                               color: Theme.of(context).colorScheme.onSurface,
@@ -446,16 +451,16 @@ class _ChildLanguageButton extends ConsumerWidget {
   }
 }
 
-/// La salutation n'est dite qu'UNE fois par ouverture de l'app. Ce drapeau
-/// vit en dehors de l'écran : reconstruire l'accueil (par exemple quand la
-/// langue change en passant à l'espace parent) ne le remet pas à false.
-/// Il ne revient à false qu'au redémarrage de l'app.
-bool _greetedThisLaunch = false;
+/// L'enfant déjà salué : la salutation n'est dite qu'UNE fois par
+/// ouverture de l'app et par enfant (sur un appareil partagé, chaque
+/// enfant qui choisit son avatar est salué). Ce drapeau vit en dehors de
+/// l'écran : reconstruire l'accueil (par exemple quand la langue change en
+/// passant à l'espace parent) ne le remet pas à zéro.
+String? _greetedChildId;
 
-/// L'accueil a déjà été recouvert (par l'écran d'humeur) depuis
-/// l'ouverture de l'app. Global, comme le drapeau au-dessus : l'accueil
-/// est reconstruit quand la langue change.
-bool _moodShownThisLaunch = false;
+/// L'enfant pour qui l'écran d'humeur a déjà recouvert l'accueil depuis
+/// l'ouverture de l'app. Global, comme le drapeau au-dessus.
+String? _moodShownForChildId;
 
 /// Clé de traduction de la salutation selon le moment de la journée (même
 /// règle que la routine, voir time_of_day.dart). Avant 5 h, on dit
@@ -502,7 +507,7 @@ class _GreetingState extends ConsumerState<_Greeting>
   }
 
   void _speakOnce(Child child) {
-    if (_greetedThisLaunch) return;
+    if (_greetedChildId == child.id) return;
 
     // L'accueil est recouvert (écran d'humeur, espace parent…) : on ne
     // salue pas, mais on retient qu'il a été recouvert. ModalRoute.of fait
@@ -511,7 +516,7 @@ class _GreetingState extends ConsumerState<_Greeting>
       // Seul l'ecran d'humeur compte (pas la connexion, un dialogue,
       // l'espace parent...) : sinon on saluerait avant lui.
       if (GoRouter.of(context).state.uri.path.startsWith(AppRoutes.mood)) {
-        _moodShownThisLaunch = true;
+        _moodShownForChildId = child.id;
       }
       return;
     }
@@ -520,7 +525,7 @@ class _GreetingState extends ConsumerState<_Greeting>
     // MoodCheckInHost) : on attend qu'il soit passé, pour saluer en
     // arrivant sur l'accueil, dans les deux langues.
     final moodComing =
-        !_moodShownThisLaunch &&
+        _moodShownForChildId != child.id &&
         ref.read(settingsProvider).checkinHumeur &&
         MoodCheckIn.isDue(ref.read(sharedPreferencesProvider), child.id);
     if (moodComing) return;
@@ -533,7 +538,7 @@ class _GreetingState extends ConsumerState<_Greeting>
       return;
     }
 
-    _greetedThisLaunch = true;
+    _greetedChildId = child.id;
     // Le texte est fabriqué maintenant, quand la bonne langue est prête.
     final text = _greetingKey().tr(args: [child.firstName]);
     WidgetsBinding.instance.addPostFrameCallback((_) {

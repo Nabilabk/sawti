@@ -84,5 +84,9 @@
   "color_preview_dark": "Le soir",
   "color_ok": "Choisir",
   "color_soft_note": "La couleur est adoucie automatiquement pour rester calme.",
-  "color_adjusted": "Cette couleur était peu lisible : nous l'avons ajustée pour que les textes restent faciles à lire."
+  "color_adjusted": "Cette couleur était peu lisible : nous l'avons ajustée pour que les textes restent faciles à lire.",
+  "who_title": "Qui es-tu ?",
+  "who_no_child": "Aucun enfant pour l'instant. Le parent peut en ajouter dans son espace.",
+  "switch_child": "Changer d'enfant",
+  "switch_child_hint": "Garder appuyé 3 secondes pour changer d'enfant"
 }

@@ -38,4 +38,6 @@
   "text_size_value": "{} %",
   "text_size_hint": "S'ajoute à la taille du texte choisie dans le téléphone.",
   "pictos_only": "Pictogrammes seuls",
-  "pictos_only_hint": "Masque les mots sous les images (la voix dit toujours le mot)."}
+  "pictos_only_hint": "Masque les mots sous les images (la voix dit toujours le mot).",
+  "shared_device": "Appareil partagé",
+  "shared_device_hint": "École, centre ou fratrie : à l'ouverture, chaque enfant choisit son avatar."}

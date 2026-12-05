@@ -289,6 +289,12 @@ class SettingsScreen extends ConsumerWidget {
                       value: settings.modeVerrouille,
                       onChanged: notifier.setModeVerrouille,
                     ),
+                    _SwitchRow(
+                      title: 'settings.shared_device'.tr(),
+                      subtitle: 'settings.shared_device_hint'.tr(),
+                      value: settings.appareilPartage,
+                      onChanged: notifier.setAppareilPartage,
+                    ),
                   ],
                 ),
 

@@ -50,6 +50,7 @@ import '../features/calm/thermometer_screen.dart';
 import '../features/letters/letters_discover_screen.dart';
 import '../features/letters/letters_space_screen.dart';
 import '../features/mood/mood_checkin_screen.dart';
+import '../features/profile/who_are_you_screen.dart';
 
 /// Chemins de navigation de l'application.
 class AppRoutes {
@@ -180,6 +181,9 @@ class AppRoutes {
 
   /// Écran parent « Accueil de l'enfant ».
   static const String homeLayout = '/parent/home-layout';
+
+  /// « Qui es-tu ? » (appareil partagé).
+  static const String whoAreYou = '/who';
 }
 
 /// Les écrans sont des sous-routes de l'accueil : le bouton retour
@@ -193,6 +197,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           false;
       if (!done && state.matchedLocation != AppRoutes.onboarding) {
         return AppRoutes.onboarding;
+      }
+      // Appareil partagé : « Qui es-tu ? » à l'ouverture, avant l'accueil.
+      if (state.matchedLocation == AppRoutes.home &&
+          ref.read(settingsProvider).appareilPartage &&
+          !ref.read(childChosenProvider)) {
+        return AppRoutes.whoAreYou;
       }
       return null;
     },
@@ -339,6 +349,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const SoundsScreen(),
               ),
             ],
+          ),
+          GoRoute(
+            path: 'who',
+            builder: (context, state) => const WhoAreYouScreen(),
           ),
           GoRoute(
             path: 'mood',
