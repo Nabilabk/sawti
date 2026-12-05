@@ -51,6 +51,10 @@ class SequenceRound {
     required this.steps,
     required this.tray,
     this.isRoutine = false,
+    this.words,
+    this.roles,
+    this.sentence,
+    this.fixed = 0,
   });
 
   final String nameFr;
@@ -64,6 +68,15 @@ class SequenceRound {
 
   /// L'ordre mélangé de départ : index dans [steps].
   final List<int> tray;
+
+  /// « Range les mots » : le mot écrit sous chaque image, son rôle (sujet,
+  /// verbe…) qui colore la case, et la phrase entière lue à la fin.
+  final List<String>? words;
+  final List<String>? roles;
+  final String? sentence;
+
+  /// Étapes déjà en place au début (le premier mot, au niveau 1).
+  final int fixed;
 
   String name(String language) => language == 'ar' ? nameAr : nameFr;
 }
@@ -128,5 +141,7 @@ SequenceRound _routineRound(RoutineSequence routine, int count, Random random) {
 
 /// Placements comptés dans le score : la dernière image n'a plus qu'une
 /// case possible, elle ne compte pas.
-int sequenceTotal(List<SequenceRound> rounds) =>
-    rounds.fold(0, (total, round) => total + round.steps.length - 1);
+int sequenceTotal(List<SequenceRound> rounds) => rounds.fold(
+  0,
+  (total, round) => total + round.steps.length - 1 - round.fixed,
+);

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/models/progress.dart';
 import '../../data/models/sticker.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/progress_repository.dart';
@@ -114,11 +113,7 @@ Future<GameResult> finishGame(
   if (levelUnlocked) ref.invalidate(gameProgressStoreProvider);
   final stickers = await recordActivity(
     ref,
-    type: game.isCounting
-        ? progressTypeCounting
-        : game.isLetters
-        ? progressTypeLetters
-        : progressTypeGame,
+    type: game.progressType,
     name: game.id,
     stars: stars,
     score: scoreOn10,

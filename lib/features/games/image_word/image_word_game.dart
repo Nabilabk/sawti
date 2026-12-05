@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../../../data/models/pictogram.dart';
+import '../../../data/models/pictogram_category.dart';
 import '../game_question.dart';
 import '../game_rules.dart';
 import '../game_strings.dart';
@@ -13,15 +14,37 @@ const List<String> imageWordCategories = [
   'routine',
 ];
 
+/// Les catégories du jeu, les mêmes que dans « Toutes les images » de
+/// « Parler » (celles de l'app et celles du parent), avec leurs mots :
+/// seulement celles qui ont au moins 2 mots différents.
+Map<String, List<Pictogram>> imageWordGroups(
+  List<Pictogram> all,
+  List<PictogramCategory> custom,
+  String language,
+) {
+  String label(Pictogram p) =>
+      (language == 'ar' ? p.labelAr : p.labelFr).trim();
+  final groups = groupByCategory(all, custom);
+  return {
+    for (final MapEntry(:key, :value) in groups.entries)
+      if ({
+            for (final p in value)
+              if (label(p).isNotEmpty) label(p),
+          }.length >=
+          2)
+        key: value,
+  };
+}
+
 /// Un mot raté revient [missedWeight] fois plus souvent qu'un autre.
 const int missedWeight = 3;
 
 /// Les 10 questions d'une partie du jeu image–mot.
 ///
-/// [pool] contient les pictogrammes de l'enfant (ceux de base et les
-/// photos ajoutées par le parent). Les mots à trouver sont ceux de
-/// [category] ; les autres choix viennent d'abord de la même catégorie,
-/// puis des autres si elle est trop petite.
+/// [pool] contient les pictogrammes de l'enfant, les mêmes que dans
+/// « Parler ». Les mots à trouver sont ceux de [category] (ou [words], la
+/// liste d'une catégorie de [imageWordGroups]) ; les autres choix viennent
+/// d'abord de la même catégorie, puis des autres si elle est trop petite.
 ///
 /// Niveaux 1 et 2 : la voix dit le mot, l'enfant touche la bonne image
 /// (2 ou 3 images). Niveau 3 : l'image s'affiche, l'enfant choisit le bon
@@ -33,6 +56,7 @@ List<GameQuestion> buildImageWordQuestions({
   required List<Pictogram> pool,
   required String category,
   required int level,
+  List<Pictogram>? words,
   required GameStrings strings,
   required Random random,
   List<String> missed = const [],
@@ -46,7 +70,12 @@ List<GameQuestion> buildImageWordQuestions({
     for (final p in pool)
       if (label(p).trim().isNotEmpty && seen.add(label(p).trim())) p,
   ];
-  final inCategory = usable.where((p) => p.category == category).toList();
+  final wanted = {for (final p in words ?? const <Pictogram>[]) p.id};
+  final inCategory = usable
+      .where(
+        (p) => words != null ? wanted.contains(p.id) : p.category == category,
+      )
+      .toList();
   if (inCategory.isEmpty || usable.length < 2) return const [];
 
   final choiceCount = min(GameRules.choicesForLevel(level), usable.length);
@@ -65,7 +94,8 @@ List<GameQuestion> buildImageWordQuestions({
   List<Pictogram> choicesFor(Pictogram answer) {
     final sameCategory = inCategory.where((p) => p.id != answer.id).toList()
       ..shuffle(random);
-    final others = usable.where((p) => p.category != category).toList()
+    final ids = {for (final p in inCategory) p.id};
+    final others = usable.where((p) => !ids.contains(p.id)).toList()
       ..shuffle(random);
     return [answer, ...sameCategory, ...others].take(choiceCount).toList()
       ..shuffle(random);

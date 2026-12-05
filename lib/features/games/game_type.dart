@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../data/models/progress.dart';
+
 /// Les jeux. [id] est le nom enregistré dans les progrès
 /// (`children/{childId}/progress`, champ `nom`) et le nom de la route.
 ///
@@ -11,6 +13,8 @@ enum GameType {
   imageWord('image_mot', Icons.abc_rounded, 'assets/pictograms/manger.png'),
   sorting('tri', Icons.category_rounded, null),
   sequence('sequence', Icons.format_list_numbered_rounded, null),
+  words('range_mots', Icons.short_text_rounded, null),
+  sounds('sons', Icons.hearing_rounded, null),
   howMany('combien', Icons.help_outline_rounded, null, isCounting: true),
   showMe('montre_moi', Icons.touch_app_rounded, null, isCounting: true),
   basket('panier', Icons.shopping_basket_rounded, null, isCounting: true),
@@ -36,6 +40,16 @@ enum GameType {
 
   /// Un jeu de l'espace « Lettres » (progrès de type `lettres`).
   final bool isLetters;
+
+  /// Le type des progrès de ce jeu (`jeu`, `compter`, `lettres` ou
+  /// `phrase-jeu`).
+  String get progressType => isCounting
+      ? progressTypeCounting
+      : isLetters
+      ? progressTypeLetters
+      : this == words
+      ? progressTypeSentenceGame
+      : progressTypeGame;
 
   /// Les jeux du menu « Jeux ».
   static List<GameType> get menuGames =>

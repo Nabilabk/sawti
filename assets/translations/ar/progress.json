@@ -28,7 +28,9 @@
     "panier": "العدّ: املأ العربة",
     "sequence": "رتّب الصور",
     "trouve_lettre": "الحروف : جد الحرف",
-    "premiere_lettre": "الحروف : بأي حرف تبدأ؟"
+    "premiere_lettre": "الحروف : بأي حرف تبدأ؟",
+    "range_mots": "رتّب الكلمات",
+    "sons": "الأصوات"
   },
   "exportPdf": "تصدير بصيغة PDF",
   "exportError": "تعذّر التصدير. أعد المحاولة.",
@@ -49,7 +51,8 @@
     "histoire": "القصص",
     "bonus": "الأهداف",
     "compter": "العدّ",
-    "lettres": "الحروف"
+    "lettres": "الحروف",
+    "phrase-jeu": "رتّب الكلمات"
   },
   "pdfGoals": "أهداف الأسبوع",
   "pdfNoGoals": "لا توجد أهداف هذا الأسبوع.",

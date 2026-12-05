@@ -67,6 +67,18 @@ class _LettersSpaceScreenState extends ConsumerState<LettersSpaceScreen> {
         picture: LetterGlyph(letters.first.display(child.language)),
         onTap: () => context.go(AppRoutes.lettersDiscover),
       ),
+      _SpaceCard(
+        title: 'games.letters.trace'.tr(),
+        subtitle: 'games.letters.station.trace'.tr(),
+        tint: const Color(0xFFFBE1EA),
+        accent: const Color(0xFFC2577F),
+        picture: const Icon(
+          Icons.gesture_rounded,
+          size: 56,
+          color: Color(0xFFC2577F),
+        ),
+        onTap: () => context.go(AppRoutes.lettersTrace),
+      ),
       for (final (game, tint, accent, picture) in [
         (
           GameType.findLetter,

@@ -56,6 +56,10 @@ class SensorySettings {
   final bool checkinHumeur;
   final bool modeVerrouille;
 
+  /// Onglet « Écrire » dans « Parler » (clavier), pour un enfant qui
+  /// commence à lire. Masqué par défaut.
+  final bool ongletEcrire;
+
   /// Automatique (par défaut), toujours clair ou toujours sombre.
   final ModeTheme modeTheme;
 
@@ -91,6 +95,7 @@ class SensorySettings {
     this.vitesseVoix = VitesseVoix.normale,
     this.checkinHumeur = true,
     this.modeVerrouille = false,
+    this.ongletEcrire = false,
     this.modeTheme = ModeTheme.auto,
     this.clairDe = 7 * 60,
     this.sombreDe = 19 * 60,
@@ -111,6 +116,7 @@ class SensorySettings {
     VitesseVoix? vitesseVoix,
     bool? checkinHumeur,
     bool? modeVerrouille,
+    bool? ongletEcrire,
     ModeTheme? modeTheme,
     int? clairDe,
     int? sombreDe,
@@ -129,6 +135,7 @@ class SensorySettings {
       vitesseVoix: vitesseVoix ?? this.vitesseVoix,
       checkinHumeur: checkinHumeur ?? this.checkinHumeur,
       modeVerrouille: modeVerrouille ?? this.modeVerrouille,
+      ongletEcrire: ongletEcrire ?? this.ongletEcrire,
       modeTheme: modeTheme ?? this.modeTheme,
       clairDe: clairDe ?? this.clairDe,
       sombreDe: sombreDe ?? this.sombreDe,
@@ -153,6 +160,7 @@ class SensorySettings {
     'vitesseVoix': vitesseVoix.name,
     'checkinHumeur': checkinHumeur,
     'modeVerrouille': modeVerrouille,
+    'ongletEcrire': ongletEcrire,
     'modeTheme': modeTheme.name,
     'clairDe': clairDe,
     'sombreDe': sombreDe,
@@ -180,6 +188,7 @@ class SensorySettings {
       ),
       checkinHumeur: map['checkinHumeur'] as bool? ?? true,
       modeVerrouille: map['modeVerrouille'] as bool? ?? false,
+      ongletEcrire: map['ongletEcrire'] as bool? ?? false,
       // Réglage absent (ancienne version de l'app) : un parent qui avait
       // activé « Mode sombre » reste en sombre, sinon automatique.
       modeTheme: ModeTheme.values.firstWhere(

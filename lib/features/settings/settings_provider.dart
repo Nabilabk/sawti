@@ -78,6 +78,11 @@ class SettingsNotifier extends Notifier<SensorySettings> {
     _save();
   }
 
+  void setOngletEcrire(bool value) {
+    state = state.copyWith(ongletEcrire: value);
+    _save();
+  }
+
   void setVitesseVoix(VitesseVoix value) {
     state = state.copyWith(vitesseVoix: value);
     _save();

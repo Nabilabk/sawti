@@ -21,12 +21,16 @@
     "routine": "روتين",
     "jeu": "لعبة",
     "histoire": "قصة",
-    "compter": "العدّ"
+    "compter": "العدّ",
+    "lettres": "الحروف",
+    "sequence": "رتّب الصور"
   },
   "any": {
     "routine": "أيّ روتين",
     "jeu": "أيّ لعبة",
     "histoire": "أيّ قصة",
-    "compter": "أيّ لعبة عدّ"
+    "compter": "أيّ لعبة عدّ",
+    "lettres": "أي لعبة حروف",
+    "sequence": "جولة من «رتّب الصور»"
   }
 }

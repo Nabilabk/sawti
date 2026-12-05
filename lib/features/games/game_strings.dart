@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,6 +30,30 @@ class GameStrings {
     var text = value;
     args.forEach((name, arg) => text = text.replaceAll('{$name}', arg));
     return text;
+  }
+
+  /// La liste de textes [key] (vide si elle n'existe pas).
+  List<String> list(String key) {
+    dynamic value = _data;
+    for (final part in key.split('.')) {
+      if (value is Map<String, dynamic> && value.containsKey(part)) {
+        value = value[part];
+      } else {
+        return const [];
+      }
+    }
+    return value is List ? value.whereType<String>().toList() : const [];
+  }
+
+  /// Une félicitation au hasard (« Super ! », « Génial ! »…), jamais la
+  /// même que [previous].
+  String praise(Random random, {String? previous}) {
+    final all = list('praise');
+    if (all.isEmpty) return get('bravo');
+    final choices = all.length > 1
+        ? all.where((p) => p != previous).toList()
+        : all;
+    return choices[random.nextInt(choices.length)];
   }
 
   static Future<GameStrings> load(String language) async {

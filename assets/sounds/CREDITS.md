@@ -16,3 +16,8 @@
 - white_noise.mp3 : « brownnoise.aiff », par hinoirocks : https://freesound.org/people/Hinoirocks/sounds/242513/
 
 Fichiers convertis en MP3 128 kbps et volumes harmonisés.
+
+# Jeu « Les sons » (dossier game/)
+
+- La pluie reprend `rain.mp3` (ci-dessus). Les autres sons : voir
+  `game/LISEZMOI.md`, et noter ici la source et la licence de chacun.

@@ -83,11 +83,24 @@
   "modes": {
     "guided": "Ma phrase",
     "favorites": "Favoris",
-    "all": "Toutes les images"
+    "all": "Toutes les images",
+    "write": "Écrire"
   },
   "guided": {
     "one": "Choisis une seule image.",
     "complete": "Ta phrase est prête : touche « Lire ».",
     "all_hint": "Touche une image : je dis le mot."
+  },
+  "write": {
+    "bubble": "Écris un mot avec les lettres.",
+    "empty": "Touche les lettres…",
+    "erase": "Effacer une lettre",
+    "read": "Lire",
+    "clear": "Tout effacer",
+    "suggestions": "Tu veux dire :"
+  },
+  "change": {
+    "title": "Changer pour :",
+    "remove": "Retirer ce mot"
   }
 }

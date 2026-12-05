@@ -99,6 +99,7 @@ flutter:
     - assets/translations/ar/
     - assets/stickers/
     - assets/sounds/
+    - assets/sounds/game/
     - assets/avatars/
     - assets/avatar_parts/
     - assets/animations/

@@ -49,6 +49,7 @@ import '../features/counting/discover_screen.dart';
 import '../features/calm/thermometer_screen.dart';
 import '../features/letters/letters_discover_screen.dart';
 import '../features/letters/letters_space_screen.dart';
+import '../features/letters/trace_screen.dart';
 import '../features/mood/mood_checkin_screen.dart';
 import '../features/profile/who_are_you_screen.dart';
 import '../features/home/access_control.dart';
@@ -92,6 +93,9 @@ class AppRoutes {
 
   /// « Découvrir » les lettres de l'alphabet.
   static const String lettersDiscover = '/letters/discover';
+
+  /// « J'écris » : tracer les lettres et les chiffres au doigt.
+  static const String lettersTrace = '/letters/trace';
 
   /// Une partie d'un jeu de lettres ([GameType.isLetters]).
   static String playLetters(GameType game, int level) =>
@@ -297,6 +301,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'discover',
                 builder: (context, state) => const LettersDiscoverScreen(),
+              ),
+              GoRoute(
+                path: 'trace',
+                builder: (context, state) => const TraceScreen(),
               ),
               GoRoute(
                 path: ':game',

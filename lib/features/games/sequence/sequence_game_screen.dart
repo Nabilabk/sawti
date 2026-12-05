@@ -10,6 +10,7 @@ import '../../../core/voice_player.dart';
 import '../../../data/models/pictogram.dart';
 import '../../../data/models/sensory_settings.dart';
 import '../../boards/train_page.dart';
+import '../../communication/sentence_bar.dart';
 import '../../counting/train_widgets.dart';
 import '../../settings/settings_provider.dart';
 import '../game_finish.dart';
@@ -23,6 +24,10 @@ import 'sequence_game.dart';
 /// sa place, sans son ni rouge. Toucher l'image puis la case marche aussi
 /// (pour les enfants qui ont du mal à glisser). À la fin, toute la séquence
 /// est lue dans l'ordre.
+///
+/// Le même écran sert à « Range les mots » ([game]) : un mot sous chaque
+/// image, la case prend la couleur du rôle du mot, et la phrase entière est
+/// lue à la fin.
 class SequenceGameScreen extends ConsumerStatefulWidget {
   const SequenceGameScreen({
     super.key,
@@ -31,8 +36,10 @@ class SequenceGameScreen extends ConsumerStatefulWidget {
     required this.strings,
     required this.onReplay,
     required this.onBack,
+    this.game = GameType.sequence,
   });
 
+  final GameType game;
   final int level;
   final List<SequenceRound> rounds;
   final GameStrings strings;
@@ -57,8 +64,12 @@ class _SequenceGameScreenState extends ConsumerState<SequenceGameScreen> {
   /// Images rangées dans les séquences d'avant (barre de progression).
   int _placedBefore = 0;
 
-  /// Étapes déjà fixées dans leur case.
-  final Set<int> _placed = {};
+  /// Cases remplies.
+  final Set<int> _filled = {};
+
+  /// Images déjà rangées (index dans les étapes). Ce n'est pas toujours la
+  /// case du même numéro : deux mots pareils vont dans l'une ou l'autre.
+  final Set<int> _used = {};
 
   /// Étapes posées au moins une fois dans une mauvaise case.
   final Set<int> _missed = {};
@@ -77,14 +88,26 @@ class _SequenceGameScreenState extends ConsumerState<SequenceGameScreen> {
   SequenceRound get _current => widget.rounds[_round];
   String get _language => widget.strings.language;
 
-  String get _instruction => widget.strings.get(
-    _current.isRoutine ? 'sequence.routine' : 'sequence.instruction',
-    {'name': _current.name(_language)},
-  );
+  String get _instruction => _current.sentence != null
+      ? widget.strings.get('words.instruction')
+      : widget.strings.get(
+          _current.isRoutine ? 'sequence.routine' : 'sequence.instruction',
+          {'name': _current.name(_language)},
+        );
+
+  /// Les premières étapes sont déjà en place (niveau 1 de « Range les
+  /// mots »).
+  void _placeFixed() {
+    for (var i = 0; i < _current.fixed; i++) {
+      _filled.add(i);
+      _used.add(i);
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    _placeFixed();
     WidgetsBinding.instance.addPostFrameCallback((_) => _speakInstruction());
   }
 
@@ -103,17 +126,22 @@ class _SequenceGameScreenState extends ConsumerState<SequenceGameScreen> {
   }
 
   void _select(int step) {
-    if (_done || _placed.contains(step)) return;
+    if (_done || _used.contains(step)) return;
     setState(() => _selected = _selected == step ? null : step);
-    ref
-        .read(voicePlayerProvider)
-        .speakPictogram(_current.steps[step], _language);
+    final word = _current.words?[step];
+    if (word != null) {
+      ref.read(ttsServiceProvider).speak(word, _language);
+    } else {
+      ref
+          .read(voicePlayerProvider)
+          .speakPictogram(_current.steps[step], _language);
+    }
   }
 
   /// Pose l'image [step] dans la case [slot].
   void _drop(int step, int slot) {
-    if (_done || _placed.contains(step) || _placed.contains(slot)) return;
-    if (step != slot) {
+    if (_done || _used.contains(step) || _filled.contains(slot)) return;
+    if (_current.steps[step].id != _current.steps[slot].id) {
       // Mauvaise place : l'image revient, l'enfant réessaie.
       setState(() {
         _missed.add(step);
@@ -122,11 +150,12 @@ class _SequenceGameScreenState extends ConsumerState<SequenceGameScreen> {
       return;
     }
     // La dernière image n'a plus qu'une case : elle ne compte pas.
-    final last = _placed.length == _current.steps.length - 1;
+    final last = _filled.length == _current.steps.length - 1;
     if (!last && !_missed.contains(step)) _score++;
     unawaited(ref.read(voicePlayerProvider).playSuccess());
     setState(() {
-      _placed.add(step);
+      _filled.add(slot);
+      _used.add(step);
       _selected = null;
       _done = last;
     });
@@ -138,7 +167,17 @@ class _SequenceGameScreenState extends ConsumerState<SequenceGameScreen> {
     final voice = ref.read(voicePlayerProvider);
     // La petite clochette d'abord.
     await Future<void>.delayed(_readPause);
-    for (var i = 0; i < _current.steps.length; i++) {
+    final sentence = _current.sentence;
+    if (sentence != null) {
+      // Toute la phrase, d'un coup, toutes les cases allumées.
+      if (!mounted || _quit) return;
+      setState(() => _reading = -1);
+      await Future.wait([
+        _sayText(sentence).timeout(_maxVoice, onTimeout: () {}),
+        Future<void>.delayed(_readPause * 2),
+      ]);
+    }
+    for (var i = 0; sentence == null && i < _current.steps.length; i++) {
       if (!mounted || _quit) return;
       setState(() => _reading = i);
       await Future.wait([
@@ -158,6 +197,12 @@ class _SequenceGameScreenState extends ConsumerState<SequenceGameScreen> {
     _next();
   }
 
+  Future<void> _sayText(String text) async {
+    final tts = ref.read(ttsServiceProvider);
+    await tts.speak(text, _language);
+    await tts.waitUntilDone();
+  }
+
   Future<void> _say(VoicePlayer voice, Pictogram step) async {
     await voice.speakPictogram(step, _language);
     await voice.waitUntilDone();
@@ -171,9 +216,11 @@ class _SequenceGameScreenState extends ConsumerState<SequenceGameScreen> {
     setState(() {
       _placedBefore += _current.steps.length;
       _round++;
-      _placed.clear();
+      _filled.clear();
+      _used.clear();
       _missed.clear();
       _done = false;
+      _placeFixed();
     });
     _speakInstruction();
   }
@@ -182,7 +229,7 @@ class _SequenceGameScreenState extends ConsumerState<SequenceGameScreen> {
     _stopwatch.stop();
     final result = await finishGame(
       ref,
-      game: GameType.sequence,
+      game: widget.game,
       level: widget.level,
       score: _score,
       total: sequenceTotal(widget.rounds),
@@ -225,7 +272,7 @@ class _SequenceGameScreenState extends ConsumerState<SequenceGameScreen> {
 
     final total = widget.rounds.fold(0, (sum, r) => sum + r.steps.length);
     return GameStage(
-      progress: (_placedBefore + _placed.length) / total,
+      progress: (_placedBefore + _filled.length) / total,
       onPause: _pause,
       onListen: _speakInstruction,
       instruction: _instruction,
@@ -273,12 +320,16 @@ class _SequenceGameScreenState extends ConsumerState<SequenceGameScreen> {
                 key: ValueKey('slot_${_round}_$slot'),
                 number: slot + 1,
                 size: fit.size,
-                step: _placed.contains(slot) ? _current.steps[slot] : null,
+                step: _filled.contains(slot) ? _current.steps[slot] : null,
+                word: _current.words?[slot],
+                roleColor: _current.roles == null
+                    ? null
+                    : sentenceRoleColor(_current.roles![slot]),
                 label: widget.strings.get('sequence.place', {
                   'n': '${slot + 1}',
                 }),
                 language: _language,
-                reading: _reading == slot,
+                reading: _reading == slot || _reading == -1,
                 onDrop: (step) => _drop(step, slot),
                 onTap: () {
                   final selected = _selected;
@@ -289,7 +340,7 @@ class _SequenceGameScreenState extends ConsumerState<SequenceGameScreen> {
           const SizedBox(height: between),
           tiles([
             for (final step in _current.tray)
-              if (_placed.contains(step))
+              if (_used.contains(step))
                 // La place reste vide : les autres images ne bougent pas.
                 SizedBox.square(dimension: fit.size)
               else
@@ -297,6 +348,7 @@ class _SequenceGameScreenState extends ConsumerState<SequenceGameScreen> {
                   key: ValueKey('tray_${_round}_$step'),
                   step: step,
                   pictogram: _current.steps[step],
+                  word: _current.words?[step],
                   language: _language,
                   size: fit.size,
                   selected: _selected == step,
@@ -351,11 +403,17 @@ class _Slot extends ConsumerWidget {
     required this.reading,
     required this.onDrop,
     required this.onTap,
+    this.word,
+    this.roleColor,
   });
 
   final int number;
   final double size;
   final Pictogram? step;
+
+  /// Le mot écrit (« Range les mots ») et la couleur de son rôle.
+  final String? word;
+  final Color? roleColor;
   final String label;
   final String language;
 
@@ -370,9 +428,8 @@ class _Slot extends ConsumerWidget {
     final step = this.step;
     final name = step == null
         ? null
-        : language == 'ar'
-        ? step.labelAr
-        : step.labelFr;
+        : word ?? (language == 'ar' ? step.labelAr : step.labelFr);
+    final role = step == null ? null : roleColor;
 
     return Semantics(
       button: step == null,
@@ -394,15 +451,22 @@ class _Slot extends ConsumerWidget {
                 decoration:
                     trainCard(
                       radius: 22,
-                      color: hovering ? TrainColors.violetPale : Colors.white,
+                      color: hovering
+                          ? TrainColors.violetPale
+                          : role != null
+                          ? Color.alphaBlend(
+                              role.withValues(alpha: 0.18),
+                              Colors.white,
+                            )
+                          : Colors.white,
                     ).copyWith(
                       border: Border.all(
                         color: reading
                             ? Colors.green
                             : hovering
                             ? TrainColors.violet
-                            : TrainColors.violetLight,
-                        width: reading || hovering ? 5 : 3,
+                            : role ?? TrainColors.violetLight,
+                        width: reading || hovering || role != null ? 5 : 3,
                       ),
                     ),
                 child: step == null
@@ -437,7 +501,7 @@ class _Slot extends ConsumerWidget {
             curve: Curves.easeOut,
             builder: (context, value, child) =>
                 Transform.scale(scale: value, child: child),
-            child: PictogramImage(step.image),
+            child: WordPicture(image: step.image, word: word),
           ),
         ),
         PositionedDirectional(
@@ -472,10 +536,12 @@ class _TrayPicture extends ConsumerStatefulWidget {
     required this.size,
     required this.selected,
     required this.onTap,
+    this.word,
   });
 
   final int step;
   final Pictogram pictogram;
+  final String? word;
   final String language;
   final double size;
   final bool selected;
@@ -532,15 +598,17 @@ class _TrayPictureState extends ConsumerState<_TrayPicture>
           width: 5,
         ),
       ),
-      child: PictogramImage(widget.pictogram.image),
+      child: WordPicture(image: widget.pictogram.image, word: widget.word),
     );
 
     return Semantics(
       button: true,
       selected: widget.selected,
-      label: widget.language == 'ar'
-          ? widget.pictogram.labelAr
-          : widget.pictogram.labelFr,
+      label:
+          widget.word ??
+          (widget.language == 'ar'
+              ? widget.pictogram.labelAr
+              : widget.pictogram.labelFr),
       child: GestureDetector(
         onTap: widget.onTap,
         child: AnimatedBuilder(
@@ -559,6 +627,39 @@ class _TrayPictureState extends ConsumerState<_TrayPicture>
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Une image, avec son mot écrit dessous s'il y en a un.
+class WordPicture extends StatelessWidget {
+  const WordPicture({super.key, required this.image, this.word});
+
+  final String image;
+  final String? word;
+
+  @override
+  Widget build(BuildContext context) {
+    final word = this.word;
+    if (word == null) return PictogramImage(image);
+    return Column(
+      children: [
+        Expanded(child: PictogramImage(image)),
+        const SizedBox(height: 2),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            word,
+            maxLines: 1,
+            style: const TextStyle(
+              fontSize: 20,
+              height: 1.25,
+              fontWeight: FontWeight.w800,
+              color: TrainColors.ink,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -37,6 +37,7 @@ class _ActivityHistoryScreenState extends ConsumerState<ActivityHistoryScreen> {
     progressTypeGame,
     progressTypeCounting,
     progressTypeLetters,
+    progressTypeSentenceGame,
     progressTypeStory,
     progressTypeBonus,
   ];
