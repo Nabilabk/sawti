@@ -63,12 +63,16 @@ class GameStage extends StatelessWidget {
     required this.instruction,
     required this.language,
     required this.child,
+    this.hint,
   });
 
   final double progress;
   final VoidCallback onPause;
   final VoidCallback onListen;
   final String instruction;
+
+  /// Un petit message sous la consigne (« Essaie encore une fois ! »).
+  final String? hint;
 
   /// Langue de la consigne (celle de l'enfant).
   final String language;
@@ -101,7 +105,7 @@ class GameStage extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
                         child: Text(
-                          instruction,
+                          hint == null ? instruction : '$instruction\n$hint',
                           textAlign: TextAlign.center,
                           textDirection: direction,
                           style: theme.textTheme.titleLarge?.copyWith(
@@ -124,6 +128,7 @@ class GameStage extends StatelessWidget {
                             Flexible(
                               child: SpeechBubble(
                                 title: instruction,
+                                subtitle: hint,
                                 textDirection: direction,
                               ),
                             ),

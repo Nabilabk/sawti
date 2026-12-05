@@ -1,4 +1,6 @@
 import 'counting_profile.dart';
+import 'home_layout.dart';
+import 'letters_profile.dart';
 
 /// Un enfant suivi par un parent. Stocké dans Firestore sous
 /// `parents/{parentId}/children/{id}`.
@@ -14,7 +16,9 @@ class Child {
     this.gameLevels = const {},
     this.avatar = '',
     this.favoriteColor = '',
+    this.homeLayout = const HomeLayout(),
     this.counting = const CountingProfile(),
+    this.letters = const LettersProfile(),
     this.parents = const [],
     this.parentNames = const {},
   });
@@ -52,8 +56,15 @@ class Child {
   /// vide. Champ `profil.couleurPreferee`.
   final String favoriteColor;
 
+  /// Cartes de l'accueil choisies par le parent : ordre, cartes masquées,
+  /// cartes par ligne. Champ `profil.accueil`.
+  final HomeLayout homeLayout;
+
   /// Réglages et progrès de l'espace « Compter » (champ `compter`).
   final CountingProfile counting;
+
+  /// Progrès de l'espace « Lettres » (champ `lettres`).
+  final LettersProfile letters;
 
   /// Uid des autres parents (co-parents) qui ont les mêmes droits que le
   /// parent qui a créé la fiche (champ `parents`). Ils rejoignent l'enfant
@@ -77,7 +88,9 @@ class Child {
     Map<String, int>? gameLevels,
     String? avatar,
     String? favoriteColor,
+    HomeLayout? homeLayout,
     CountingProfile? counting,
+    LettersProfile? letters,
     List<String>? parents,
     Map<String, String>? parentNames,
   }) {
@@ -92,7 +105,9 @@ class Child {
       gameLevels: gameLevels ?? this.gameLevels,
       avatar: avatar ?? this.avatar,
       favoriteColor: favoriteColor ?? this.favoriteColor,
+      homeLayout: homeLayout ?? this.homeLayout,
       counting: counting ?? this.counting,
+      letters: letters ?? this.letters,
       parents: parents ?? this.parents,
       parentNames: parentNames ?? this.parentNames,
     );
@@ -107,8 +122,13 @@ class Child {
       'photo': photo,
       'therapeutes': therapists,
       'niveauxJeux': gameLevels,
-      'profil': {'avatar': avatar, 'couleurPreferee': favoriteColor},
+      'profil': {
+        'avatar': avatar,
+        'couleurPreferee': favoriteColor,
+        'accueil': homeLayout.toMap(),
+      },
       'compter': counting.toMap(),
+      'lettres': letters.toMap(),
       'parents': parents,
       'parentsNoms': parentNames,
     };
@@ -142,7 +162,9 @@ class Child {
       favoriteColor: profil is Map
           ? profil['couleurPreferee'] as String? ?? ''
           : '',
+      homeLayout: HomeLayout.fromMap(profil is Map ? profil['accueil'] : null),
       counting: CountingProfile.fromMap(map['compter']),
+      letters: LettersProfile.fromMap(map['lettres']),
       parents: parents.whereType<String>().toList(),
       parentNames: {
         if (names is Map)

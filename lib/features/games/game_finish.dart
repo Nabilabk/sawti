@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/models/progress.dart';
 import '../../data/models/sticker.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/progress_repository.dart';
@@ -82,8 +81,9 @@ Future<List<Sticker>> recordActivity(
 ///
 /// Une partie de [total] questions autre que 10 est enregistrée avec un
 /// score ramené sur 10, comme les autres jeux (statistiques, rapport).
-/// Pour un jeu de compter, [found] et [missed] sont les nombres demandés :
-/// ils mettent à jour les nombres maîtrisés et à retravailler.
+/// Pour un jeu de compter (ou de lettres), [found] et [missed] sont les
+/// nombres (ou les lettres) demandés : ils mettent à jour ceux maîtrisés et
+/// à retravailler.
 Future<GameResult> finishGame(
   WidgetRef ref, {
   required GameType game,
@@ -107,12 +107,13 @@ Future<GameResult> finishGame(
         score: scoreOn10,
       );
   if (game.isCounting) await _saveCountingStreaks(ref, found, missed);
+  if (game.isLetters) await _saveLetterStreaks(ref, found, missed);
   // Le menu des jeux reste ouvert sous la partie et ne se redessine pas
   // tout seul : on recrée le store pour qu'il affiche le nouveau niveau.
   if (levelUnlocked) ref.invalidate(gameProgressStoreProvider);
   final stickers = await recordActivity(
     ref,
-    type: game.isCounting ? progressTypeCounting : progressTypeGame,
+    type: game.progressType,
     name: game.id,
     stars: stars,
     score: scoreOn10,
@@ -155,6 +156,27 @@ Future<void> _saveCountingStreaks(
         );
   } catch (error) {
     debugPrint('Séries de compter non enregistrées : $error');
+  }
+}
+
+/// Met à jour les réussites de suite de chaque lettre sur la fiche de
+/// l'enfant (marche aussi sans Internet).
+Future<void> _saveLetterStreaks(
+  WidgetRef ref,
+  List<String> found,
+  List<String> missed,
+) async {
+  final child = ref.read(selectedChildProvider);
+  if (child == null) return;
+  try {
+    await ref
+        .read(childRepositoryProvider)
+        ?.saveLetterStreaks(
+          child.id,
+          child.letters.streaksAfter(found: found, missed: missed),
+        );
+  } catch (error) {
+    debugPrint('Séries des lettres non enregistrées : $error');
   }
 }
 

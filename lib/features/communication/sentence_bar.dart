@@ -12,6 +12,7 @@ import '../../data/sentence_words.dart';
 import '../boards/train_page.dart';
 import '../counting/train_widgets.dart';
 import '../settings/settings_provider.dart';
+import 'change_word_sheet.dart';
 import 'sentence_state.dart';
 
 /// Couleur d'un mot selon son rôle dans la phrase, pour aider l'enfant à
@@ -31,7 +32,8 @@ Color sentenceRoleColor(String role) {
 /// Le train de la phrase : une locomotive, puis un wagon par mot, et les
 /// boutons Lire, favori, effacer le dernier et tout effacer.
 ///
-/// - un appui sur un wagon relit le mot seul ;
+/// - un appui sur un wagon relit le mot seul et propose de le retirer ou
+///   de le changer pour un autre mot du même genre ;
 /// - glisser-déposer pour changer l'ordre ;
 /// - glisser un wagon vers le bas pour le retirer.
 class SentenceBar extends ConsumerStatefulWidget {
@@ -187,7 +189,18 @@ class _SentenceBarState extends ConsumerState<SentenceBar> {
                           size: tile,
                           reading: reading == index,
                           animation: animation,
-                          onTap: () => _say(word, labelOf(index)),
+                          // Le mot est dit, puis l'enfant peut le retirer
+                          // ou le changer pour un autre du même genre.
+                          onTap: () {
+                            _say(word, labelOf(index));
+                            showChangeWordSheet(
+                              context,
+                              ref,
+                              provider: widget.provider,
+                              index: index,
+                              language: widget.language,
+                            );
+                          },
                         ),
                       ),
                     );

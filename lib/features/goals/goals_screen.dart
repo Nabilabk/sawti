@@ -212,6 +212,8 @@ IconData goalIcon(String type) => switch (type) {
   goalTypeGame => Icons.extension_outlined,
   goalTypeStory => Icons.menu_book_outlined,
   goalTypeCounting => Icons.onetwothree_rounded,
+  goalTypeLetters => Icons.abc_rounded,
+  goalTypeSequence => Icons.format_list_numbered_rounded,
   _ => Icons.wb_sunny_outlined,
 };
 
@@ -357,6 +359,13 @@ class _GoalDialogState extends ConsumerState<_GoalDialog> {
           for (final game in GameType.countingGames)
             (game.id, gameLabel(game.id)),
         ];
+      case goalTypeLetters:
+        return [
+          for (final game in GameType.lettersGames)
+            (game.id, gameLabel(game.id)),
+        ];
+      case goalTypeSequence:
+        return const [];
       case goalTypeStory:
         final stories =
             ref.watch(_childStoriesProvider(widget.childKey)).value ?? [];

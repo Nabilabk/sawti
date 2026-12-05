@@ -78,6 +78,11 @@ class SettingsNotifier extends Notifier<SensorySettings> {
     _save();
   }
 
+  void setOngletEcrire(bool value) {
+    state = state.copyWith(ongletEcrire: value);
+    _save();
+  }
+
   void setVitesseVoix(VitesseVoix value) {
     state = state.copyWith(vitesseVoix: value);
     _save();
@@ -97,6 +102,26 @@ class SettingsNotifier extends Notifier<SensorySettings> {
   /// [minutes] : heure du passage au thème sombre, en minutes depuis minuit.
   void setSombreDe(int minutes) {
     state = state.copyWith(sombreDe: minutes % (24 * 60));
+    _save();
+  }
+
+  void setPoliceFacile(bool value) {
+    state = state.copyWith(policeFacile: value);
+    _save();
+  }
+
+  void setTailleTexte(TailleTexte value) {
+    state = state.copyWith(tailleTexte: value);
+    _save();
+  }
+
+  void setPictosSeuls(bool value) {
+    state = state.copyWith(pictosSeuls: value);
+    _save();
+  }
+
+  void setAppareilPartage(bool value) {
+    state = state.copyWith(appareilPartage: value);
     _save();
   }
 }

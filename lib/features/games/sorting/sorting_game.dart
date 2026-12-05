@@ -10,14 +10,25 @@ enum SortColor {
   rouge(Color(0xFFE57373)),
   bleu(Color(0xFF64B5F6)),
   jaune(Color(0xFFFFD54F)),
-  vert(Color(0xFF81C784));
+  vert(Color(0xFF81C784)),
+  orange(Color(0xFFFFB067)),
+  violet(Color(0xFFB39DDB));
 
   const SortColor(this.color);
   final Color color;
 }
 
 /// Les formes du jeu de tri : `games.sorting.shapes.{name}`.
-enum SortShape { rond, carre, triangle, etoile }
+enum SortShape {
+  rond,
+  carre,
+  triangle,
+  etoile,
+  coeur,
+  losange,
+  hexagone,
+  ovale,
+}
 
 /// Un objet à ranger.
 class SortItem {
@@ -60,17 +71,18 @@ class SortingRound {
 }
 
 /// Niveau 1 : 2 paniers de couleur ; niveau 2 : 3 paniers de couleur ;
-/// niveau 3 : 4 paniers de forme (les objets ont des couleurs variées,
-/// pour trier vraiment par forme). Jamais deux objets de suite qui vont
+/// niveau 3 : 4 paniers de forme, tirées parmi les 8 (les objets ont des
+/// couleurs variées, pour trier vraiment par forme). Jamais deux objets de suite qui vont
 /// dans le même panier.
 SortingRound buildSortingRound({required int level, required Random random}) {
   final count = GameRules.choicesForLevel(level);
   if (level >= 3) {
-    final baskets = [
-      for (final shape in SortShape.values.take(count)) SortBasket.shape(shape),
-    ]..shuffle(random);
+    final chosen = ([
+      ...SortShape.values,
+    ]..shuffle(random)).take(count).toList();
+    final baskets = [for (final shape in chosen) SortBasket.shape(shape)];
     final shapes = drawWithoutRepeat(
-      SortShape.values.take(count).toList(),
+      chosen,
       GameRules.questionsPerGame,
       random,
     );
@@ -150,6 +162,58 @@ class SortShapePainter extends CustomPainter {
               : path.lineTo(point.dx, point.dy);
         }
         canvas.drawPath(path..close(), paint);
+      case SortShape.coeur:
+        final top = center.dy - r * 0.45;
+        canvas.drawPath(
+          Path()
+            ..moveTo(center.dx, center.dy + r * 0.9)
+            ..cubicTo(
+              center.dx - r * 1.3,
+              center.dy + r * 0.05,
+              center.dx - r * 0.9,
+              top - r * 0.75,
+              center.dx,
+              top,
+            )
+            ..cubicTo(
+              center.dx + r * 0.9,
+              top - r * 0.75,
+              center.dx + r * 1.3,
+              center.dy + r * 0.05,
+              center.dx,
+              center.dy + r * 0.9,
+            )
+            ..close(),
+          paint,
+        );
+      case SortShape.losange:
+        canvas.drawPath(
+          Path()
+            ..moveTo(center.dx, center.dy - r)
+            ..lineTo(center.dx + r * 0.75, center.dy)
+            ..lineTo(center.dx, center.dy + r)
+            ..lineTo(center.dx - r * 0.75, center.dy)
+            ..close(),
+          paint,
+        );
+      case SortShape.hexagone:
+        final path = Path();
+        for (var i = 0; i < 6; i++) {
+          final angle = i * pi / 3;
+          final point = Offset(
+            center.dx + r * cos(angle),
+            center.dy + r * sin(angle),
+          );
+          i == 0
+              ? path.moveTo(point.dx, point.dy)
+              : path.lineTo(point.dx, point.dy);
+        }
+        canvas.drawPath(path..close(), paint);
+      case SortShape.ovale:
+        canvas.drawOval(
+          Rect.fromCenter(center: center, width: r * 2, height: r * 1.3),
+          paint,
+        );
     }
   }
 

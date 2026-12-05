@@ -123,6 +123,26 @@ class VoicePlayer {
     }
   }
 
+  /// Un son court du jeu des sons ([asset] de l'app) : volume doux, jamais
+  /// plus de 70 % du volume choisi. Attend la fin du son ; un long son
+  /// (la pluie) s'arrête après 6 s.
+  Future<void> playGameSound(String asset) async {
+    final settings = _ref.read(settingsProvider);
+    if (!settings.sonActive) return;
+    try {
+      final player = _effects;
+      await player.stop();
+      await player.setVolume(settings.volume * 0.7);
+      await player.setAsset(asset);
+      await player.play().timeout(
+        const Duration(seconds: 6),
+        onTimeout: player.stop,
+      );
+    } catch (error) {
+      debugPrint('Son du jeu impossible : $error');
+    }
+  }
+
   /// Rien si le son est coupé ; joué plus bas que le volume choisi, pour
   /// ne pas surprendre l'enfant.
   Future<void> _playEffect(String asset, double level) async {

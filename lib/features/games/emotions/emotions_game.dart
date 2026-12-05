@@ -18,7 +18,7 @@ class Emotion {
   final String image;
 }
 
-/// Les 6 émotions du jeu.
+/// Les 10 émotions du jeu.
 final List<Emotion> emotions = [
   const Emotion('content', 'assets/pictograms/content.webp'),
   const Emotion('triste', 'assets/pictograms/triste.webp'),
@@ -26,6 +26,10 @@ final List<Emotion> emotions = [
   const Emotion('peur', 'assets/pictograms/peur.webp'),
   Emotion('surpris', _arasaac(35529)),
   Emotion('fatigue', _arasaac(35537)),
+  Emotion('calme', _arasaac(31310)),
+  Emotion('ennuye', _arasaac(35531)),
+  Emotion('fier', _arasaac(31408)),
+  Emotion('inquiet', _arasaac(30484)),
 ];
 
 /// Une situation du niveau 3 : une image de scène et l'émotion attendue.
@@ -38,7 +42,7 @@ class EmotionSituation {
   final String image;
 }
 
-/// Deux situations par émotion.
+/// Deux ou trois situations par émotion.
 final List<EmotionSituation> emotionSituations = [
   EmotionSituation('cadeau', 'content', _arasaac(3149)),
   EmotionSituation('glace', 'content', _arasaac(2420)),
@@ -52,6 +56,18 @@ final List<EmotionSituation> emotionSituations = [
   EmotionSituation('chien', 'surpris', _arasaac(7202)),
   EmotionSituation('journee', 'fatigue', _arasaac(8513)),
   const EmotionSituation('soir', 'fatigue', 'assets/pictograms/pyjama.webp'),
+  EmotionSituation('calin', 'content', _arasaac(4550)),
+  EmotionSituation('tombe', 'triste', _arasaac(6067)),
+  EmotionSituation('dispute', 'en_colere', _arasaac(34496)),
+  EmotionSituation('araignee', 'peur', _arasaac(38275)),
+  EmotionSituation('musique', 'calme', _arasaac(2746)),
+  const EmotionSituation('bain', 'calme', 'assets/pictograms/bain.webp'),
+  EmotionSituation('attendre', 'ennuye', _arasaac(36845)),
+  const EmotionSituation('devoirs', 'ennuye', 'assets/pictograms/devoirs.webp'),
+  EmotionSituation('medaille', 'fier', _arasaac(3128)),
+  EmotionSituation('course', 'fier', _arasaac(10155)),
+  EmotionSituation('perdu', 'inquiet', _arasaac(24779)),
+  const EmotionSituation('maman', 'inquiet', 'assets/pictograms/maman.webp'),
 ];
 
 /// Toutes les images en ligne du jeu, à mettre en cache à l'avance pour
@@ -76,8 +92,11 @@ List<GameQuestion> buildEmotionQuestions({
   final choiceCount = GameRules.choicesForLevel(level);
   final byId = {for (final emotion in emotions) emotion.id: emotion};
 
+  // Niveau 1 : les émotions les plus simples, bien différentes.
+  final pool = level <= 1 ? emotions.take(6).toList() : emotions;
+
   List<GameChoice> choicesFor(String answerId) {
-    final others = emotions.where((e) => e.id != answerId).toList()
+    final others = pool.where((e) => e.id != answerId).toList()
       ..shuffle(random);
     final picked = [byId[answerId]!, ...others.take(choiceCount - 1)]
       ..shuffle(random);
@@ -104,11 +123,7 @@ List<GameQuestion> buildEmotionQuestions({
     ];
   }
 
-  final targets = drawWithoutRepeat(
-    emotions,
-    GameRules.questionsPerGame,
-    random,
-  );
+  final targets = drawWithoutRepeat(pool, GameRules.questionsPerGame, random);
   return [
     for (final emotion in targets)
       GameQuestion(

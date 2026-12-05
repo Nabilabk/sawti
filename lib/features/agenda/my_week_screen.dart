@@ -15,6 +15,7 @@ import '../../data/repositories/event_repository.dart';
 import '../boards/train_page.dart';
 import '../counting/train_widgets.dart';
 import '../settings/settings_provider.dart';
+import '../../core/widgets/picto_label.dart';
 
 /// « Ma semaine » : les 7 jours de la semaine en colonnes, aujourd'hui mis
 /// en évidence, un pictogramme par événement. Un appui lit l'événement
@@ -312,7 +313,7 @@ class _EventCard extends StatelessWidget {
                       ),
                     ),
                     ExcludeSemantics(
-                      child: Text(
+                      child: PictoLabel(
                         event.title(language),
                         textAlign: TextAlign.center,
                         maxLines: 2,

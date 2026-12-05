@@ -29,6 +29,7 @@ class GameQuestion {
     this.target,
     this.targetVisual,
     this.targetVoice,
+    this.targetSound,
   }) : assert(choices.length >= 2 && choices.length <= 4),
        assert(choices.any((choice) => choice.id == answerId));
 
@@ -48,6 +49,10 @@ class GameQuestion {
   /// Voix enregistrée par le parent pour le mot de la question, jouée à la
   /// place de la synthèse vocale si elle existe.
   final String? targetVoice;
+
+  /// Son court de l'app à faire écouter (jeu des sons), joué après la
+  /// consigne.
+  final String? targetSound;
 
   final List<GameChoice> choices;
 

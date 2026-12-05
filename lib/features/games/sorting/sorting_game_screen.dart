@@ -58,6 +58,11 @@ class _SortingGameScreenState extends ConsumerState<SortingGameScreen> {
   GameResult? _result;
   Timer? _nextTimer;
 
+  /// Après un mauvais panier : « Essaie encore une fois ! ».
+  bool _tryAgain = false;
+  String? _praise;
+  final Random _random = Random();
+
   SortItem get _item => widget.round.items[_index];
 
   String get _instruction => widget.strings.get(
@@ -76,27 +81,73 @@ class _SortingGameScreenState extends ConsumerState<SortingGameScreen> {
     super.dispose();
   }
 
+  /// La voix dit la consigne, puis l'objet à ranger (« triangle, rouge »),
+  /// comme une étape de routine.
   void _speakInstruction() {
-    ref.read(ttsServiceProvider).speak(_instruction, widget.strings.language);
+    _say('$_instruction ${_itemName(_item)}.');
   }
 
-  void _drop(SortBasket basket) {
+  void _say(String text) =>
+      ref.read(ttsServiceProvider).speak(text, widget.strings.language);
+
+  String _shapeName(SortShape shape) =>
+      widget.strings.get('sorting.shapes.${shape.name}');
+
+  String _colorName(SortColor color) =>
+      widget.strings.get('sorting.colors.${color.name}');
+
+  /// « triangle, rouge » : la forme et la couleur de l'objet.
+  String _itemName(SortItem item) {
+    final separator = widget.strings.language == 'ar' ? '، ' : ', ';
+    return '${_shapeName(item.shape)}$separator${_colorName(item.color)}';
+  }
+
+  /// Toucher un panier : la voix dit sa couleur (ou sa forme), puis l'objet
+  /// y est rangé s'il va dedans.
+  void _tapBasket(SortBasket basket) {
+    if (_placing || _result != null) return;
+    final name = _basketLabel(basket);
+    if (basket.accepts(_item)) {
+      _say(name);
+      _drop(basket, speak: false);
+    } else {
+      _drop(basket, speak: false);
+      _say('$name. ${widget.strings.get('try_again')}');
+    }
+  }
+
+  void _drop(SortBasket basket, {bool speak = true}) {
     if (_placing || _result != null) return;
     if (!basket.accepts(_item)) {
       // Mauvais panier : l'objet reste à sa place, l'enfant réessaie.
-      setState(() => _firstTry = false);
+      setState(() {
+        _firstTry = false;
+        _tryAgain = true;
+      });
+      if (speak) _say(widget.strings.get('try_again'));
       return;
     }
     if (_firstTry) _score++;
     unawaited(ref.read(voicePlayerProvider).playSuccess());
     final settings = ref.read(settingsProvider);
+    final praise = widget.strings.praise(_random, previous: _praise);
     setState(() {
       _placing = true;
+      _tryAgain = false;
+      _praise = praise;
       _sorted.putIfAbsent(basket.id, () => []).add(_item);
     });
-    ref
-        .read(ttsServiceProvider)
-        .speak(widget.strings.get('bravo'), widget.strings.language);
+    // Après le nom du panier touché, s'il y en a un.
+    if (speak) {
+      _say(praise);
+    } else {
+      unawaited(
+        ref
+            .read(ttsServiceProvider)
+            .waitUntilDone()
+            .then((_) => mounted ? _say(praise) : null),
+      );
+    }
     _nextTimer = Timer(
       settings.duration(const Duration(milliseconds: 700)) +
           const Duration(milliseconds: 300),
@@ -114,7 +165,10 @@ class _SortingGameScreenState extends ConsumerState<SortingGameScreen> {
       _index++;
       _firstTry = true;
       _placing = false;
+      _tryAgain = false;
     });
+    // L'objet suivant est annoncé.
+    _say(_itemName(_item));
   }
 
   Future<void> _finish() async {
@@ -172,6 +226,7 @@ class _SortingGameScreenState extends ConsumerState<SortingGameScreen> {
       onPause: _pause,
       onListen: _speakInstruction,
       instruction: _instruction,
+      hint: _tryAgain ? widget.strings.get('try_again') : null,
       language: widget.strings.language,
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -208,19 +263,27 @@ class _SortingGameScreenState extends ConsumerState<SortingGameScreen> {
                       duration: settings.duration(
                         const Duration(milliseconds: 600),
                       ),
-                      child: Draggable<SortItem>(
-                        key: ValueKey(_index),
-                        data: item,
-                        maxSimultaneousDrags: _placing ? 0 : 1,
-                        feedback: Material(
-                          color: Colors.transparent,
-                          child: object,
+                      // Toucher l'objet : la voix dit son nom.
+                      child: Semantics(
+                        button: true,
+                        label: _itemName(item),
+                        child: GestureDetector(
+                          onTap: () => _say(_itemName(item)),
+                          child: Draggable<SortItem>(
+                            key: ValueKey(_index),
+                            data: item,
+                            maxSimultaneousDrags: _placing ? 0 : 1,
+                            feedback: Material(
+                              color: Colors.transparent,
+                              child: object,
+                            ),
+                            childWhenDragging: Opacity(
+                              opacity: 0.25,
+                              child: object,
+                            ),
+                            child: object,
+                          ),
                         ),
-                        childWhenDragging: Opacity(
-                          opacity: 0.25,
-                          child: object,
-                        ),
-                        child: object,
                       ),
                     ),
                   ),
@@ -240,6 +303,7 @@ class _SortingGameScreenState extends ConsumerState<SortingGameScreen> {
                         label: _basketLabel(basket),
                         sorted: _sorted[basket.id] ?? const [],
                         onDrop: () => _drop(basket),
+                        onTap: () => _tapBasket(basket),
                       ),
                   ],
                 ),
@@ -261,6 +325,7 @@ class _BasketView extends StatelessWidget {
     required this.label,
     required this.sorted,
     required this.onDrop,
+    required this.onTap,
   });
 
   final SortBasket basket;
@@ -268,6 +333,7 @@ class _BasketView extends StatelessWidget {
   final String label;
   final List<SortItem> sorted;
   final VoidCallback onDrop;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -283,7 +349,7 @@ class _BasketView extends StatelessWidget {
         builder: (context, candidates, _) {
           final hovering = candidates.isNotEmpty;
           return GestureDetector(
-            onTap: onDrop,
+            onTap: onTap,
             child: Container(
               width: size,
               height: size,

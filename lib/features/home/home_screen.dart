@@ -1,4 +1,4 @@
-import 'dart:math' show pi, sin;
+import 'dart:math' show min, pi, sin;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -13,26 +13,16 @@ import '../../core/widgets/child_avatar.dart';
 import '../../core/widgets/pop_on_tap.dart';
 import '../../data/child_profile.dart';
 import '../../data/models/child.dart';
+import '../../data/models/home_layout.dart';
 import '../../data/repositories/child_repository.dart';
 import '../mood/mood_checkin_screen.dart';
 import '../parent/lock/parent_lock_button.dart';
+import '../profile/who_are_you_screen.dart';
 import '../settings/settings_provider.dart';
+import 'access_control.dart';
+import 'home_cards.dart';
 
-/// Couleurs d'une carte de l'accueil : fond pastel et icône.
-class _TileColors {
-  const _TileColors(this.background, this.icon);
-
-  final Color background;
-  final Color icon;
-}
-
-const _blue = _TileColors(Color(0xFFDCEBFA), Color(0xFF4A86C5));
-const _yellow = _TileColors(Color(0xFFFFF1C9), Color(0xFFD99A00));
-const _green = _TileColors(Color(0xFFDDF3DD), Color(0xFF3E9A5A));
-const _pink = _TileColors(Color(0xFFFBE1EA), Color(0xFFC8577E));
-const _purple = _TileColors(Color(0xFFEDE4FA), Color(0xFF7E5BC2));
-
-/// Accueil enfant : un paysage doux, la mascotte de l'enfant, quatre
+/// Accueil enfant : un paysage doux, la mascotte de l'enfant, de
 /// grandes cartes colorées et un petit bouton parent.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -41,50 +31,44 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final language = context.locale.languageCode;
     final locked = ref.watch(settingsProvider.select((s) => s.modeVerrouille));
+    final shared = ref.watch(
+      settingsProvider.select((s) => s.appareilPartage),
+    );
+
+    // Les cartes choisies par le parent (« Accueil de l'enfant »), dans son
+    // ordre. ref.watch : un changement du parent s'applique aussitôt.
+    final layout =
+        ref.watch(selectedChildProvider)?.homeLayout ?? const HomeLayout();
+
+    // Contrôle parental : une carte fermée (horaire, temps limite, routine
+    // pas finie) est grisée ; la toucher explique pourquoi, doucement.
+    // Temps avant la fermeture de chaque espace (sa plage horaire ou son
+    // temps limite), écrit sous sa carte. usageProvider change chaque
+    // seconde : le compte à rebours avance tout seul.
+    final usage = ref.watch(usageProvider);
+    final cardRulesOnly = layout.withAppLimit(null);
 
     final cards = [
-      _HomeCard(
-        label: 'common.communicate'.tr(),
-        icon: Icons.record_voice_over_rounded,
-        colors: _blue,
-        onTap: () => context.go(AppRoutes.communication),
-      ),
-      _HomeCard(
-        label: 'common.myDay'.tr(),
-        icon: Icons.wb_sunny_rounded,
-        colors: _yellow,
-        onTap: () => context.go(AppRoutes.schedule),
-      ),
-      _HomeCard(
-        label: 'games.title'.tr(),
-        icon: Icons.extension_rounded,
-        colors: _green,
-        onTap: () => context.go(AppRoutes.games),
-      ),
-      _HomeCard(
-        label: 'stories.title'.tr(),
-        icon: Icons.menu_book_rounded,
-        colors: _pink,
-        onTap: () => context.go(AppRoutes.stories),
-      ),
-      _HomeCard(
-        label: 'games.counting.title'.tr(),
-        icon: Icons.onetwothree_rounded,
-        colors: _purple,
-        onTap: () => context.go(AppRoutes.counting),
-      ),
-      _HomeCard(
-        label: 'boards.title'.tr(),
-        icon: Icons.dashboard_customize_rounded,
-        colors: _yellow,
-        onTap: () => context.go(AppRoutes.boards),
-      ),
-      _HomeCard(
-        label: 'drawing.title'.tr(),
-        icon: Icons.brush_rounded,
-        colors: _pink,
-        onTap: () => context.go(AppRoutes.drawing),
-      ),
+      for (final card in layout.visible)
+        _HomeCard(
+          remaining: remainingSeconds(cardRulesOnly, usage, card),
+          label: homeCardInfo(card).labelKey.tr(),
+          icon: homeCardInfo(card).icon,
+          colors: homeCardColors(card),
+          access: ref.watch(cardAccessProvider(card)),
+          onTap: () {
+            final access = ref.read(cardAccessProvider(card));
+            if (access.block == AccessBlock.none) {
+              context.go(homeCardInfo(card).route);
+            } else {
+              _explainBlocked(
+                context,
+                ref,
+                blockedMessage(homeCardInfo(card).labelKey.tr(), access),
+              );
+            }
+          },
+        ),
     ];
 
     // Mode verrouillé : le bouton retour du téléphone ne quitte pas l'app.
@@ -108,6 +92,9 @@ class HomeScreen extends ConsumerWidget {
                         final actions = Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
+                            // Appareil partagé : appui long 3 s pour revenir
+                            // à « Qui es-tu ? ».
+                            if (shared) const SwitchChildButton(),
                             const _StarButton(),
                             ParentLockButton(
                               color: Theme.of(context).colorScheme.onSurface,
@@ -146,16 +133,35 @@ class HomeScreen extends ConsumerWidget {
                         builder: (context, orientation) {
                           final isPortrait =
                               orientation == Orientation.portrait;
-                          return Flex(
-                            direction: isPortrait
-                                ? Axis.vertical
-                                : Axis.horizontal,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                          // Nombre choisi par le parent, sinon automatique :
+                          // 2 par ligne debout, 4 couché.
+                          final perRow = layout.perRow != 0
+                              ? layout.perRow
+                              : (isPortrait ? 2 : 4);
+                          return Column(
                             children: [
-                              for (var i = 0; i < cards.length; i++) ...[
-                                if (i > 0)
-                                  const SizedBox(width: 24, height: 24),
-                                Expanded(child: cards[i]),
+                              for (
+                                var row = 0;
+                                row < cards.length;
+                                row += perRow
+                              ) ...[
+                                if (row > 0) const SizedBox(height: 16),
+                                Expanded(
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (
+                                        var i = row;
+                                        i < min(row + perRow, cards.length);
+                                        i++
+                                      ) ...[
+                                        if (i > row) const SizedBox(width: 16),
+                                        Expanded(child: cards[i]),
+                                      ],
+                                    ],
+                                  ),
+                                ),
                               ],
                             ],
                           );
@@ -173,6 +179,18 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
+/// Une carte fermée a été touchée : la voix dit pourquoi (« Jeux ouvre à
+/// 16:00 ») et un petit message l'écrit.
+void _explainBlocked(BuildContext context, WidgetRef ref, String message) {
+  final child = ref.read(selectedChildProvider);
+  ref
+      .read(ttsServiceProvider)
+      .speak(message, child?.language ?? context.locale.languageCode);
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+}
+
 /// Une grande carte colorée : un rond blanc avec l'icône, et le mot.
 /// Mode sombre et contraste élevé : la couleur des cartes du thème.
 class _HomeCard extends ConsumerWidget {
@@ -181,12 +199,22 @@ class _HomeCard extends ConsumerWidget {
     required this.icon,
     required this.colors,
     required this.onTap,
+    required this.access,
+    this.remaining,
   });
 
   final String label;
   final IconData icon;
-  final _TileColors colors;
+  final HomeCardColors colors;
   final VoidCallback onTap;
+
+  /// Fermée par le contrôle parental : grisée, avec une petite icône et
+  /// l'heure d'ouverture (ou « Demain », « Après ma routine »).
+  final CardAccess access;
+
+  /// Ouverte avec une limite : secondes avant sa fermeture (`null` : pas
+  /// de limite). Écrit sous le nom : « ⏳ 12:30 ».
+  final int? remaining;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -201,6 +229,7 @@ class _HomeCard extends ConsumerWidget {
         : colors.background;
     final iconColor = contrast ? theme.colorScheme.primary : colors.icon;
     final circle = dark ? colors.icon.withValues(alpha: 0.25) : Colors.white;
+    final blocked = access.block != AccessBlock.none;
 
     return PopOnTap(
       scale: 1.04,
@@ -218,21 +247,72 @@ class _HomeCard extends ConsumerWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Container(
-                    width: 128,
-                    height: 128,
-                    decoration: BoxDecoration(
-                      color: circle,
-                      shape: BoxShape.circle,
+                  Opacity(
+                    opacity: blocked ? 0.4 : 1,
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 128,
+                          height: 128,
+                          decoration: BoxDecoration(
+                            color: circle,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(icon, size: 80, color: iconColor),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.headlineLarge,
+                        ),
+                      ],
                     ),
-                    child: Icon(icon, size: 80, color: iconColor),
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineLarge,
-                  ),
+                  if (!blocked && remaining != null) ...[
+                    const SizedBox(height: 8),
+                    Semantics(
+                      label: spokenTimeLeft(remaining!),
+                      excludeSemantics: true,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.hourglass_top_rounded,
+                            size: 36,
+                            color: iconColor,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            formatRemaining(remaining!),
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (blocked) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          blockedIcon(access.block),
+                          size: 36,
+                          color: theme.colorScheme.onSurface,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          blockedCaption(access),
+                          style: theme.textTheme.headlineSmall,
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -469,16 +549,16 @@ class _ChildLanguageButton extends ConsumerWidget {
   }
 }
 
-/// La salutation n'est dite qu'UNE fois par ouverture de l'app. Ce drapeau
-/// vit en dehors de l'écran : reconstruire l'accueil (par exemple quand la
-/// langue change en passant à l'espace parent) ne le remet pas à false.
-/// Il ne revient à false qu'au redémarrage de l'app.
-bool _greetedThisLaunch = false;
+/// L'enfant déjà salué : la salutation n'est dite qu'UNE fois par
+/// ouverture de l'app et par enfant (sur un appareil partagé, chaque
+/// enfant qui choisit son avatar est salué). Ce drapeau vit en dehors de
+/// l'écran : reconstruire l'accueil (par exemple quand la langue change en
+/// passant à l'espace parent) ne le remet pas à zéro.
+String? _greetedChildId;
 
-/// L'accueil a déjà été recouvert (par l'écran d'humeur) depuis
-/// l'ouverture de l'app. Global, comme le drapeau au-dessus : l'accueil
-/// est reconstruit quand la langue change.
-bool _moodShownThisLaunch = false;
+/// L'enfant pour qui l'écran d'humeur a déjà recouvert l'accueil depuis
+/// l'ouverture de l'app. Global, comme le drapeau au-dessus.
+String? _moodShownForChildId;
 
 /// Clé de traduction de la salutation selon le moment de la journée (même
 /// règle que la routine, voir time_of_day.dart). Avant 5 h, on dit
@@ -525,7 +605,7 @@ class _GreetingState extends ConsumerState<_Greeting>
   }
 
   void _speakOnce(Child child) {
-    if (_greetedThisLaunch) return;
+    if (_greetedChildId == child.id) return;
 
     // L'accueil est recouvert (écran d'humeur, espace parent…) : on ne
     // salue pas, mais on retient qu'il a été recouvert. ModalRoute.of fait
@@ -534,7 +614,7 @@ class _GreetingState extends ConsumerState<_Greeting>
       // Seul l'ecran d'humeur compte (pas la connexion, un dialogue,
       // l'espace parent...) : sinon on saluerait avant lui.
       if (GoRouter.of(context).state.uri.path.startsWith(AppRoutes.mood)) {
-        _moodShownThisLaunch = true;
+        _moodShownForChildId = child.id;
       }
       return;
     }
@@ -543,7 +623,7 @@ class _GreetingState extends ConsumerState<_Greeting>
     // MoodCheckInHost) : on attend qu'il soit passé, pour saluer en
     // arrivant sur l'accueil, dans les deux langues.
     final moodComing =
-        !_moodShownThisLaunch &&
+        _moodShownForChildId != child.id &&
         ref.read(settingsProvider).checkinHumeur &&
         MoodCheckIn.isDue(ref.read(sharedPreferencesProvider), child.id);
     if (moodComing) return;
@@ -556,7 +636,7 @@ class _GreetingState extends ConsumerState<_Greeting>
       return;
     }
 
-    _greetedThisLaunch = true;
+    _greetedChildId = child.id;
     // Le texte est fabriqué maintenant, quand la bonne langue est prête.
     final text = _greetingKey().tr(args: [child.firstName]);
     WidgetsBinding.instance.addPostFrameCallback((_) {

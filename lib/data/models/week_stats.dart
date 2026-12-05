@@ -106,8 +106,9 @@ class WeekStats {
         // Un score de 0 compte quand même la partie (déjà ajoutée).
         add('$base.score', progress.score);
       }
-      // Les jeux de compter gardent des nombres, pas des émotions.
-      if (!progress.isCounting) {
+      // Seul le jeu des émotions garde des émotions (« Compter » et
+      // « Lettres » gardent des nombres et des lettres).
+      if (progress.type == progressTypeGame && progress.name == 'emotions') {
         for (final emotion in progress.found) {
           add('emotions.$emotion.trouves', 1);
         }

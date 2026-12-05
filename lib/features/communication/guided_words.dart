@@ -360,7 +360,8 @@ class WordTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final size = ref.watch(settingsProvider).tailleImages.pixels;
+    final settings = ref.watch(settingsProvider);
+    final size = settings.tailleImages.pixels;
     final color = sentenceRoleColor(sentenceRoleOf(pictogram));
     return Semantics(
       button: true,
@@ -389,22 +390,25 @@ class WordTile extends ConsumerWidget {
                       ),
                       child: PictogramImage(pictogram.image),
                     ),
-                    const SizedBox(height: 6),
-                    SizedBox(
-                      height: 28,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          label,
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: TrainColors.ink,
-                            height: 1.2,
+                    // « Pictogrammes seuls » : pas de mot sous l'image.
+                    if (!settings.pictosSeuls) ...[
+                      const SizedBox(height: 6),
+                      SizedBox(
+                        height: 28,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label,
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              color: TrainColors.ink,
+                              height: 1.2,
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),

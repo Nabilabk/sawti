@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/parent_theme.dart';
 import '../../../app/router.dart';
 import '../../../core/pictogram_image.dart';
+import '../../../core/widgets/missing_voice_card.dart';
 import '../../../data/models/child.dart';
 import '../../../data/models/pictogram.dart';
 import '../../../data/models/progress.dart';
@@ -79,6 +80,8 @@ class DashboardTab extends ConsumerWidget {
             style: ParentTheme.body(15, color: ParentColors.textMuted),
           ),
         const SizedBox(height: 20),
+        if (child != null)
+          const MissingVoiceCard(padding: EdgeInsets.only(bottom: 20)),
         if (childrenAsync.isLoading && child == null)
           const Padding(
             padding: EdgeInsets.all(32),
@@ -266,6 +269,11 @@ class _ChildDashboard extends ConsumerWidget {
               icon: Icons.onetwothree_rounded,
               label: 'games.counting.parent.open'.tr(),
               onTap: () => context.push(AppRoutes.countingSettings),
+            ),
+            _QuickAction(
+              icon: Icons.dashboard_customize_outlined,
+              label: 'space.homeLayout.open'.tr(),
+              onTap: () => context.push(AppRoutes.homeLayout),
             ),
             _QuickAction(
               icon: Icons.event_note_outlined,

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
 import '../features/settings/settings_provider.dart';
+import 'voice_engine.dart';
 
 /// Synthèse vocale : une seule instance de FlutterTts pour toute l'app.
 ///
@@ -31,6 +32,31 @@ class TtsService {
 
   final Ref _ref;
   final FlutterTts _tts = FlutterTts();
+
+  /// Android : le moteur vocal qui sait lire chaque langue.
+  late final VoiceEngineSelector _engines = VoiceEngineSelector(
+    FlutterTtsEngines(_tts),
+  );
+
+  /// Numéro de la dernière phrase demandée : une phrase plus récente, arrivée
+  /// pendant un changement de moteur, remplace la précédente.
+  int _request = 0;
+
+  static bool get _hasEngines =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  /// Le téléphone a-t-il une voix pour [langue] ? Revérifie tout (une voix
+  /// vient peut-être d'être installée).
+  Future<bool> hasVoice(String langue) async {
+    if (!_hasEngines) return true;
+    try {
+      await waitUntilDone();
+      return await _engines.prepare(langue, refresh: true);
+    } catch (error) {
+      debugPrint('Moteurs vocaux illisibles : $error');
+      return true;
+    }
+  }
 
   /// Une phrase est en cours de lecture.
   bool _speaking = false;
@@ -78,8 +104,18 @@ class TtsService {
       Duration(milliseconds: 4000 + texte.length * 150),
       _finished,
     );
+    final request = ++_request;
     try {
-      await _tts.setLanguage(langue == 'ar' ? 'ar-SA' : 'fr-FR');
+      if (_hasEngines) {
+        final ready = await _engines.prepare(langue);
+        if (request != _request) return;
+        if (!ready) {
+          debugPrint('Aucune voix installée pour « $langue ».');
+          _finished();
+          return;
+        }
+      }
+      await _tts.setLanguage(VoiceEngineSelector.locale(langue));
       // Android double la vitesse reçue (0.5 = normal), le web non (1.0 =
       // normal) : sans cette correction, la voix est au ralenti sur le web.
       await _tts.setSpeechRate(
@@ -136,9 +172,17 @@ class TtsService {
   Future<void> stop() async {
     _pending = null;
     if (kIsWeb) return;
+    // Une phrase qui attendait son moteur ne sera pas dite.
+    _request++;
     await _tts.stop();
+    if (_speaking) _finished();
   }
 }
+
+/// Le téléphone a-t-il une voix dans cette langue (`fr` ou `ar`) ?
+final voiceAvailableProvider = FutureProvider.autoDispose.family<bool, String>(
+  (ref, language) => ref.watch(ttsServiceProvider).hasVoice(language),
+);
 
 /// Donne toujours la même instance de [TtsService].
 final ttsServiceProvider = Provider<TtsService>((ref) {

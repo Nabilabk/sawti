@@ -11,12 +11,16 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/loading_view.dart';
 import '../../core/widgets/pop_on_tap.dart';
 import '../../data/repositories/child_repository.dart';
+import '../../data/seed/sequences.dart';
 import '../boards/train_page.dart';
 import '../counting/train_widgets.dart';
 import 'emotions/emotions_game.dart';
 import 'game_progress_store.dart';
 import 'game_rules.dart';
 import 'game_type.dart';
+import 'sequence/sequence_cover.dart';
+import 'sounds/sounds_game.dart';
+import '../settings/settings_provider.dart';
 import 'sorting/sorting_game.dart';
 
 /// Choix du jeu : une grande image par jeu et le niveau atteint par
@@ -33,11 +37,13 @@ class _GamesMenuScreenState extends ConsumerState<GamesMenuScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Images des jeux (dont celles en ligne du jeu des émotions) mises en
+    // Images des jeux (dont celles en ligne : émotions, séquences) mises en
     // cache tout de suite : elles resteront visibles sans Internet.
     precachePictograms(context, [
       for (final game in GameType.menuGames) ?game.cover,
+      for (final sound in soundSeeds) sound.image,
       ...emotionNetworkImages,
+      ...sequenceNetworkImages,
     ]);
   }
 
@@ -50,6 +56,16 @@ class _GamesMenuScreenState extends ConsumerState<GamesMenuScreen> {
     final store = ref.watch(gameProgressStoreProvider);
     final childId = ref.watch(playingChildIdProvider);
     final children = ref.watch(childrenProvider);
+    // Le jeu des sons disparaît si le son est coupé (ou s'il manque des
+    // sons dans l'app).
+    final soundOn = ref.watch(settingsProvider.select((s) => s.sonActive));
+    final sounds = ref.watch(gameSoundsProvider).value ?? const [];
+    final games = [
+      for (final game in GameType.menuGames)
+        if (game != GameType.sounds ||
+            (soundOn && sounds.length >= minGameSounds))
+          game,
+    ];
 
     // Pas encore de profil enfant : comme « Communiquer » et « Ma
     // journée », on invite l'enfant à demander à un parent.
@@ -84,7 +100,7 @@ class _GamesMenuScreenState extends ConsumerState<GamesMenuScreen> {
                 spacing: gap,
                 runSpacing: gap,
                 children: [
-                  for (final (i, game) in GameType.menuGames.indexed)
+                  for (final (i, game) in games.indexed)
                     SizedBox(
                       width: width,
                       child: _GameStation(
@@ -160,6 +176,16 @@ class _GameStation extends StatelessWidget {
                     ),
                     child: cover != null
                         ? PictogramImage(cover)
+                        : game == GameType.sequence
+                        ? const SequenceCover()
+                        : game == GameType.words
+                        ? const SequenceCover(words: true)
+                        : game == GameType.sounds
+                        ? const Icon(
+                            Icons.hearing_rounded,
+                            size: 90,
+                            color: Color(0xFF3B7DB8),
+                          )
                         : const _SortingCover(),
                   ),
                   const SizedBox(width: 14),
@@ -183,7 +209,7 @@ class _GameStation extends StatelessWidget {
                           runSpacing: 8,
                           children: [
                             for (var l = 1; l <= GameRules.maxLevel; l++)
-                              _LevelPill(
+                              GameLevelPill(
                                 level: l,
                                 unlocked: l <= level,
                                 color: accent,
@@ -204,8 +230,10 @@ class _GameStation extends StatelessWidget {
   }
 }
 
-class _LevelPill extends StatelessWidget {
-  const _LevelPill({
+/// Un niveau d'un jeu : son numéro, ou un cadenas s'il n'est pas débloqué.
+class GameLevelPill extends StatelessWidget {
+  const GameLevelPill({
+    super.key,
     required this.level,
     required this.unlocked,
     required this.color,

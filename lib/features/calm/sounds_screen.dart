@@ -268,8 +268,11 @@ class _SoundsScreenState extends ConsumerState<SoundsScreen>
                         SizedBox(
                           height: 140,
                           width: double.infinity,
-                          child: CustomPaint(
-                            painter: _SoundScenePainter(CalmSound.values[i]),
+                          // Dessin décoratif : le nom du son est lu dessous.
+                          child: ExcludeSemantics(
+                            child: CustomPaint(
+                              painter: _SoundScenePainter(CalmSound.values[i]),
+                            ),
                           ),
                         ),
                         Padding(
@@ -286,7 +289,12 @@ class _SoundsScreenState extends ConsumerState<SoundsScreen>
                                 ),
                               ),
                               if (_index == i) ...[
-                                Icon(Icons.volume_up, size: 32, color: primary),
+                                 Icon(
+                                  Icons.volume_up,
+                                  size: 32,
+                                  color: primary,
+                                  semanticLabel: 'calm.playing'.tr(),
+                                ),
                                 const SizedBox(width: 8),
                               ],
                               // Triangle pour jouer, carré pour arrêter.

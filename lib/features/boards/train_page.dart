@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
 import '../counting/train_widgets.dart';
+import '../../core/widgets/picto_label.dart';
 
 /// Fond des écrans au style de la gare des nombres (« Compter »).
 Color trainBackground(BuildContext context) {
@@ -134,7 +135,7 @@ class TrainPill extends StatelessWidget {
                   Icon(icon, size: 20, color: foreground),
                   const SizedBox(width: 6),
                 ],
-                Text(
+                PictoLabel(
                   label,
                   style: TextStyle(
                     fontSize: 17,

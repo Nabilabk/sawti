@@ -11,14 +11,22 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/loading_view.dart';
 import '../../core/widgets/pop_on_tap.dart';
 import '../../data/models/pictogram.dart';
+import '../../data/models/pictogram_category.dart';
+import '../../data/repositories/category_repository.dart';
+import '../parent/category_widgets.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/pictogram_repository.dart';
+import '../../data/repositories/routine_repository.dart';
+import '../../data/repositories/sentence_repository.dart';
+import '../../data/sentence_words.dart';
 import '../../data/seed/base_pictograms.dart';
 import '../boards/train_page.dart';
 import '../counting/basket_game_screen.dart';
 import '../counting/counting.dart';
 import '../counting/counting_games.dart';
 import '../counting/train_widgets.dart';
+import '../settings/settings_provider.dart';
+import '../letters/letters_games.dart';
 import 'emotions/emotions_game.dart';
 import 'game_progress_store.dart';
 import 'game_screen.dart';
@@ -27,6 +35,11 @@ import 'game_type.dart';
 import 'games_menu_screen.dart';
 import 'image_word/image_word_game.dart';
 import 'memory/memory_game_screen.dart';
+import 'sequence/sequence_game.dart';
+import 'sequence/sequence_game_screen.dart';
+import 'sequence/sequence_picker.dart';
+import 'sequence/words_game.dart';
+import 'sounds/sounds_game.dart';
 import 'sorting/sorting_game.dart';
 import 'sorting/sorting_game_screen.dart';
 
@@ -62,6 +75,10 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
         .level(ref.read(playingChildIdProvider), widget.game),
   );
 
+  /// Séquences choisies (jeu « Remets dans l'ordre ») : `routine` est `null`
+  /// pour les activités de tous les jours.
+  ({RoutineSequence? routine})? _sequence;
+
   /// La partie tirée, gardée tant que la clé ne change pas : une mise à
   /// jour des pictogrammes pendant le jeu ne doit pas changer les questions.
   String? _memoKey;
@@ -76,10 +93,18 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
   }
 
   String get _roundKey =>
-      '${widget.game.id}_${_category}_${_round}_${ref.read(selectedChildProvider)?.language}';
+      '${widget.game.id}_${_category}_${_sequence?.routine?.id}_${_round}_${ref.read(selectedChildProvider)?.language}';
 
-  void _back() =>
-      context.go(widget.game.isCounting ? AppRoutes.counting : AppRoutes.games);
+  String get _sequenceKey =>
+      '${widget.game.id}_${_category}_${_sequence?.routine?.id}_$_round';
+
+  void _back() => context.go(
+    widget.game.isCounting
+        ? AppRoutes.counting
+        : widget.game.isLetters
+        ? AppRoutes.letters
+        : AppRoutes.games,
+  );
 
   void _replay() => setState(() => _round++);
 
@@ -98,6 +123,9 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
     final strings = ref.watch(gameStringsProvider(language));
     // Garde les pictogrammes de l'enfant à jour pendant la partie.
     ref.watch(pictogramsProvider);
+    if (widget.game == GameType.sequence) ref.watch(routinesProvider);
+    if (widget.game == GameType.sounds) ref.watch(gameSoundsProvider);
+    if (widget.game == GameType.imageWord) ref.watch(categoriesProvider);
 
     return strings.when(
       loading: () => Scaffold(
@@ -109,10 +137,8 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
         onBack: _back,
         child: EmptyState(message: 'games.load_error'.tr()),
       ),
-      data: (strings) => KeyedSubtree(
-        key: ValueKey('${widget.game.id}_${_category}_$_round'),
-        child: _buildGame(strings),
-      ),
+      data: (strings) =>
+          KeyedSubtree(key: ValueKey(_sequenceKey), child: _buildGame(strings)),
     );
   }
 
@@ -136,9 +162,15 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
         );
 
       case GameType.imageWord:
+        // Les mêmes images et catégories que dans « Parler ».
+        final all = withSentenceWords(_childPictograms);
+        final custom = ref.read(categoriesProvider).value ?? const [];
+        final groups = imageWordGroups(all, custom, strings.language);
         final category = _category;
-        if (category == null) {
+        if (category == null || !groups.containsKey(category)) {
           return _CategoryPicker(
+            groups: groups,
+            custom: custom,
             onBack: _back,
             onPick: (category) => setState(() => _category = category),
           );
@@ -148,8 +180,9 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
         final questions = _memoize(
           _roundKey,
           () => buildImageWordQuestions(
-            pool: _childPictograms,
+            pool: all,
             category: category,
+            words: groups[category],
             level: _level,
             strings: strings,
             random: _random,
@@ -235,6 +268,136 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
           onBack: _back,
         );
 
+      case GameType.findLetter:
+        return GameScreen(
+          game: widget.game,
+          level: _level,
+          strings: strings,
+          questions: _memoize(
+            _roundKey,
+            () => buildFindLetterQuestions(
+              level: _level,
+              profile: ref.read(lettersProfileProvider),
+              strings: strings,
+              random: _random,
+            ),
+          ),
+          onReplay: _replay,
+          onBack: _back,
+        );
+
+      case GameType.firstLetter:
+        return GameScreen(
+          game: widget.game,
+          level: _level,
+          strings: strings,
+          questions: _memoize(
+            _roundKey,
+            () => buildFirstLetterQuestions(
+              level: _level,
+              profile: ref.read(lettersProfileProvider),
+              pictograms: _childPictograms,
+              strings: strings,
+              random: _random,
+            ),
+          ),
+          onReplay: _replay,
+          onBack: _back,
+        );
+
+      case GameType.sounds:
+        final sounds = ref.read(gameSoundsProvider);
+        if (sounds.isLoading) {
+          return Scaffold(
+            backgroundColor: trainBackground(context),
+            body: const LoadingView(),
+          );
+        }
+        final questions = _memoize(
+          _roundKey,
+          () => buildSoundQuestions(
+            level: _level,
+            sounds: sounds.value ?? const [],
+            strings: strings,
+            random: _random,
+          ),
+        );
+        if (questions.isEmpty || !ref.read(settingsProvider).sonActive) {
+          return TrainPage(
+            title: widget.game.titleKey.tr(),
+            onBack: _back,
+            child: EmptyState(message: 'games.sounds.unavailable'.tr()),
+          );
+        }
+        return GameScreen(
+          game: widget.game,
+          level: _level,
+          strings: strings,
+          questions: questions,
+          onReplay: _replay,
+          onBack: _back,
+        );
+
+      case GameType.words:
+        // Phrases favorites et phrases du parent, puis celles de base.
+        final available = withSentenceWords(_childPictograms);
+        return SequenceGameScreen(
+          game: widget.game,
+          level: _level,
+          strings: strings,
+          rounds: _memoize(
+            _roundKey,
+            () => buildWordRounds(
+              level: _level,
+              language: strings.language,
+              available: available,
+              sentences: ref.read(sentencesProvider).value ?? const [],
+              random: _random,
+            ),
+          ),
+          onReplay: _replay,
+          onBack: _back,
+        );
+
+      case GameType.sequence:
+        if (_sequence == null && ref.read(routinesProvider).isLoading) {
+          return Scaffold(
+            backgroundColor: trainBackground(context),
+            body: const LoadingView(),
+          );
+        }
+        // Les routines de l'enfant sont proposées si elles ont assez
+        // d'étapes ; sinon, la partie commence tout de suite.
+        final pictograms = _childPictograms;
+        final routines = [
+          for (final routine in ref.read(routinesProvider).value ?? const [])
+            ?RoutineSequence.from(routine, pictograms),
+        ];
+        final choice = _sequence ?? (routines.isEmpty ? (routine: null) : null);
+        if (choice == null) {
+          return SequencePicker(
+            routines: routines,
+            onBack: _back,
+            onPick: (routine) => setState(() => _sequence = (routine: routine)),
+          );
+        }
+        // La partie commencée ne change plus si les routines arrivent après.
+        _sequence = choice;
+        return SequenceGameScreen(
+          level: _level,
+          strings: strings,
+          rounds: _memoize(
+            _roundKey,
+            () => buildSequenceRounds(
+              level: _level,
+              random: _random,
+              routine: choice.routine,
+            ),
+          ),
+          onReplay: _replay,
+          onBack: _back,
+        );
+
       case GameType.sorting:
         return SortingGameScreen(
           level: _level,
@@ -252,18 +415,18 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
 
 /// Choix de la catégorie avant une partie du jeu image–mot.
 class _CategoryPicker extends StatelessWidget {
-  const _CategoryPicker({required this.onPick, required this.onBack});
+  const _CategoryPicker({
+    required this.groups,
+    required this.custom,
+    required this.onPick,
+    required this.onBack,
+  });
 
+  /// Les catégories de « Parler » et leurs images.
+  final Map<String, List<Pictogram>> groups;
+  final List<PictogramCategory> custom;
   final ValueChanged<String> onPick;
   final VoidCallback onBack;
-
-  /// Image qui représente chaque catégorie.
-  static const Map<String, String> _images = {
-    'besoins': 'assets/pictograms/manger.webp',
-    'personnes': 'assets/pictograms/maman.webp',
-    'lieux': 'assets/pictograms/maison.webp',
-    'routine': 'assets/pictograms/se_brosser_les_dents.webp',
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -280,7 +443,7 @@ class _CategoryPicker extends StatelessWidget {
           crossAxisSpacing: 16,
           childAspectRatio: 0.9,
           children: [
-            for (final (i, category) in imageWordCategories.indexed)
+            for (final (i, category) in groups.keys.indexed)
               PopOnTap(
                 scale: 1.03,
                 child: DecoratedBox(
@@ -302,14 +465,17 @@ class _CategoryPicker extends StatelessWidget {
                                   color: gameTints[i % gameTints.length].$1,
                                   borderRadius: BorderRadius.circular(18),
                                 ),
-                                child: PictogramImage(_images[category]!),
+                                // La première image de la catégorie.
+                                child: PictogramImage(
+                                  groups[category]!.first.image,
+                                ),
                               ),
                             ),
                             const SizedBox(height: 8),
                             FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
-                                'communication.categories.$category'.tr(),
+                                categoryLabel(context, category, custom),
                                 style: Theme.of(context).textTheme.titleLarge
                                     ?.copyWith(
                                       color: TrainColors.ink,

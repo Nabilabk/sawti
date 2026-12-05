@@ -29,6 +29,8 @@ class ActivityTile extends StatelessWidget {
         children: [
           activity.isCounting
               ? const IconBadge(icon: Icons.onetwothree_rounded)
+              : activity.isLetters
+              ? const IconBadge(icon: Icons.abc_rounded)
               : activity.isGame
               ? const IconBadge(icon: Icons.extension_outlined)
               : activity.isBonus

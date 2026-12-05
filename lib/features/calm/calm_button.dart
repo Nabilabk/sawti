@@ -26,6 +26,7 @@ class CalmButtonOverlay extends ConsumerWidget {
     '/mood',
     '/onboarding',
     '/about',
+    '/who',
   ];
 
   static bool _isChildSpace(String path) =>

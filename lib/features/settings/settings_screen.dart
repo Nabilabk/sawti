@@ -2,33 +2,38 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme.dart';
 import '../../core/pictogram_image.dart';
 import '../../core/time_of_day.dart';
 import '../../core/tts_service.dart';
+import '../../core/widgets/missing_voice_card.dart';
 import '../../data/models/sensory_settings.dart';
 import '../../data/pictograms_data.dart';
 import '../calm/calm_strategies.dart';
 import 'settings_provider.dart';
 
 /// Écran où le parent adapte l'app à la sensibilité de son enfant. Les
-/// réglages sont rangés en cartes : son et voix, affichage, enfant, coin
-/// calme, et un aperçu en direct.
+/// réglages sont rangés en cartes : son et voix, affichage, lecture,
+/// enfant, coin calme, et un aperçu en direct.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   /// Pictogramme utilisé pour l'aperçu en direct.
   static const String _previewImage = 'assets/pictograms/manger.webp';
 
+  /// Le mot du pictogramme de l'aperçu, dans la langue affichée.
+  String _previewLabel(BuildContext context) {
+    final pictogram = pictograms.firstWhere((p) => p.image == _previewImage);
+    return context.locale.languageCode == 'ar'
+        ? pictogram.labelAr
+        : pictogram.labelFr;
+  }
+
   /// Fait entendre le mot de l'aperçu avec la vitesse et le volume choisis.
   void _speakPreview(BuildContext context, WidgetRef ref) {
-    final language = context.locale.languageCode;
-    final pictogram = pictograms.firstWhere((p) => p.image == _previewImage);
     ref
         .read(ttsServiceProvider)
-        .speak(
-          language == 'ar' ? pictogram.labelAr : pictogram.labelFr,
-          language,
-        );
+        .speak(_previewLabel(context), context.locale.languageCode);
   }
 
   /// Horloge (format 24 h) pour choisir une heure, en minutes depuis minuit.
@@ -62,6 +67,11 @@ class SettingsScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
     final muted = theme.colorScheme.outline;
+    // Grand texte (125 %, 150 % ou téléphone) : les choix des boutons
+    // segmentés passent les uns sous les autres, sinon ils débordent.
+    final segmentsAxis = MediaQuery.textScalerOf(context).scale(10) > 11
+        ? Axis.vertical
+        : Axis.horizontal;
 
     return Scaffold(
       appBar: AppBar(title: Text('settings.title'.tr())),
@@ -78,6 +88,9 @@ class SettingsScreen extends ConsumerWidget {
                   icon: Icons.volume_up_rounded,
                   title: 'settings.section_sound'.tr(),
                   children: [
+                    const MissingVoiceCard(
+                      padding: EdgeInsets.only(bottom: 12),
+                    ),
                     _SwitchRow(
                       title: 'settings.sound'.tr(),
                       value: settings.sonActive,
@@ -90,6 +103,7 @@ class SettingsScreen extends ConsumerWidget {
                         Expanded(
                           child: Slider(
                             value: settings.volume,
+                            label: 'settings.volume'.tr(),
                             onChanged: settings.sonActive
                                 ? notifier.setVolume
                                 : null,
@@ -103,6 +117,7 @@ class SettingsScreen extends ConsumerWidget {
                       width: double.infinity,
                       child: SegmentedButton<VitesseVoix>(
                         showSelectedIcon: false,
+                        direction: segmentsAxis,
                         segments: [
                           ButtonSegment(
                             value: VitesseVoix.lente,
@@ -141,6 +156,7 @@ class SettingsScreen extends ConsumerWidget {
                       width: double.infinity,
                       child: SegmentedButton<TailleImages>(
                         showSelectedIcon: false,
+                        direction: segmentsAxis,
                         segments: [
                           for (final taille in TailleImages.values)
                             ButtonSegment(
@@ -158,6 +174,7 @@ class SettingsScreen extends ConsumerWidget {
                       width: double.infinity,
                       child: SegmentedButton<ModeTheme>(
                         showSelectedIcon: false,
+                        direction: segmentsAxis,
                         segments: [
                           ButtonSegment(
                             value: ModeTheme.auto,
@@ -207,6 +224,55 @@ class SettingsScreen extends ConsumerWidget {
                   ],
                 ),
 
+                // --- Lecture (accessibilité du texte) ---
+                _Section(
+                  icon: Icons.text_fields_rounded,
+                  title: 'settings.section_reading'.tr(),
+                  children: [
+                    _SwitchRow(
+                      title: 'settings.easy_font'.tr(),
+                      subtitle: 'settings.easy_font_hint'.tr(),
+                      value: settings.policeFacile,
+                      onChanged: notifier.setPoliceFacile,
+                    ),
+                    _Label('settings.text_size'.tr()),
+                    SizedBox(
+                      width: double.infinity,
+                      child: SegmentedButton<TailleTexte>(
+                        showSelectedIcon: false,
+                        direction: segmentsAxis,
+                        segments: [
+                          for (final taille in TailleTexte.values)
+                            ButtonSegment(
+                              value: taille,
+                              // « 100 % », « 125 % », « 150 % ».
+                              label: Text(
+                                'settings.text_size_value'.tr(
+                                  args: ['${(taille.facteur * 100).round()}'],
+                                ),
+                              ),
+                            ),
+                        ],
+                        selected: {settings.tailleTexte},
+                        onSelectionChanged: (selection) =>
+                            notifier.setTailleTexte(selection.first),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'settings.text_size_hint'.tr(),
+                      style: textTheme.bodyMedium?.copyWith(color: muted),
+                    ),
+                    const SizedBox(height: 4),
+                    _SwitchRow(
+                      title: 'settings.pictos_only'.tr(),
+                      subtitle: 'settings.pictos_only_hint'.tr(),
+                      value: settings.pictosSeuls,
+                      onChanged: notifier.setPictosSeuls,
+                    ),
+                  ],
+                ),
+
                 // --- Pour l'enfant ---
                 _Section(
                   icon: Icons.child_care_rounded,
@@ -222,6 +288,18 @@ class SettingsScreen extends ConsumerWidget {
                       subtitle: 'settings.lock_mode_hint'.tr(),
                       value: settings.modeVerrouille,
                       onChanged: notifier.setModeVerrouille,
+                    ),
+                    _SwitchRow(
+                      title: 'settings.write_tab'.tr(),
+                      subtitle: 'settings.write_tab_hint'.tr(),
+                      value: settings.ongletEcrire,
+                      onChanged: notifier.setOngletEcrire,
+                    ),
+                    _SwitchRow(
+                      title: 'settings.shared_device'.tr(),
+                      subtitle: 'settings.shared_device_hint'.tr(),
+                      value: settings.appareilPartage,
+                      onChanged: notifier.setAppareilPartage,
                     ),
                   ],
                 ),
@@ -276,8 +354,7 @@ class SettingsScreen extends ConsumerWidget {
                             duration: settings.duration(
                               const Duration(milliseconds: 300),
                             ),
-                            width: settings.tailleImages.pixels,
-                            height: settings.tailleImages.pixels,
+                            width: settings.tailleImages.pixels + 16,
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
                               color: Colors.white,
@@ -287,7 +364,28 @@ class SettingsScreen extends ConsumerWidget {
                                 width: 2,
                               ),
                             ),
-                            child: const PictogramImage(_previewImage),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SizedBox.square(
+                                  dimension: settings.tailleImages.pixels,
+                                  child: const PictogramImage(_previewImage),
+                                ),
+                                // Montre l'effet de la police, de la taille
+                                // du texte et de « Pictogrammes seuls ».
+                                if (!settings.pictosSeuls) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    _previewLabel(context),
+                                    textAlign: TextAlign.center,
+                                    maxLines: 2,
+                                    style: textTheme.titleSmall?.copyWith(
+                                      color: AppTheme.text,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -332,26 +430,36 @@ class _Section extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: scheme.primaryContainer,
-                    shape: BoxShape.circle,
+            // Le titre de la carte est annoncé comme un titre par TalkBack.
+            Semantics(
+              header: true,
+              child: Row(
+                children: [
+                  ExcludeSemantics(
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: scheme.primaryContainer,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        icon,
+                        size: 22,
+                        color: scheme.onPrimaryContainer,
+                      ),
+                    ),
                   ),
-                  child: Icon(icon, size: 22, color: scheme.onPrimaryContainer),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: 8),
             ...children,

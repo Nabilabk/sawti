@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/widgets/deferred_screen.dart';
+import '../features/parent/home_layout_screen.dart';
 import '../core/widgets/offline_banner.dart';
 import '../data/models/routine.dart';
 import '../data/models/story.dart';
@@ -50,6 +51,9 @@ import '../features/parent/co_parents_screen.dart';
 import '../features/counting/counting_space_screen.dart';
 import '../features/counting/discover_screen.dart';
 import '../features/calm/thermometer_screen.dart';
+import '../features/letters/letters_discover_screen.dart';
+import '../features/letters/letters_space_screen.dart';
+import '../features/letters/trace_screen.dart';
 import '../features/mood/mood_checkin_screen.dart';
 import '../features/library/library_screen.dart';
 import '../features/search/parent_search_screen.dart';
@@ -60,6 +64,9 @@ import '../features/drawing/drawing_gallery.dart';
 import '../features/drawing/drawing_home_screen.dart';
 import '../features/drawing/guided_drawings.dart';
 import '../features/drawing/guided_screen.dart';
+import '../features/profile/who_are_you_screen.dart';
+import '../features/home/access_control.dart';
+import '../features/home/time_up_screen.dart';
 
 /// Chemins de navigation de l'application.
 class AppRoutes {
@@ -80,49 +87,62 @@ class AppRoutes {
   /// Choix du jeu.
   static const String games = '/games';
 
-  /// Une partie de [game] au [level] donné.
+  /// Une partie de [game] au [level] donnÃ©.
   static String playGame(GameType game, int level) =>
       '/games/${game.id}?level=$level';
 
-  /// Espace « J'apprends à compter ».
+  /// Espace Â« J'apprends Ã  compter Â».
   static const String counting = '/counting';
 
-  /// « Découvrir » les nombres de 1 à 20.
+  /// Â« DÃ©couvrir Â» les nombres de 1 Ã  20.
   static const String countingDiscover = '/counting/discover';
 
   /// Une partie d'un jeu de compter ([GameType.isCounting]).
   static String playCounting(GameType game, int level) =>
       '/counting/${game.id}?level=$level';
 
-  /// « Ma semaine » : l'agenda de la semaine côté enfant.
+  /// Espace Â« Lettres Â».
+  static const String letters = '/letters';
+
+  /// Â« DÃ©couvrir Â» les lettres de l'alphabet.
+  static const String lettersDiscover = '/letters/discover';
+
+  /// Â« J'Ã©cris Â» : tracer les lettres et les chiffres au doigt.
+  static const String lettersTrace = '/letters/trace';
+
+  /// Une partie d'un jeu de lettres ([GameType.isLetters]).
+  static String playLetters(GameType game, int level) =>
+      '/letters/${game.id}?level=$level';
+
+  /// Â« Ma semaine Â» : l'agenda de la semaine cÃ´tÃ© enfant.
   static const String myWeek = '/schedule/week';
 
-  /// L'agenda de l'enfant actif (côté parent).
+  /// L'agenda de l'enfant actif (cÃ´tÃ© parent).
   static const String agenda = '/parent/agenda';
 
   /// Les parents de l'enfant actif (co-parent : invitation, retrait).
   static const String coParents = '/parent/parents';
 
-  /// Réglages et progrès de l'espace « Compter » (côté parent).
+  /// RÃ©glages et progrÃ¨s de l'espace Â« Compter Â» (cÃ´tÃ© parent).
   static const String countingSettings = '/parent/counting';
 
   /// Histoires sociales de l'enfant actif.
   static const String stories = '/stories';
 
-  /// Tableaux de l'enfant : « D'abord / Ensuite » et « Je choisis ».
+  /// Tableaux de l'enfant : Â« D'abord / Ensuite Â» et Â« Je choisis Â».
   static const String boards = '/boards';
   static const String choice = '/boards/choice';
 
   static const String firstThen = '/boards/first-then';
 
-  /// Phrases prêtes et tableaux « Je choisis », côté parent.
+  /// Phrases prÃªtes et tableaux Â« Je choisis Â», cÃ´tÃ© parent.
   static const String parentSentences = '/parent/sentences';
   static const String parentChoices = '/parent/choices';
 
   /// Lecture de l'histoire [storyId].
   static String readStory(String storyId) => '/stories/$storyId';
 
-  /// Mes étoiles (autocollants).
+  /// Mes Ã©toiles (autocollants).
   static const String stars = '/stars';
 
   /// Coin calme et ses outils.
@@ -132,14 +152,14 @@ class AppRoutes {
   static const String calmSounds = '/calm/sounds';
   static const String calmThermometer = '/calm/thermometer';
 
-  /// « Comment je me sens ? »
+  /// Â« Comment je me sens ? Â»
   static const String mood = '/mood';
 
-  /// À propos et confidentialité.
+  /// Ã€ propos et confidentialitÃ©.
   static const String about = '/about';
   static const String privacy = '/about/privacy';
 
-  /// Accueil guidé de la première ouverture.
+  /// Accueil guidÃ© de la premiÃ¨re ouverture.
   static const String onboarding = '/onboarding';
 
   /// Inscription d'un parent.
@@ -151,61 +171,70 @@ class AppRoutes {
   /// Ajout d'un pictogramme avec une photo.
   static const String editCategory = '/parent/pictograms/category';
 
-  /// Nouveau pictogramme. Avec une catégorie dans `extra`, le pictogramme
-  /// créé est renvoyé à l'écran qui l'attend.
+  /// Nouveau pictogramme. Avec une catÃ©gorie dans `extra`, le pictogramme
+  /// crÃ©Ã© est renvoyÃ© Ã  l'Ã©cran qui l'attend.
   static const String addPictogram = '/parent/pictograms/add';
 
   /// Routines de l'enfant actif.
   static const String routines = '/parent/routines';
 
-  /// Création d'une routine, ou modification si une [Routine] est passée
+  /// CrÃ©ation d'une routine, ou modification si une [Routine] est passÃ©e
   /// dans `extra`.
   static const String editRoutine = '/parent/routines/edit';
 
-  /// Histoires de l'enfant actif, côté parent.
+  /// Histoires de l'enfant actif, cÃ´tÃ© parent.
   static const String parentStories = '/parent/stories';
 
-  /// Création d'une histoire, ou modification si une [Story] est passée
+  /// CrÃ©ation d'une histoire, ou modification si une [Story] est passÃ©e
   /// dans `extra`.
   static const String editStory = '/parent/stories/edit';
 
-  /// Réglages sensoriels.
+  /// RÃ©glages sensoriels.
   static const String settings = '/parent/settings';
 
-  /// Progrès de l'enfant actif (graphiques et indicateurs).
+  /// ProgrÃ¨s de l'enfant actif (graphiques et indicateurs).
   static const String progress = '/parent/progress';
 
-  /// Thérapeutes de l'enfant actif (invitation par code, retrait).
+  /// ThÃ©rapeutes de l'enfant actif (invitation par code, retrait).
   static const String therapists = '/parent/therapists';
 
-  /// Bibliothèque des modèles partagés par les familles.
+  /// BibliothÃ¨que des modÃ¨les partagÃ©s par les familles.
   static const String library = '/parent/library';
 
-  /// Recherche dans les données de l'enfant actif (hors ligne).
+  /// Recherche dans les donnÃ©es de l'enfant actif (hors ligne).
   static const String parentSearch = '/parent/search';
 
-  /// « Je dessine » : dessin libre, coloriage et « Mes dessins ».
+  /// Â« Je dessine Â» : dessin libre, coloriage et Â« Mes dessins Â».
   static const String drawing = '/drawing';
   static const String drawingFree = '/drawing/free';
   static const String coloring = '/drawing/coloring';
   static String coloringPage(String pageId) => '/drawing/coloring/$pageId';
   static const String drawingGallery = '/drawing/gallery';
 
-  /// Reprendre le dessin pas fini, ou dessiner l'idée du jour.
+  /// Reprendre le dessin pas fini, ou dessiner l'idÃ©e du jour.
   static const String drawingResume = '/drawing/free?suite=1';
   static String drawingIdea(String ideaId) =>
       '/drawing/free?idee=${Uri.encodeQueryComponent(ideaId)}';
 
-  /// « Dessine avec moi » : le choix, puis un dessin pas à pas.
+  /// Â« Dessine avec moi Â» : le choix, puis un dessin pas Ã  pas.
   static const String guided = '/drawing/guided';
   static String guidedDrawing(String id) => '/drawing/guided/$id';
 
-  /// Galerie des dessins de l'enfant actif, côté parent.
+  /// Galerie des dessins de l'enfant actif, cÃ´tÃ© parent.
   static const String parentDrawings = '/parent/drawings';
+
+  /// Ã‰cran parent Â« Accueil de l'enfant Â».
+  static const String homeLayout = '/parent/home-layout';
+
+  /// Â« Qui es-tu ? Â» (appareil partagÃ©).
+  static const String whoAreYou = '/who';
+
+  /// Â« C'est fini pour aujourd'hui Â» (contrÃ´le parental).
+  static const String timeUp = '/fini';
 }
 
-/// Les écrans sont des sous-routes de l'accueil : le bouton retour
-/// ramène toujours l'enfant à l'accueil.
+/// Les Ã©crans sont des sous-routes de l'accueil : le bouton retour
+/// ramÃ¨ne toujours l'enfant Ã  l'accueil.
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: AppRoutes.home,
@@ -215,6 +244,23 @@ final routerProvider = Provider<GoRouter>((ref) {
           false;
       if (!done && state.matchedLocation != AppRoutes.onboarding) {
         return AppRoutes.onboarding;
+      }
+      // Appareil partagÃ© : Â« Qui es-tu ? Â» Ã  l'ouverture, avant l'accueil.
+      if (state.matchedLocation == AppRoutes.home &&
+          ref.read(settingsProvider).appareilPartage &&
+          !ref.read(childChosenProvider)) {
+        return AppRoutes.whoAreYou;
+      }
+      // ContrÃ´le parental : temps de l'app fini â†’ Ã©cran de fin ; espace
+      // fermÃ© (horaire, temps limite, routine) â†’ retour Ã  l'accueil.
+      final location = state.matchedLocation;
+      if (countsAsChildTime(location) && ref.read(appTimeUpProvider)) {
+        return AppRoutes.timeUp;
+      }
+      final card = cardForPath(location);
+      if (card != null &&
+          ref.read(cardAccessProvider(card)).block != AccessBlock.none) {
+        return AppRoutes.home;
       }
       return null;
     },
@@ -277,6 +323,35 @@ final routerProvider = Provider<GoRouter>((ref) {
                         true
                     ? null
                     : AppRoutes.counting,
+                builder: (context, state) => GamePlayScreen(
+                  game: GameType.fromId(state.pathParameters['game']!)!,
+                  level:
+                      int.tryParse(state.uri.queryParameters['level'] ?? '') ??
+                      1,
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'letters',
+            builder: (context, state) => const LettersSpaceScreen(),
+            routes: [
+              GoRoute(
+                path: 'discover',
+                builder: (context, state) => const LettersDiscoverScreen(),
+              ),
+              GoRoute(
+                path: 'trace',
+                builder: (context, state) => const TraceScreen(),
+              ),
+              GoRoute(
+                path: ':game',
+                redirect: (context, state) =>
+                    GameType.fromId(state.pathParameters['game'] ?? '')
+                            ?.isLetters ==
+                        true
+                    ? null
+                    : AppRoutes.letters,
                 builder: (context, state) => GamePlayScreen(
                   game: GameType.fromId(state.pathParameters['game']!)!,
                   level:
@@ -397,6 +472,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           GoRoute(
+            path: 'who',
+            builder: (context, state) => const WhoAreYouScreen(),
+          ),
+          GoRoute(
+            path: 'fini',
+            builder: (context, state) => const TimeUpScreen(),
+          ),
+          GoRoute(
             path: 'mood',
             builder: (context, state) => const MoodCheckInScreen(),
           ),
@@ -462,6 +545,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: 'agenda',
                 builder: (context, state) =>
                     const ParentSpace(child: AgendaParentScreen()),
+              ),
+              GoRoute(
+                path: 'home-layout',
+                builder: (context, state) =>
+                    const ParentSpace(child: HomeLayoutScreen()),
               ),
               GoRoute(
                 path: 'progress',

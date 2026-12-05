@@ -8,6 +8,12 @@ const String progressTypeGame = 'jeu';
 /// ([Progress.isGame]) : niveaux, scores et étoiles comme les autres.
 const String progressTypeCounting = 'compter';
 
+/// Une partie d'un jeu de l'espace « Lettres » (aussi un jeu).
+const String progressTypeLetters = 'lettres';
+
+/// Une partie de « Range les mots » (aussi un jeu).
+const String progressTypeSentenceGame = 'phrase-jeu';
+
 /// Une histoire sociale lue jusqu'à la dernière page.
 const String progressTypeStory = 'histoire';
 
@@ -73,8 +79,13 @@ class Progress {
   final List<String> missed;
 
   bool get isRoutine => type == progressTypeRoutine;
-  bool get isGame => type == progressTypeGame || isCounting;
+  bool get isGame =>
+      type == progressTypeGame ||
+      isCounting ||
+      isLetters ||
+      type == progressTypeSentenceGame;
   bool get isCounting => type == progressTypeCounting;
+  bool get isLetters => type == progressTypeLetters;
   bool get isStory => type == progressTypeStory;
   bool get isBonus => type == progressTypeBonus;
   bool get isSentence => type == progressTypeSentence;
