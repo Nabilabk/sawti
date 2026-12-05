@@ -22,11 +22,19 @@ class AppTheme {
   /// Police ronde de l'espace enfant (français et arabe).
   static const String childFont = 'BalooBhaijaan2';
 
+  /// Police « facile à lire » (réglage du parent) : lettres bien
+  /// distinctes (I, l, 1 ; b, d…), pensée pour les lecteurs fragiles.
+  /// Elle n'a pas de lettres arabes : l'arabe est alors écrit avec
+  /// [childFont] (police de secours).
+  static const String readableFont = 'AtkinsonHyperlegible';
+
   static final RoundedRectangleBorder _roundedShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(radius),
   );
 
-  static ThemeData get light {
+  static ThemeData get light => _light(childFont);
+
+  static ThemeData _light(String font) {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: primary,
       primary: primary,
@@ -35,7 +43,7 @@ class AppTheme {
       onSurface: text,
     );
 
-    final textTheme = _textTheme();
+    final textTheme = _textTheme(font);
 
     final buttonStyle = ButtonStyle(
       shape: WidgetStatePropertyAll(_roundedShape),
@@ -48,7 +56,8 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
-      fontFamily: childFont,
+      fontFamily: font,
+      fontFamilyFallback: const [childFont],
       colorScheme: colorScheme,
       scaffoldBackgroundColor: background,
       textTheme: textTheme,
@@ -83,8 +92,10 @@ class AppTheme {
   }
 
   /// Thème à contraste élevé : fond blanc, texte noir.
-  static ThemeData get highContrast {
-    final base = light;
+  static ThemeData get highContrast => _highContrast(childFont);
+
+  static ThemeData _highContrast(String font) {
+    final base = _light(font);
     final textTheme = base.textTheme.apply(
       bodyColor: Colors.black,
       displayColor: Colors.black,
@@ -107,9 +118,11 @@ class AppTheme {
     );
   }
 
-  /// Thème sombre : fond gris foncé doux, texte clair.
   /// Thème sombre doux, pour le soir : fond bleu nuit, couleurs atténuées.
-  static ThemeData get dark => _dark(
+  static ThemeData get dark => _darkSoft(childFont);
+
+  static ThemeData _darkSoft(String font) => _dark(
+    font: font,
     background: const Color(0xFF1B2440),
     card: const Color(0xFF253157),
     foreground: const Color(0xFFE4E9F2),
@@ -118,7 +131,10 @@ class AppTheme {
   );
 
   /// Thème sombre à contraste élevé : fond noir, texte blanc.
-  static ThemeData get darkHighContrast => _dark(
+  static ThemeData get darkHighContrast => _darkContrast(childFont);
+
+  static ThemeData _darkContrast(String font) => _dark(
+    font: font,
     background: Colors.black,
     card: const Color(0xFF1A1A1A),
     foreground: Colors.white,
@@ -126,20 +142,22 @@ class AppTheme {
     onPrimary: Colors.black,
   );
 
-  /// Choisit le thème selon les réglages sensoriels.
   /// Choisit le thème selon les réglages sensoriels, coloré avec la couleur
   /// préférée de l'enfant ([accent]). Avec le contraste élevé, la couleur
   /// n'est pas appliquée : on garde le bleu foncé, plus lisible.
+  /// [policeFacile] : police facile à lire ([readableFont]) partout.
   static ThemeData forSettings({
     required bool sombre,
     required bool contraste,
     Color? accent,
+    bool policeFacile = false,
   }) {
+    final font = policeFacile ? readableFont : childFont;
     final ThemeData theme;
     if (sombre) {
-      theme = contraste ? darkHighContrast : dark;
+      theme = contraste ? _darkContrast(font) : _darkSoft(font);
     } else {
-      theme = contraste ? highContrast : light;
+      theme = contraste ? _highContrast(font) : _light(font);
     }
     if (accent == null || contraste) return theme;
     return withAccent(theme, accent);
@@ -192,13 +210,14 @@ class AppTheme {
   }
 
   static ThemeData _dark({
+    required String font,
     required Color background,
     required Color card,
     required Color foreground,
     required Color primary,
     required Color onPrimary,
   }) {
-    final base = light;
+    final base = _light(font);
     final textTheme = base.textTheme.apply(
       bodyColor: foreground,
       displayColor: foreground,
@@ -225,11 +244,14 @@ class AppTheme {
     );
   }
 
-  /// Toutes les tailles de texte sont à 22 minimum.
-  static TextTheme _textTheme() {
+  /// Toutes les tailles de texte sont à 22 minimum. [font] : la police
+  /// ronde de l'enfant, ou la police facile à lire ; l'arabe retombe
+  /// toujours sur [childFont].
+  static TextTheme _textTheme(String font) {
     TextStyle style(double size, [FontWeight weight = FontWeight.w400]) =>
         TextStyle(
-          fontFamily: childFont,
+          fontFamily: font,
+          fontFamilyFallback: const [childFont],
           fontSize: size,
           fontWeight: weight,
           color: text,

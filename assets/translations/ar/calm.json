@@ -79,5 +79,8 @@
   "alert_need_calin": "{} يحتاج إلى حضن",
     "alert_need_boire": "{} يحتاج إلى كوب ماء",
   "alert_at": "على الساعة {}",
-  "alert_ok": "أنا قادم"
+  "alert_ok": "أنا قادم",
+  "playing": "قيد التشغيل",
+  "count_sheep": "الخروف رقم {}",
+  "count_progress": "{} من 10"
 }

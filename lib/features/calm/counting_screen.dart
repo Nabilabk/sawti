@@ -334,13 +334,17 @@ class _CountingScreenState extends ConsumerState<CountingScreen>
                     child: Icon(Icons.check_circle, color: Color(0xFF3E9A5A)),
                   ),
                 Flexible(
-                  child: Text(
-                    _bubbleText(),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      color: _feedback == null
-                          ? scheme.onPrimaryContainer
-                          : const Color(0xFF2E3A46),
+                  // Annoncé par TalkBack à chaque changement (« Bravo ! »…).
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _bubbleText(),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        color: _feedback == null
+                            ? scheme.onPrimaryContainer
+                            : const Color(0xFF2E3A46),
+                      ),
                     ),
                   ),
                 ),
@@ -469,7 +473,9 @@ class _CountingScreenState extends ConsumerState<CountingScreen>
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(24),
                   child: Semantics(
-                    label: _n == 0 ? null : '$_n',
+                    label: _n == 0
+                        ? null
+                        : 'calm.count_sheep'.tr(args: ['$_n']),
                     child: CustomPaint(
                       painter: _SheepScenePainter(
                         progress: _controller,
@@ -481,7 +487,10 @@ class _CountingScreenState extends ConsumerState<CountingScreen>
                 ),
               ),
               const SizedBox(height: 16),
-              Wrap(
+              Semantics(
+                label: 'calm.count_progress'.tr(args: ['$_n']),
+                excludeSemantics: true,
+                child: Wrap(
                 alignment: WrapAlignment.center,
                 spacing: 12,
                 runSpacing: 12,
@@ -501,6 +510,7 @@ class _CountingScreenState extends ConsumerState<CountingScreen>
                       ),
                     ),
                 ],
+              ),
               ),
               const SizedBox(height: 24),
               AnimatedSwitcher(

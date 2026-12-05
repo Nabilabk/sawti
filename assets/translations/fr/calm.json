@@ -79,5 +79,8 @@
   "alert_need_calin": "{} a besoin d'un câlin",
     "alert_need_boire": "{} a besoin d'un verre d'eau",
   "alert_at": "à {}",
-  "alert_ok": "J'y vais"
+  "alert_ok": "J'y vais",
+  "playing": "En cours",
+  "count_sheep": "Mouton numéro {}",
+  "count_progress": "{} sur 10"
 }

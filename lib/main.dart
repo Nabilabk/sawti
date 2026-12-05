@@ -59,6 +59,10 @@ Future<void> main() async {
 class AutismApp extends ConsumerWidget {
   const AutismApp({super.key});
 
+  /// Plafond de la taille du texte (téléphone × choix du parent) : au-delà,
+  /// même les écrans prévus pour 150 % débordent.
+  static const double _maxTextScale = 2.0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Clair ou sombre : choix du parent, ou l'heure en automatique.
@@ -69,6 +73,12 @@ class AutismApp extends ConsumerWidget {
     final animations = ref.watch(
       settingsProvider.select((s) => s.animationsActives),
     );
+    final policeFacile = ref.watch(
+      settingsProvider.select((s) => s.policeFacile),
+    );
+    final tailleTexte = ref.watch(
+      settingsProvider.select((s) => s.tailleTexte.facteur),
+    );
     final accent = ref.watch(childThemeProvider);
 
     return MaterialApp.router(
@@ -78,6 +88,7 @@ class AutismApp extends ConsumerWidget {
         sombre: sombre,
         contraste: contraste,
         accent: accent,
+        policeFacile: policeFacile,
       ),
       // Passage clair ↔ sombre en fondu doux (AnimatedTheme, utilisé par
       // MaterialApp). Animations coupées : changement instantané.
@@ -89,24 +100,36 @@ class AutismApp extends ConsumerWidget {
       localizationsDelegates: context.localizationDelegates,
       // Espace enfant dans la langue de l'enfant actif, espace parent
       // dans celle du parent (voir LanguageSync).
-      builder: (context, child) => ReminderSyncHost(
-        child: LanguageSync(
-          router: ref.read(routerProvider),
-          child: MoodCheckInHost(
-            router: ref.read(routerProvider),
-            child: ChildLockHost(
+      builder: (context, child) {
+        // Taille du texte : celle du téléphone multipliée par celle choisie
+        // par le parent (100, 125 ou 150 %).
+        final media = MediaQuery.of(context);
+        final scale = (media.textScaler.scale(1) * tailleTexte).clamp(
+          1.0,
+          _maxTextScale,
+        );
+        return MediaQuery(
+          data: media.copyWith(textScaler: TextScaler.linear(scale)),
+          child: ReminderSyncHost(
+            child: LanguageSync(
               router: ref.read(routerProvider),
-              child: AlertHost(
+              child: MoodCheckInHost(
                 router: ref.read(routerProvider),
-                child: CalmButtonOverlay(
+                child: ChildLockHost(
                   router: ref.read(routerProvider),
-                  child: child ?? const SizedBox.shrink(),
+                  child: AlertHost(
+                    router: ref.read(routerProvider),
+                    child: CalmButtonOverlay(
+                      router: ref.read(routerProvider),
+                      child: child ?? const SizedBox.shrink(),
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
       routerConfig: ref.read(routerProvider),
     );
   }
