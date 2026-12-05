@@ -32,5 +32,15 @@
   "no_voice_hint": "L'app ne peut pas lire les mots dans la langue de l'enfant. Installez cette voix dans les paramètres du téléphone (Synthèse vocale), ou un moteur vocal comme eSpeak NG. Vous pouvez aussi enregistrer votre voix sur les pictogrammes.",
   "no_voice_retry": "Vérifier à nouveau",
   "write_tab": "Onglet « Écrire » dans Parler",
-  "write_tab_hint": "Un grand clavier pour écrire un mot, pour un enfant qui commence à lire."
+  "write_tab_hint": "Un grand clavier pour écrire un mot, pour un enfant qui commence à lire.",
+  "section_reading": "Lecture",
+  "easy_font": "Police facile à lire",
+  "easy_font_hint": "Lettres bien distinctes, pour les enfants qui ont du mal à lire.",
+  "text_size": "Taille du texte",
+  "text_size_value": "{} %",
+  "text_size_hint": "S'ajoute à la taille du texte choisie dans le téléphone.",
+  "pictos_only": "Pictogrammes seuls",
+  "pictos_only_hint": "Masque les mots sous les images (la voix dit toujours le mot).",
+  "shared_device": "Appareil partagé",
+  "shared_device_hint": "École, centre ou fratrie : à l'ouverture, chaque enfant choisit son avatar."
 }

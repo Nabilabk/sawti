@@ -31,6 +31,7 @@ import '../communication/sentence_state.dart';
 import '../games/game_finish.dart';
 import '../settings/settings_provider.dart';
 import '../../core/time_of_day.dart';
+import '../../core/widgets/picto_label.dart';
 
 /// « Ma journée » : les étapes de la routine de l'enfant actif, lues
 /// depuis Firestore (voir [routinesProvider]).
@@ -831,7 +832,7 @@ class _StepView extends StatelessWidget {
           children: [
             picture,
             const SizedBox(height: 6),
-            Text(
+            PictoLabel(
               label,
               style: isCurrent
                   ? textTheme.headlineMedium?.copyWith(

@@ -224,19 +224,28 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
                 child: Center(
                   child: AspectRatio(
                     aspectRatio: 1,
-                    child: CustomPaint(
-                      painter: _BreathPainter(_controller, color),
+                    // Décor : TalkBack lit le mot « Inspire / Expire » dessous.
+                    child: ExcludeSemantics(
+                      child: CustomPaint(
+                        painter: _BreathPainter(_controller, color),
+                      ),
                     ),
                   ),
                 ),
               ),
               const SizedBox(height: 16),
-              SizedBox(
-                height: 48,
-                child: Text(
-                  word,
-                  textAlign: TextAlign.center,
-                  style: textTheme.headlineMedium,
+              // Hauteur minimale (pas fixe) : à 150 %, le mot n'est pas
+              // coupé. TalkBack annonce « Inspire » / « Expire » à chaque
+              // changement (liveRegion).
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    word,
+                    textAlign: TextAlign.center,
+                    style: textTheme.headlineMedium,
+                  ),
                 ),
               ),
               if (_running || _finished)

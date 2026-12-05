@@ -104,6 +104,26 @@ class SettingsNotifier extends Notifier<SensorySettings> {
     state = state.copyWith(sombreDe: minutes % (24 * 60));
     _save();
   }
+
+  void setPoliceFacile(bool value) {
+    state = state.copyWith(policeFacile: value);
+    _save();
+  }
+
+  void setTailleTexte(TailleTexte value) {
+    state = state.copyWith(tailleTexte: value);
+    _save();
+  }
+
+  void setPictosSeuls(bool value) {
+    state = state.copyWith(pictosSeuls: value);
+    _save();
+  }
+
+  void setAppareilPartage(bool value) {
+    state = state.copyWith(appareilPartage: value);
+    _save();
+  }
 }
 
 /// Le provider que tout le reste de l'app va lire.

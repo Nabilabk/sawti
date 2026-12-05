@@ -51,6 +51,9 @@ import '../features/letters/letters_discover_screen.dart';
 import '../features/letters/letters_space_screen.dart';
 import '../features/letters/trace_screen.dart';
 import '../features/mood/mood_checkin_screen.dart';
+import '../features/profile/who_are_you_screen.dart';
+import '../features/home/access_control.dart';
+import '../features/home/time_up_screen.dart';
 
 /// Chemins de navigation de l'application.
 class AppRoutes {
@@ -184,6 +187,12 @@ class AppRoutes {
 
   /// Écran parent « Accueil de l'enfant ».
   static const String homeLayout = '/parent/home-layout';
+
+  /// « Qui es-tu ? » (appareil partagé).
+  static const String whoAreYou = '/who';
+
+  /// « C'est fini pour aujourd'hui » (contrôle parental).
+  static const String timeUp = '/fini';
 }
 
 /// Les écrans sont des sous-routes de l'accueil : le bouton retour
@@ -197,6 +206,23 @@ final routerProvider = Provider<GoRouter>((ref) {
           false;
       if (!done && state.matchedLocation != AppRoutes.onboarding) {
         return AppRoutes.onboarding;
+      }
+      // Appareil partagé : « Qui es-tu ? » à l'ouverture, avant l'accueil.
+      if (state.matchedLocation == AppRoutes.home &&
+          ref.read(settingsProvider).appareilPartage &&
+          !ref.read(childChosenProvider)) {
+        return AppRoutes.whoAreYou;
+      }
+      // Contrôle parental : temps de l'app fini → écran de fin ; espace
+      // fermé (horaire, temps limite, routine) → retour à l'accueil.
+      final location = state.matchedLocation;
+      if (countsAsChildTime(location) && ref.read(appTimeUpProvider)) {
+        return AppRoutes.timeUp;
+      }
+      final card = cardForPath(location);
+      if (card != null &&
+          ref.read(cardAccessProvider(card)).block != AccessBlock.none) {
+        return AppRoutes.home;
       }
       return null;
     },
@@ -347,6 +373,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const SoundsScreen(),
               ),
             ],
+          ),
+          GoRoute(
+            path: 'who',
+            builder: (context, state) => const WhoAreYouScreen(),
+          ),
+          GoRoute(
+            path: 'fini',
+            builder: (context, state) => const TimeUpScreen(),
           ),
           GoRoute(
             path: 'mood',

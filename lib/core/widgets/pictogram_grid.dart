@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme.dart';
 import '../../features/settings/settings_provider.dart';
 
 /// Grille de pictogrammes dont les colonnes s'adaptent à la taille
@@ -19,9 +20,22 @@ class PictogramGrid extends ConsumerWidget {
   static const double _padding = 16;
   static const double _spacing = 12;
 
+  /// Marges de la case autour de l'image (carte et padding).
+  static const double _tileChrome = 45;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final size = ref.watch(settingsProvider).tailleImages.pixels;
+    final settings = ref.watch(settingsProvider);
+    final size = settings.tailleImages.pixels;
+
+    // Hauteur du mot sous l'image : elle grandit avec la taille du texte
+    // (100 à 150 %, et celle du téléphone) pour ne jamais être coupée.
+    // Pictogrammes seuls : pas de mot, la case est plus courte.
+    final labelHeight = settings.pictosSeuls
+        ? 0.0
+        : 4 +
+              MediaQuery.textScalerOf(context).scale(AppTheme.minFontSize) *
+                  1.4;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -39,7 +53,7 @@ class PictogramGrid extends ConsumerWidget {
             crossAxisCount: columns,
             mainAxisSpacing: _spacing,
             crossAxisSpacing: _spacing,
-            mainAxisExtent: size + 76,
+            mainAxisExtent: size + _tileChrome + labelHeight,
           ),
           itemCount: itemCount,
           itemBuilder: itemBuilder,

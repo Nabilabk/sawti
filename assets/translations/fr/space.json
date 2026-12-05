@@ -123,5 +123,42 @@
       "firstThen": "D'abord / Ensuite",
       "choice": "Je choisis"
     }
+  },
+    "access": {
+    "tomorrow": "Demain",
+    "after_routine_short": "Après ma routine",
+    "opens_at": "{} ouvre à {}",
+    "done_today": "{} : c'est fini pour aujourd'hui",
+    "routine_first": "D'abord ma routine, ensuite {}",
+    "two_minutes": "Encore 2 minutes",
+    "time_left": "Encore {}",
+    "time_up": "C'est fini pour aujourd'hui",
+    "see_you_tomorrow": "Bravo ! On se retrouve demain.",
+    "choose_other": "Tu peux choisir autre chose.",
+    "back_home": "Retour à l'accueil",
+    "app_limit": "Temps limite pour toute l'app",
+    "app_limit_hint": "Deux minutes avant la fin, un minuteur doux prévient l'enfant. Le coin calme reste toujours ouvert.",
+    "no_limit": "Aucun",
+    "minutes": "{} min",
+    "per_day": "{} min/jour",
+    "used_today": "Aujourd'hui : {} min",
+    "rules": "Règles",
+    "rules_title": "Règles : {}",
+    "hours": "Plage horaire",
+    "hours_hint": "En dehors, la carte est grisée avec l'heure d'ouverture.",
+    "from": "De {}",
+    "to": "À {}",
+    "daily_limit": "Temps limite par jour",
+    "daily_limit_hint": "Quand il est atteint, l'espace se ferme jusqu'à demain.",
+    "after_routine": "Après la routine",
+    "after_routine_hint": "L'espace s'ouvre quand la routine en cours est terminée.",
+    "save": "Enregistrer",
+    "voice_minute_one": "1 minute",
+    "voice_minutes": "{} minutes",
+    "voice_second_one": "1 seconde",
+    "voice_seconds": "{} secondes",
+    "voice_and": "et",
+      "hours_minutes": "{} h {}"
   }
+
 }

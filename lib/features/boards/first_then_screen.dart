@@ -16,6 +16,7 @@ import '../counting/train_widgets.dart';
 import '../settings/settings_provider.dart';
 import 'reward_widgets.dart';
 import 'train_page.dart';
+import '../../core/widgets/picto_label.dart';
 
 /// Tableau « D'abord / Ensuite », préparé par le parent : une tâche, puis
 /// une récompense. L'enfant ne change pas la tâche ; quand elle est finie,
@@ -289,7 +290,7 @@ class _Slot extends StatelessWidget {
             const SizedBox(height: 4),
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(
+              child: PictoLabel(
                 label(p),
                 style: (alone ? textTheme.headlineSmall : textTheme.titleMedium)
                     ?.copyWith(

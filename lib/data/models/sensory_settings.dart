@@ -19,6 +19,17 @@ enum VitesseVoix {
   final double rate;
 }
 
+/// Taille du texte choisie par le parent. Elle s'ajoute à celle du
+/// téléphone : 125 % ici et 120 % dans le téléphone donnent 150 %.
+enum TailleTexte {
+  normale(1.0),
+  grande(1.25),
+  tresGrande(1.5);
+
+  const TailleTexte(this.facteur);
+  final double facteur;
+}
+
 /// Choix du thème par le parent.
 enum ModeTheme {
   /// Clair le jour, sombre le soir, selon [SensorySettings.clairDe] et
@@ -59,6 +70,21 @@ class SensorySettings {
   /// En automatique : heure du passage au thème sombre (1140 = 19 h).
   final int sombreDe;
 
+  /// Police facile à lire (Atkinson Hyperlegible) dans toute l'app.
+  final bool policeFacile;
+
+  /// Taille du texte : 100 %, 125 % ou 150 %.
+  final TailleTexte tailleTexte;
+
+  /// Pictogrammes seuls : les mots sous les images sont masqués (enfants
+  /// qui ne lisent pas). La voix et TalkBack disent toujours le mot.
+  final bool pictosSeuls;
+
+  /// Appareil partagé (école, centre, fratrie) : au démarrage, l'écran
+  /// « Qui es-tu ? » laisse chaque enfant choisir son avatar. Réglage de
+  /// l'appareil, pas d'un enfant.
+  final bool appareilPartage;
+
   const SensorySettings({
     this.sonActive = true,
     this.volume = 1.0,
@@ -73,6 +99,10 @@ class SensorySettings {
     this.modeTheme = ModeTheme.auto,
     this.clairDe = 7 * 60,
     this.sombreDe = 19 * 60,
+    this.policeFacile = false,
+    this.tailleTexte = TailleTexte.normale,
+    this.pictosSeuls = false,
+    this.appareilPartage = false,
   });
 
   /// Copie la fiche en changeant seulement certaines valeurs.
@@ -90,6 +120,10 @@ class SensorySettings {
     ModeTheme? modeTheme,
     int? clairDe,
     int? sombreDe,
+    bool? policeFacile,
+    TailleTexte? tailleTexte,
+    bool? pictosSeuls,
+    bool? appareilPartage,
   }) {
     return SensorySettings(
       sonActive: sonActive ?? this.sonActive,
@@ -105,6 +139,10 @@ class SensorySettings {
       modeTheme: modeTheme ?? this.modeTheme,
       clairDe: clairDe ?? this.clairDe,
       sombreDe: sombreDe ?? this.sombreDe,
+      policeFacile: policeFacile ?? this.policeFacile,
+      tailleTexte: tailleTexte ?? this.tailleTexte,
+      pictosSeuls: pictosSeuls ?? this.pictosSeuls,
+      appareilPartage: appareilPartage ?? this.appareilPartage,
     );
   }
 
@@ -126,6 +164,10 @@ class SensorySettings {
     'modeTheme': modeTheme.name,
     'clairDe': clairDe,
     'sombreDe': sombreDe,
+    'policeFacile': policeFacile,
+    'tailleTexte': tailleTexte.name,
+    'pictosSeuls': pictosSeuls,
+    'appareilPartage': appareilPartage,
   };
 
   factory SensorySettings.fromMap(Map<String, dynamic> map) {
@@ -155,6 +197,13 @@ class SensorySettings {
       ),
       clairDe: (map['clairDe'] as num?)?.toInt() ?? 7 * 60,
       sombreDe: (map['sombreDe'] as num?)?.toInt() ?? 19 * 60,
+      policeFacile: map['policeFacile'] as bool? ?? false,
+      tailleTexte: TailleTexte.values.firstWhere(
+        (t) => t.name == map['tailleTexte'],
+        orElse: () => TailleTexte.normale,
+      ),
+      pictosSeuls: map['pictosSeuls'] as bool? ?? false,
+      appareilPartage: map['appareilPartage'] as bool? ?? false,
     );
   }
 }
