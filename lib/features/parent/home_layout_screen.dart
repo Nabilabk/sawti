@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/parent_theme.dart';
+import '../../core/time_of_day.dart';
 import '../../data/models/child.dart';
 import '../../data/models/home_layout.dart';
 import '../../data/repositories/child_repository.dart';
+import '../home/access_control.dart';
 import '../home/home_cards.dart';
-
 
 /// Écran parent « Accueil de l'enfant » : le parent choisit les cartes
 /// que l'enfant voit, leur ordre (glisser-déposer) et le nombre de cartes
@@ -73,9 +74,24 @@ class _LayoutEditorState extends ConsumerState<_LayoutEditor> {
     _update(_layout.copyWith(order: order));
   }
 
+  Future<void> _editRule(HomeCard card) async {
+    final rule = await showModalBottomSheet<CardRule>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _RuleSheet(
+        label: homeCardInfo(card).labelKey.tr(),
+        rule: _layout.ruleOf(card),
+        canWaitRoutine: card != HomeCard.myDay,
+      ),
+    );
+    if (rule != null) await _update(_layout.withRule(card, rule));
+  }
+
   @override
   Widget build(BuildContext context) {
     final visibleCount = _layout.visible.length;
+    final usage = ref.watch(usageProvider);
 
     return Align(
       alignment: Alignment.topCenter,
@@ -89,6 +105,7 @@ class _LayoutEditorState extends ConsumerState<_LayoutEditor> {
           header: _Header(
             childName: widget.child.firstName,
             layout: _layout,
+            usedToday: usage.total,
             onChanged: _update,
           ),
           itemCount: _layout.order.length,
@@ -113,6 +130,9 @@ class _LayoutEditorState extends ConsumerState<_LayoutEditor> {
                 // La dernière carte affichée ne peut pas être masquée.
                 locked: shown && visibleCount == 1,
                 onToggle: (value) => _update(_layout.toggle(card, value)),
+                rule: _layout.ruleOf(card),
+                usedSeconds: usage.of(card),
+                onEditRule: () => _editRule(card),
               ),
             );
           },
@@ -128,11 +148,15 @@ class _Header extends StatelessWidget {
   const _Header({
     required this.childName,
     required this.layout,
+    required this.usedToday,
     required this.onChanged,
   });
 
   final String childName;
   final HomeLayout layout;
+
+  /// Secondes passées aujourd'hui dans l'espace enfant (cet appareil).
+  final int usedToday;
   final ValueChanged<HomeLayout> onChanged;
 
   @override
@@ -220,6 +244,57 @@ class _Header extends StatelessWidget {
                 selected: {layout.perRow},
                 onSelectionChanged: (selection) =>
                     onChanged(layout.copyWith(perRow: selection.first)),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+
+        // Temps limite pour toute l'app (contrôle parental avancé).
+        SectionHeader(title: 'space.access.app_limit'.tr()),
+        const SizedBox(height: 10),
+        ParentCard(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('space.access.app_limit_hint'.tr(), style: muted),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final minutes in const <int?>[null, 30, 60, 90, 120])
+                    ChoiceChip(
+                      label: Text(
+                        minutes == null
+                            ? 'space.access.no_limit'.tr()
+                            : 'space.access.minutes'.tr(args: ['$minutes']),
+                      ),
+                      selected: layout.appLimit == minutes,
+                      onSelected: (_) =>
+                          onChanged(layout.withAppLimit(minutes)),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Icon(
+                    Icons.timer_outlined,
+                    size: 18,
+                    color: ParentColors.textMuted,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'space.access.used_today'.tr(
+                        args: ['${(usedToday / 60).round()}'],
+                      ),
+                      style: muted,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -318,6 +393,9 @@ class _CardRow extends StatelessWidget {
     required this.shown,
     required this.locked,
     required this.onToggle,
+    required this.rule,
+    required this.usedSeconds,
+    required this.onEditRule,
   });
 
   final HomeCard card;
@@ -327,6 +405,22 @@ class _CardRow extends StatelessWidget {
   /// Dernière carte affichée : l'interrupteur est bloqué.
   final bool locked;
   final ValueChanged<bool> onToggle;
+
+  /// Contrôle parental de l'espace (plage horaire, limite, routine).
+  final CardRule rule;
+
+  /// Secondes passées aujourd'hui dans cet espace.
+  final int usedSeconds;
+  final VoidCallback onEditRule;
+
+  /// Résumé des règles : « 16:00–18:00 · 30 min/jour · après la routine ».
+  String _ruleSummary() => [
+    if (rule.hasHours)
+      '${formatMinutes(rule.from!)}–${formatMinutes(rule.to!)}',
+    if (rule.dailyLimit != null)
+      'space.access.per_day'.tr(args: ['${rule.dailyLimit}']),
+    if (rule.afterRoutine) 'space.access.after_routine_short'.tr(),
+  ].join(' · ');
 
   @override
   Widget build(BuildContext context) {
@@ -397,8 +491,34 @@ class _CardRow extends StatelessWidget {
                     color: shown ? ParentColors.green : ParentColors.textMuted,
                   ),
                 ),
+                if (!rule.isEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    _ruleSummary(),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: ParentTheme.body(13, color: ParentColors.accent),
+                  ),
+                ],
+                if (usedSeconds >= 60)
+                  Text(
+                    'space.access.used_today'.tr(
+                      args: ['${(usedSeconds / 60).round()}'],
+                    ),
+                    style: ParentTheme.body(12, color: ParentColors.textMuted),
+                  ),
               ],
             ),
+          ),
+          IconButton(
+            tooltip: 'space.access.rules'.tr(),
+            icon: Icon(
+              Icons.tune_rounded,
+              color: rule.isEmpty
+                  ? ParentColors.textMuted
+                  : ParentColors.accent,
+            ),
+            onPressed: onEditRule,
           ),
           Switch(value: shown, onChanged: locked ? null : onToggle),
         ],
@@ -479,6 +599,159 @@ class _MiniTile extends StatelessWidget {
             style: const TextStyle(fontSize: 9, color: Color(0xFF2E3A46)),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Feuille « Règles » d'un espace : plage horaire, temps limite par jour,
+/// et « après la routine ». Renvoie la nouvelle règle (ou `null` si le
+/// parent ferme sans enregistrer). L'espace parent est déjà protégé par le
+/// PIN : ces réglages ne se modifient qu'après lui.
+class _RuleSheet extends StatefulWidget {
+  const _RuleSheet({
+    required this.label,
+    required this.rule,
+    required this.canWaitRoutine,
+  });
+
+  final String label;
+  final CardRule rule;
+
+  /// « Après la routine » n'a pas de sens pour « Ma journée » elle-même.
+  final bool canWaitRoutine;
+
+  @override
+  State<_RuleSheet> createState() => _RuleSheetState();
+}
+
+class _RuleSheetState extends State<_RuleSheet> {
+  late bool _hours = widget.rule.hasHours;
+  late int _from = widget.rule.from ?? 16 * 60;
+  late int _to = widget.rule.to ?? 18 * 60;
+  late int? _limit = widget.rule.dailyLimit;
+  late bool _afterRoutine = widget.rule.afterRoutine;
+
+  Future<void> _pick(int minutes, ValueChanged<int> onPicked) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (picked != null) onPicked(picked.hour * 60 + picked.minute);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = ParentTheme.body(13, color: ParentColors.textMuted);
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          0,
+          20,
+          20 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'space.access.rules_title'.tr(args: [widget.label]),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+
+            // Plage horaire.
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('space.access.hours'.tr()),
+              subtitle: Text('space.access.hours_hint'.tr(), style: muted),
+              value: _hours,
+              onChanged: (value) => setState(() => _hours = value),
+            ),
+            if (_hours)
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.schedule_rounded),
+                      label: Text(
+                        'space.access.from'.tr(args: [formatMinutes(_from)]),
+                      ),
+                      onPressed: () =>
+                          _pick(_from, (m) => setState(() => _from = m)),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.schedule_rounded),
+                      label: Text(
+                        'space.access.to'.tr(args: [formatMinutes(_to)]),
+                      ),
+                      onPressed: () =>
+                          _pick(_to, (m) => setState(() => _to = m)),
+                    ),
+                  ),
+                ],
+              ),
+            const Divider(height: 32),
+
+            // Temps limite par jour.
+            Text('space.access.daily_limit'.tr()),
+            const SizedBox(height: 4),
+            Text('space.access.daily_limit_hint'.tr(), style: muted),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final minutes in const <int?>[null, 10, 15, 30, 45, 60])
+                  ChoiceChip(
+                    label: Text(
+                      minutes == null
+                          ? 'space.access.no_limit'.tr()
+                          : 'space.access.minutes'.tr(args: ['$minutes']),
+                    ),
+                    selected: _limit == minutes,
+                    onSelected: (_) => setState(() => _limit = minutes),
+                  ),
+              ],
+            ),
+
+            // Débloqué après la routine.
+            if (widget.canWaitRoutine) ...[
+              const Divider(height: 32),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text('space.access.after_routine'.tr()),
+                subtitle: Text(
+                  'space.access.after_routine_hint'.tr(),
+                  style: muted,
+                ),
+                value: _afterRoutine,
+                onChanged: (value) => setState(() => _afterRoutine = value),
+              ),
+            ],
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(
+                CardRule(
+                  from: _hours ? _from : null,
+                  to: _hours ? _to : null,
+                  dailyLimit: _limit,
+                  afterRoutine: widget.canWaitRoutine && _afterRoutine,
+                ),
+              ),
+              child: Text('space.access.save'.tr()),
+            ),
+          ],
+        ),
       ),
     );
   }

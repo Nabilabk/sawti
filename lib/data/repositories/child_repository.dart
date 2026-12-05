@@ -237,6 +237,21 @@ class ChildRepository {
     ]);
   }
 
+  /// Temps passé aujourd'hui dans chaque espace (secondes), pour les
+  /// statistiques (contrôle parental). Marche sans Internet.
+  Future<void> saveUsage(
+    String childId,
+    String date,
+    Map<String, int> seconds,
+  ) {
+    return _sync.write([
+      WriteOp.set('${_childPath(childId)}/usage/$date', {
+        'date': date,
+        'secondes': seconds,
+      }),
+    ]);
+  }
+
   /// Modifie le prénom, l'âge, la langue et la photo. Les autres champs
   /// (comme la liste des thérapeutes) ne sont pas touchés.
   Future<void> updateProfile(Child child) {
@@ -280,6 +295,7 @@ class ChildRepository {
       'notes': const <String>[],
       'goals': const <String>[],
       'stats': const <String>[],
+      'usage': const <String>[],
     };
     final ops = <WriteOp>[];
     for (final MapEntry(key: name, value: cachedIds)

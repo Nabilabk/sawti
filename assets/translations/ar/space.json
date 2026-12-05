@@ -123,5 +123,41 @@
       "firstThen": "أولاً / ثم",
       "choice": "أنا أختار"
     }
-  }
+  },
+  "access": {
+    "tomorrow": "غداً",
+    "after_routine_short": "بعد روتيني",
+    "opens_at": "{} يفتح على {}",
+    "done_today": "{}: انتهى لهذا اليوم",
+    "routine_first": "أولاً روتيني، ثم {}",
+    "two_minutes": "بقيت دقيقتان",
+    "time_left": "متبقي {}",
+    "time_up": "انتهى لهذا اليوم",
+    "see_you_tomorrow": "أحسنت! نلتقي غداً.",
+    "choose_other": "يمكنك اختيار شيء آخر.",
+    "back_home": "العودة إلى الواجهة",
+    "app_limit": "الوقت المحدد للتطبيق كله",
+    "app_limit_hint": "قبل النهاية بدقيقتين، يُنبّه مؤقت هادئ الطفل. ركن الهدوء يبقى مفتوحاً دائماً.",
+    "no_limit": "بدون",
+    "minutes": "{} د",
+    "per_day": "{} د/يوم",
+    "used_today": "اليوم: {} د",
+    "rules": "القواعد",
+    "rules_title": "القواعد: {}",
+    "hours": "الفترة الزمنية",
+    "hours_hint": "خارجها، تظهر البطاقة باهتة مع ساعة الفتح.",
+    "from": "من {}",
+    "to": "إلى {}",
+    "daily_limit": "الوقت المحدد يومياً",
+    "daily_limit_hint": "عند بلوغه، يُغلق الفضاء حتى الغد.",
+    "after_routine": "بعد الروتين",
+    "after_routine_hint": "يفتح الفضاء عندما ينتهي الروتين الحالي.",
+    "save": "حفظ",
+    "voice_minute_one": "دقيقة واحدة",
+    "voice_minutes": "{} دقائق",
+    "voice_second_one": "ثانية واحدة",
+    "voice_seconds": "{} ثانية",
+    "voice_and": "و",
+    "hours_minutes": "{} س {}"
+  }  
 }
