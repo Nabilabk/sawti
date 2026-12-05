@@ -45,6 +45,7 @@ import 'package:autism_app/features/boards/pictogram_picker.dart';
 import 'package:autism_app/features/boards/train_page.dart';
 import 'package:autism_app/features/communication/communication_screen.dart';
 import 'package:autism_app/features/communication/sentence_state.dart';
+import 'package:autism_app/features/games/emotions/emotions_game.dart';
 import 'package:autism_app/features/games/image_word/image_word_game.dart';
 import 'package:autism_app/features/games/game_finish.dart';
 import 'package:autism_app/features/games/game_play_screen.dart';
@@ -716,6 +717,8 @@ void main() {
           const GamePlayScreen(game: GameType.imageWord, level: 1),
           size: size,
           locale: locale,
+          // Les catégories de « Parler » ont des images en ligne.
+          settle: false,
         );
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 100)),
@@ -732,6 +735,22 @@ void main() {
           ) as Map<String, dynamic>,
         );
         for (final (game, screen) in [
+          for (final level in [1, 3])
+            (
+              'emotions_$level',
+              GameScreen(
+                game: GameType.emotions,
+                level: level,
+                strings: strings,
+                questions: buildEmotionQuestions(
+                  level: level,
+                  strings: strings,
+                  random: Random(1),
+                ),
+                onReplay: () {},
+                onBack: () {},
+              ),
+            ),
           (
             'image_mot',
             GameScreen(
@@ -904,6 +923,7 @@ void main() {
             locale: locale,
             settle:
                 !game.startsWith('lettres') &&
+                !game.startsWith('emotions') &&
                 game != 'range_mots' &&
                 game != 'sons',
           );

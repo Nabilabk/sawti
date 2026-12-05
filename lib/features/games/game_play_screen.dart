@@ -11,6 +11,9 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/loading_view.dart';
 import '../../core/widgets/pop_on_tap.dart';
 import '../../data/models/pictogram.dart';
+import '../../data/models/pictogram_category.dart';
+import '../../data/repositories/category_repository.dart';
+import '../parent/category_widgets.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/pictogram_repository.dart';
 import '../../data/repositories/routine_repository.dart';
@@ -122,6 +125,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
     ref.watch(pictogramsProvider);
     if (widget.game == GameType.sequence) ref.watch(routinesProvider);
     if (widget.game == GameType.sounds) ref.watch(gameSoundsProvider);
+    if (widget.game == GameType.imageWord) ref.watch(categoriesProvider);
 
     return strings.when(
       loading: () => Scaffold(
@@ -158,9 +162,15 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
         );
 
       case GameType.imageWord:
+        // Les mêmes images et catégories que dans « Parler ».
+        final all = withSentenceWords(_childPictograms);
+        final custom = ref.read(categoriesProvider).value ?? const [];
+        final groups = imageWordGroups(all, custom, strings.language);
         final category = _category;
-        if (category == null) {
+        if (category == null || !groups.containsKey(category)) {
           return _CategoryPicker(
+            groups: groups,
+            custom: custom,
             onBack: _back,
             onPick: (category) => setState(() => _category = category),
           );
@@ -170,8 +180,9 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
         final questions = _memoize(
           _roundKey,
           () => buildImageWordQuestions(
-            pool: _childPictograms,
+            pool: all,
             category: category,
+            words: groups[category],
             level: _level,
             strings: strings,
             random: _random,
@@ -404,18 +415,18 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
 
 /// Choix de la catégorie avant une partie du jeu image–mot.
 class _CategoryPicker extends StatelessWidget {
-  const _CategoryPicker({required this.onPick, required this.onBack});
+  const _CategoryPicker({
+    required this.groups,
+    required this.custom,
+    required this.onPick,
+    required this.onBack,
+  });
 
+  /// Les catégories de « Parler » et leurs images.
+  final Map<String, List<Pictogram>> groups;
+  final List<PictogramCategory> custom;
   final ValueChanged<String> onPick;
   final VoidCallback onBack;
-
-  /// Image qui représente chaque catégorie.
-  static const Map<String, String> _images = {
-    'besoins': 'assets/pictograms/manger.png',
-    'personnes': 'assets/pictograms/maman.png',
-    'lieux': 'assets/pictograms/maison.png',
-    'routine': 'assets/pictograms/se_brosser_les_dents.png',
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -432,7 +443,7 @@ class _CategoryPicker extends StatelessWidget {
           crossAxisSpacing: 16,
           childAspectRatio: 0.9,
           children: [
-            for (final (i, category) in imageWordCategories.indexed)
+            for (final (i, category) in groups.keys.indexed)
               PopOnTap(
                 scale: 1.03,
                 child: DecoratedBox(
@@ -454,14 +465,17 @@ class _CategoryPicker extends StatelessWidget {
                                   color: gameTints[i % gameTints.length].$1,
                                   borderRadius: BorderRadius.circular(18),
                                 ),
-                                child: PictogramImage(_images[category]!),
+                                // La première image de la catégorie.
+                                child: PictogramImage(
+                                  groups[category]!.first.image,
+                                ),
                               ),
                             ),
                             const SizedBox(height: 8),
                             FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
-                                'communication.categories.$category'.tr(),
+                                categoryLabel(context, category, custom),
                                 style: Theme.of(context).textTheme.titleLarge
                                     ?.copyWith(
                                       color: TrainColors.ink,

@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -105,13 +107,41 @@ void main() {
       expect(questions.every((q) => q.target != null), isTrue);
     });
 
-    test('6 émotions, 2 situations par émotion', () {
-      expect(emotions, hasLength(6));
+    test('10 émotions, 2 ou 3 situations chacune, toutes traduites', () {
+      final strings = GameStrings(
+        'fr',
+        jsonDecode(File('assets/translations/fr/games.json').readAsStringSync())
+            as Map<String, dynamic>,
+      );
+      expect(emotions, hasLength(10));
       for (final emotion in emotions) {
         expect(
-          emotionSituations.where((s) => s.emotionId == emotion.id),
-          hasLength(2),
+          emotionSituations.where((s) => s.emotionId == emotion.id).length,
+          inInclusiveRange(2, 3),
+          reason: emotion.id,
         );
+        expect(
+          strings.get('emotions.names.${emotion.id}'),
+          isNot(startsWith('emotions.')),
+        );
+      }
+      for (final situation in emotionSituations) {
+        expect(
+          strings.get('emotions.situations.${situation.id}'),
+          isNot(startsWith('emotions.')),
+        );
+      }
+    });
+
+    test('niveau 1 : seulement les 6 émotions les plus simples', () {
+      final simple = {for (final e in emotions.take(6)) e.id};
+      final questions = buildEmotionQuestions(
+        level: 1,
+        strings: strings,
+        random: Random(4),
+      );
+      for (final q in questions) {
+        expect(simple.containsAll(q.choices.map((c) => c.id)), isTrue);
       }
     });
   });

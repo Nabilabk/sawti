@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +16,7 @@ import 'game_rules.dart';
 import 'game_strings.dart';
 import 'game_type.dart';
 import '../counting/train_widgets.dart';
+import 'sequence/sequence_game_screen.dart' show fitTiles;
 import 'widgets/game_widgets.dart';
 
 /// Écran de partie réutilisable par les jeux à questions (émotions,
@@ -73,6 +75,13 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   /// Choix déjà essayés (grisés) pour la question en cours.
   final Set<String> _tried = {};
+
+  /// Après une erreur : « Essaie encore une fois ! » sous la consigne.
+  bool _tryAgain = false;
+
+  /// La dernière félicitation dite (pour ne pas la répéter).
+  String? _praise;
+  final Random _random = Random();
 
   /// Bon choix trouvé : contour vert, plus aucun appui possible.
   String? _correct;
@@ -143,10 +152,13 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         _found.add(_question.answerId);
       }
       _answers.add((_question.answerId, _firstTry));
-      setState(() => _correct = choice.id);
-      ref
-          .read(ttsServiceProvider)
-          .speak(widget.strings.get('bravo'), widget.strings.language);
+      final praise = widget.strings.praise(_random, previous: _praise);
+      setState(() {
+        _correct = choice.id;
+        _praise = praise;
+        _tryAgain = false;
+      });
+      ref.read(ttsServiceProvider).speak(praise, widget.strings.language);
       _nextTimer = Timer(_bravoPause, _next);
     } else {
       // Pas de son d'erreur, pas de rouge : le choix se grise doucement.
@@ -154,7 +166,12 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       setState(() {
         _firstTry = false;
         _tried.add(choice.id);
+        _tryAgain = true;
       });
+      // Doucement, sans son d'erreur : la voix invite à réessayer.
+      ref
+          .read(ttsServiceProvider)
+          .speak(widget.strings.get('try_again'), widget.strings.language);
     }
   }
 
@@ -169,6 +186,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       _firstTry = true;
       _tried.clear();
       _correct = null;
+      _tryAgain = false;
     });
     _speakInstruction();
   }
@@ -258,19 +276,21 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             ? targetSize
             : (constraints.maxWidth - 48).clamp(targetSize, targetSize * 2);
         final choicesHeight = constraints.maxHeight - targetSize - 32;
-        // La taille choisie dans les réglages, agrandie pour le
-        // jeu, sans dépasser l'espace disponible.
-        final perRow = question.choices.length <= 2
-            ? 2
-            : constraints.maxWidth > constraints.maxHeight
-            ? question.choices.length
-            : 2;
-        final rows = (question.choices.length / perRow).ceil();
-        final choiceSize = [
-          settings.tailleImages.pixels * 1.5,
-          (constraints.maxWidth - 48 - 16 * (perRow - 1)) / perRow,
-          (choicesHeight - 16 * (rows - 1)) / rows - 8,
-        ].reduce((a, b) => a < b ? a : b).clamp(72.0, 260.0);
+        // Les cartes prennent toute la place libre (sur 1, 2 ou 3 lignes),
+        // jusqu'à 2,2 fois la taille choisie dans les réglages.
+        final square = question.choices.any(
+          (c) => c.image != null || c.visual != null,
+        );
+        final fit = fitTiles(
+          count: question.choices.length,
+          width: constraints.maxWidth - 48,
+          // Un mot écrit : une carte moins haute (60 %).
+          height: (choicesHeight - 8) / (square ? 1 : 0.6),
+          gap: 16,
+          smallest: 72,
+          largest: max(150.0, settings.tailleImages.pixels * 2.2),
+        );
+        final choiceSize = fit.size;
 
         return Column(
           children: [
@@ -286,22 +306,25 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               ),
             Expanded(
               child: Center(
-                child: Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 16,
-                  runSpacing: 16,
-                  children: [
-                    for (final choice in question.choices)
-                      _ChoiceCard(
-                        key: ValueKey('${_index}_${choice.id}'),
-                        choice: choice,
-                        size: choiceSize,
-                        isCorrect: _correct == choice.id,
-                        isTried: _tried.contains(choice.id),
-                        language: widget.strings.language,
-                        onTap: () => _onChoice(choice),
-                      ),
-                  ],
+                child: SizedBox(
+                  width: fit.perRow * choiceSize + (fit.perRow - 1) * 16,
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 16,
+                    runSpacing: 16,
+                    children: [
+                      for (final choice in question.choices)
+                        _ChoiceCard(
+                          key: ValueKey('${_index}_${choice.id}'),
+                          choice: choice,
+                          size: choiceSize,
+                          isCorrect: _correct == choice.id,
+                          isTried: _tried.contains(choice.id),
+                          language: widget.strings.language,
+                          onTap: () => _onChoice(choice),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -316,6 +339,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         onPause: _pause,
         onListen: _speakInstruction,
         instruction: question.instruction,
+        hint: _tryAgain ? widget.strings.get('try_again') : null,
         language: widget.strings.language,
         child: board,
       );
@@ -333,7 +357,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
               child: Text(
-                question.instruction,
+                _tryAgain
+                    ? '${question.instruction}\n'
+                          '${widget.strings.get('try_again')}'
+                    : question.instruction,
                 textAlign: TextAlign.center,
                 textDirection: widget.strings.language == 'ar'
                     ? TextDirection.rtl

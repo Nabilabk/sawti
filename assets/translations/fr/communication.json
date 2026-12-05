@@ -98,5 +98,9 @@
     "read": "Lire",
     "clear": "Tout effacer",
     "suggestions": "Tu veux dire :"
+  },
+  "change": {
+    "title": "Changer pour :",
+    "remove": "Retirer ce mot"
   }
 }

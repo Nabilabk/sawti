@@ -40,7 +40,11 @@
       "en_colere": "en colère",
       "peur": "peur",
       "surpris": "surpris",
-      "fatigue": "fatigué"
+      "fatigue": "fatigué",
+      "calme": "calme",
+      "ennuye": "qui s'ennuie",
+      "fier": "fier",
+      "inquiet": "inquiet"
     },
     "situations": {
       "cadeau": "Il reçoit un cadeau.",
@@ -54,7 +58,19 @@
       "anniversaire": "Tout le monde crie : joyeux anniversaire !",
       "chien": "Un chien arrive tout à coup.",
       "journee": "Il a joué toute la journée.",
-      "soir": "Il est tard, il met son pyjama."
+      "soir": "Il est tard, il met son pyjama.",
+      "calin": "Maman lui fait un gros câlin.",
+      "tombe": "Il tombe et se fait mal au genou.",
+      "dispute": "Son copain le pousse pendant le jeu.",
+      "araignee": "Il voit une grosse araignée.",
+      "musique": "Il écoute une musique douce.",
+      "bain": "Il prend un bon bain chaud.",
+      "attendre": "Il attend le bus depuis très longtemps.",
+      "devoirs": "Il fait ses devoirs depuis très très longtemps.",
+      "medaille": "Il gagne une médaille.",
+      "course": "Il arrive le premier à la course.",
+      "perdu": "Il ne trouve plus son doudou.",
+      "maman": "Maman n'est pas encore rentrée."
     }
   },
   "memory": {
@@ -73,13 +89,19 @@
       "rouge": "rouge",
       "bleu": "bleu",
       "jaune": "jaune",
-      "vert": "vert"
+      "vert": "vert",
+      "orange": "orange",
+      "violet": "violet"
     },
     "shapes": {
       "rond": "rond",
       "carre": "carré",
       "triangle": "triangle",
-      "etoile": "étoile"
+      "etoile": "étoile",
+      "coeur": "cœur",
+      "losange": "losange",
+      "hexagone": "hexagone",
+      "ovale": "ovale"
     }
   },
   "no_child": "Pas encore de jeux, demande à papa ou maman.",
@@ -233,5 +255,15 @@
       "cloche": "la cloche",
       "bebe": "le bébé"
     }
-  }
+  },
+  "praise": [
+    "Bravo !",
+    "Super !",
+    "Génial !",
+    "Très bien !",
+    "Tu as trouvé !",
+    "Bien joué !",
+    "Excellent !"
+  ],
+  "try_again": "Essaie encore une fois !"
 }
