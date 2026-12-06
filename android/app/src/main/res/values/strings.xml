@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textes du widget « Ma journée » (français). Les textes affichés une
+     fois l'app ouverte viennent de assets/translations/fr/my_day.json. -->
+<resources>
+    <string name="routine_widget_name">Ma journée</string>
+    <string name="routine_widget_description">La prochaine étape de la routine de l\'enfant.</string>
+    <string name="routine_widget_empty">Ouvre Sawti pour voir ta routine</string>
+</resources>

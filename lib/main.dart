@@ -13,6 +13,7 @@ import 'core/localization/module_asset_loader.dart';
 import 'core/monitoring.dart';
 import 'core/reminder_service.dart';
 import 'core/reminder_sync.dart';
+import 'core/routine_widget.dart';
 import 'data/local/local_cache.dart';
 import 'features/settings/settings_provider.dart';
 import 'firebase_options.dart';
@@ -118,21 +119,25 @@ class AutismApp extends ConsumerWidget {
         return MediaQuery(
           data: media.copyWith(textScaler: TextScaler.linear(scale)),
           child: ReminderSyncHost(
-            child: LanguageSync(
+            // Widget Android « Ma journée » (rien sur le web).
+            child: RoutineWidgetHost(
               router: ref.read(routerProvider),
-              child: MoodCheckInHost(
+              child: LanguageSync(
                 router: ref.read(routerProvider),
-                child: ChildLockHost(
+                child: MoodCheckInHost(
                   router: ref.read(routerProvider),
-                  child: AlertHost(
+                  child: ChildLockHost(
                     router: ref.read(routerProvider),
-                    // Contrôle parental : temps passé, « Encore 2 minutes »,
-                    // puis « C'est fini pour aujourd'hui ».
-                    child: AccessHost(
+                    child: AlertHost(
                       router: ref.read(routerProvider),
-                      child: CalmButtonOverlay(
+                      // Contrôle parental : temps passé, « Encore 2 minutes »,
+                      // puis « C'est fini pour aujourd'hui ».
+                      child: AccessHost(
                         router: ref.read(routerProvider),
-                        child: child ?? const SizedBox.shrink(),
+                        child: CalmButtonOverlay(
+                          router: ref.read(routerProvider),
+                          child: child ?? const SizedBox.shrink(),
+                        ),
                       ),
                     ),
                   ),

@@ -29,6 +29,8 @@ import '../boards/train_page.dart';
 import '../counting/train_widgets.dart';
 import '../communication/sentence_state.dart';
 import '../games/game_finish.dart';
+import '../parent/space/parent_space_widgets.dart'
+    show routineStepsDoneProvider;
 import '../settings/settings_provider.dart';
 import '../../core/time_of_day.dart';
 import '../../core/widgets/picto_label.dart';
@@ -209,6 +211,8 @@ class _RoutineScheduleState extends ConsumerState<_RoutineSchedule> {
   Future<void> _saveProgress() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_progressKey, _current);
+    // Le widget Android « Ma journée » passe à l'étape suivante.
+    ref.invalidate(routineStepsDoneProvider(widget.routine.id));
     final repository = ref.read(routineRepositoryProvider);
     final childId = ref.read(selectedChildProvider)?.id;
     if (repository != null && childId != null) {

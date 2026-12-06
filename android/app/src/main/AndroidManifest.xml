@@ -46,6 +46,29 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
+        <!-- Widget « Ma journée » sur l'écran d'accueil (home_widget). -->
+        <receiver
+            android:name=".RoutineWidgetProvider"
+            android:exported="false"
+            android:label="@string/routine_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/routine_widget_info" />
+        </receiver>
+        <!-- Redessine le widget aux heures prévues (midi, 18 h, minuit,
+             passage clair / sombre), aussi après un redémarrage. -->
+        <receiver
+            android:name="es.antonborri.home_widget.HomeWidgetScheduledUpdateReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
         <!-- Crashlytics sans le plugin Gradle : les erreurs Dart sont
              envoyées quand même (pas besoin de l'identifiant de build). -->
         <meta-data

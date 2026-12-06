@@ -76,6 +76,7 @@ dependencies:
   flex_color_picker: ^4.0.0
   csv: ^8.0.0
   showcaseview: ^5.1.0
+  home_widget: ^0.10.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

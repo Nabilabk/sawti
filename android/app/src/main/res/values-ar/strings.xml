@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textes du widget « يومي » (arabe). -->
+<resources>
+    <string name="routine_widget_name">يومي</string>
+    <string name="routine_widget_description">الخطوة التالية في روتين الطفل.</string>
+    <string name="routine_widget_empty">افتح صوتي لترى روتينك</string>
+</resources>

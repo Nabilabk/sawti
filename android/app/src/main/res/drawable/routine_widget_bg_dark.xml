@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fond du widget le soir : bleu nuit, comme le thème sombre de l'app. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#1E2340" />
+    <corners android:radius="24dp" />
+</shape>

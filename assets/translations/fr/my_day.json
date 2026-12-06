@@ -14,5 +14,10 @@
   "bravo": "Bravo !",
   "restart": "Recommencer",
   "done": "Fini !",
-  "press_done": "Quand c'est fini, touche « Fini ! »."
+  "press_done": "Quand c'est fini, touche « Fini ! ».",
+  "widget_now": "Maintenant",
+  "widget_step": "Étape {n} sur {total}",
+  "widget_done": "Routine finie, bravo !",
+  "widget_empty": "Pas de routine pour le moment",
+  "widget_open": "Ouvrir Ma journée"
 }
