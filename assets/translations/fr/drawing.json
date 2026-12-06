@@ -19,7 +19,7 @@
   "pick_page": "Choisis une image à colorier.",
   "pick_guided": "Choisis ce que nous dessinons ensemble.",
   "canvas": "Toile de dessin",
-  "coloring_canvas": "Page à colorier : {}. Touche une zone pour la colorier.",
+  "coloring_canvas": "Page à colorier : {}. Touche une zone pour la remplir, ou colorie avec le doigt.",
   "place_stamp": "Touche le dessin pour poser.",
   "resize": "Tire le rond violet pour agrandir",
   "undo": "Annuler",
@@ -38,7 +38,9 @@
     "eraser": "Gomme",
     "stamps": "Tampons",
     "shapes": "Formes",
-    "mirror": "Miroir"
+    "mirror": "Miroir",
+    "fill": "Remplir",
+    "pencil": "Crayon"
   },
   "papers": {
     "white": "Papier blanc",
@@ -61,10 +63,7 @@
     "coeur": "Cœur"
   },
   "mode_free": "Comme je veux",
-  "mode_numbers": "Avec les numéros",
-  "number_label": "Couleur numéro {}",
   "progress": "{} sur {}",
-  "numbers_hint": "Les zones de ton numéro ont un rond violet. Pas d'erreur possible : tu peux toujours changer.",
   "guided": {
     "soleil": "Le soleil",
     "maison": "La maison",
@@ -190,5 +189,19 @@
     "papillon": "un papillon",
     "tortue": "une tortue"
   },
-  "idea_model": "Idée du jour : {}"
+  "idea_model": "Idée du jour : {}",
+  "mode_model": "Comme le modèle",
+  "model": "Le modèle",
+  "model_hint": "Colorie les ronds violets.",
+  "model_done": "Bravo ! Comme le modèle !",
+  "model_color": "Couleur {}",
+  "continue_coloring": "Continue ton coloriage",
+  "page_done": "Fini",
+  "page_started": "En cours",
+  "themes": {
+    "all": "Tout",
+    "animals": "Animaux",
+    "home": "Maison",
+    "nature": "Nature"
+  }
 }

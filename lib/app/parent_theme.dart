@@ -281,7 +281,12 @@ class ParentTheme {
       chipTheme: ChipThemeData(
         backgroundColor: Colors.white,
         selectedColor: ParentColors.text,
-        labelStyle: body(13, weight: FontWeight.w500),
+        // Texte blanc sur la puce choisie (fond foncé), sinon il disparaît.
+        labelStyle: WidgetStateTextStyle.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? body(13, weight: FontWeight.w600, color: Colors.white)
+              : body(13, weight: FontWeight.w500),
+        ),
         secondaryLabelStyle: body(
           13,
           weight: FontWeight.w600,

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -16,6 +17,9 @@ const double coloringLine = 10;
 /// première couleur de la légende).
 typedef ColoringZone = ({double x, double y, int n});
 
+/// Le thème d'une page, pour les filtres du choix des pages.
+enum ColoringTheme { animals, home, nature }
+
 /// Une page à colorier : des contours noirs fermés, dessinés en code
 /// (aucune image à télécharger ni licence à vérifier). Son nom est
 /// `drawing.pages.<id>`.
@@ -23,19 +27,23 @@ class ColoringPage {
   const ColoringPage(
     this.id,
     this.draw, {
+    required this.theme,
     this.legend = const [],
     this.zones = const [],
   });
 
   final String id;
 
+  /// Animaux, maison ou nature (filtres du choix des pages).
+  final ColoringTheme theme;
+
   /// Dessine les contours sur une toile de [coloringSize] × [coloringSize].
   final void Function(Canvas canvas, Paint line) draw;
 
-  /// « Avec les numéros » : la couleur de chaque numéro (1, 2, 3…).
+  /// « Comme le modèle » : la couleur de chaque numéro (1, 2, 3…).
   final List<Color> legend;
 
-  /// Les zones numérotées de la page.
+  /// Les zones de la page et le numéro de leur couleur dans le modèle.
   final List<ColoringZone> zones;
 
   /// La couleur du numéro [n] (à partir de 1).
@@ -46,6 +54,7 @@ const List<ColoringPage> coloringPages = [
   ColoringPage(
     'maison',
     _house,
+    theme: ColoringTheme.home,
     legend: [
       Color(0xFFE57373),
       Color(0xFFFFE082),
@@ -67,6 +76,7 @@ const List<ColoringPage> coloringPages = [
   ColoringPage(
     'voiture',
     _car,
+    theme: ColoringTheme.home,
     legend: [
       Color(0xFFE57373),
       Color(0xFF64B5F6),
@@ -88,19 +98,29 @@ const List<ColoringPage> coloringPages = [
   ColoringPage(
     'chat',
     _cat,
-    legend: [Color(0xFFFFB74D), Color(0xFFF48FB1), Color(0xFFA5D6A7)],
+    theme: ColoringTheme.animals,
+    legend: [
+      Color(0xFFFFB74D),
+      Color(0xFFF48FB1),
+      Color(0xFFA1887F),
+      Color(0xFF64B5F6),
+      Color(0xFF81C784),
+    ],
     zones: [
-      (x: 400, y: 250, n: 1),
-      (x: 400, y: 600, n: 1),
-      (x: 700, y: 625, n: 1),
-      (x: 305, y: 190, n: 2),
-      (x: 495, y: 190, n: 2),
-      (x: 100, y: 750, n: 3),
+      (x: 330, y: 244, n: 1),
+      (x: 500, y: 584, n: 1),
+      (x: 245, y: 194, n: 2),
+      (x: 416, y: 194, n: 2),
+      (x: 330, y: 371, n: 2),
+      (x: 652, y: 518, n: 3),
+      (x: 660, y: 670, n: 4),
+      (x: 120, y: 744, n: 5),
     ],
   ),
   ColoringPage(
     'poisson',
     _fish,
+    theme: ColoringTheme.animals,
     legend: [
       Color(0xFF64B5F6),
       Color(0xFFFFB74D),
@@ -117,6 +137,7 @@ const List<ColoringPage> coloringPages = [
   ColoringPage(
     'fleur',
     _flower,
+    theme: ColoringTheme.nature,
     legend: [
       Color(0xFFFFE082),
       Color(0xFFF48FB1),
@@ -140,6 +161,7 @@ const List<ColoringPage> coloringPages = [
   ColoringPage(
     'arbre',
     _tree,
+    theme: ColoringTheme.nature,
     legend: [
       Color(0xFF81C784),
       Color(0xFFE57373),
@@ -163,6 +185,7 @@ const List<ColoringPage> coloringPages = [
   ColoringPage(
     'soleil',
     _sun,
+    theme: ColoringTheme.nature,
     legend: [
       Color(0xFFFFE082),
       Color(0xFFFFB74D),
@@ -186,6 +209,7 @@ const List<ColoringPage> coloringPages = [
   ColoringPage(
     'bateau',
     _boat,
+    theme: ColoringTheme.home,
     legend: [
       Color(0xFFE57373),
       Color(0xFFFFE082),
@@ -207,6 +231,7 @@ const List<ColoringPage> coloringPages = [
   ColoringPage(
     'papillon',
     _butterfly,
+    theme: ColoringTheme.animals,
     legend: [
       Color(0xFF9575CD),
       Color(0xFFF48FB1),
@@ -228,6 +253,7 @@ const List<ColoringPage> coloringPages = [
   ColoringPage(
     'tortue',
     _turtle,
+    theme: ColoringTheme.animals,
     legend: [
       Color(0xFF4DB6AC),
       Color(0xFF81C784),
@@ -361,6 +387,144 @@ bool floodFill(
   return true;
 }
 
+/// La zone qui contient le pixel ([x], [y]) sur la page vierge [blank] :
+/// 1 pour chaque pixel de la zone, 0 ailleurs. `null` sur un contour.
+/// Le crayon et la gomme restent dans cette zone : ils ne débordent pas.
+Uint8List? zoneMask(Uint8List blank, int width, int height, int x, int y) {
+  if (x < 0 || y < 0 || x >= width || y >= height) return null;
+  bool light(int px, int py) {
+    final i = (py * width + px) * 4;
+    return blank[i] + blank[i + 1] + blank[i + 2] >= 150;
+  }
+
+  if (!light(x, y)) return null;
+  final mask = Uint8List(width * height);
+  bool open(int px, int py) => mask[py * width + px] == 0 && light(px, py);
+  final stack = <int>[x, y];
+  while (stack.isNotEmpty) {
+    final cy = stack.removeLast();
+    final cx = stack.removeLast();
+    if (!open(cx, cy)) continue;
+    var left = cx;
+    while (left > 0 && open(left - 1, cy)) {
+      left--;
+    }
+    var right = cx;
+    while (right < width - 1 && open(right + 1, cy)) {
+      right++;
+    }
+    for (var i = left; i <= right; i++) {
+      mask[cy * width + i] = 1;
+    }
+    for (final ny in [cy - 1, cy + 1]) {
+      if (ny < 0 || ny >= height) continue;
+      var inRun = false;
+      for (var i = left; i <= right; i++) {
+        final isOpen = open(i, ny);
+        if (isOpen && !inRun) stack.addAll([i, ny]);
+        inRun = isOpen;
+      }
+    }
+  }
+  return mask;
+}
+
+/// Colorie au crayon : des ronds de [radius] pixels le long de [points]
+/// (coordonnées de la page), seulement dans la zone [mask].
+void paintStroke(
+  Uint8List pixels,
+  Uint8List mask,
+  int width,
+  int height,
+  List<Offset> points,
+  double radius,
+  Color color,
+) {
+  if (points.isEmpty) return;
+  final r = (color.r * 255).round(),
+      g = (color.g * 255).round(),
+      b = (color.b * 255).round();
+  final rr = radius.ceil();
+
+  void stamp(Offset center) {
+    final cx = center.dx.round(), cy = center.dy.round();
+    for (var dy = -rr; dy <= rr; dy++) {
+      final y = cy + dy;
+      if (y < 0 || y >= height) continue;
+      final span = math.sqrt(math.max(0, radius * radius - dy * dy)).floor();
+      for (
+        var x = math.max(0, cx - span);
+        x <= math.min(width - 1, cx + span);
+        x++
+      ) {
+        final m = y * width + x;
+        if (mask[m] == 0) continue;
+        final i = m * 4;
+        pixels[i] = r;
+        pixels[i + 1] = g;
+        pixels[i + 2] = b;
+        pixels[i + 3] = 255;
+      }
+    }
+  }
+
+  stamp(points.first);
+  for (var k = 1; k < points.length; k++) {
+    final from = points[k - 1], to = points[k];
+    final steps = math.max(1, ((to - from).distance / (radius / 2)).ceil());
+    for (var s = 1; s <= steps; s++) {
+      stamp(Offset.lerp(from, to, s / steps)!);
+    }
+  }
+}
+
+/// La gomme : la zone [mask] redevient comme sur la page vierge [blank].
+void eraseZone(Uint8List pixels, Uint8List blank, Uint8List mask) {
+  for (var m = 0; m < mask.length; m++) {
+    if (mask[m] == 0) continue;
+    final i = m * 4;
+    pixels[i] = blank[i];
+    pixels[i + 1] = blank[i + 1];
+    pixels[i + 2] = blank[i + 2];
+    pixels[i + 3] = blank[i + 3];
+  }
+}
+
+/// La zone [mask] en image (opaque dans la zone, transparente ailleurs),
+/// pour montrer le trait du crayon sans déborder pendant qu'on colorie.
+Future<ui.Image> maskImage(Uint8List mask, int width, int height) {
+  final rgba = Uint8List(width * height * 4);
+  for (var m = 0; m < mask.length; m++) {
+    if (mask[m] != 0) rgba[m * 4 + 3] = 255;
+  }
+  final completer = Completer<ui.Image>();
+  ui.decodeImageFromPixels(
+    rgba,
+    width,
+    height,
+    ui.PixelFormat.rgba8888,
+    completer.complete,
+  );
+  return completer.future;
+}
+
+/// Le modèle en couleur : chaque zone remplie avec la couleur de son
+/// numéro, à partir de la page vierge [blank] (non modifiée).
+Uint8List modelPixels(ColoringPage page, Uint8List blank) {
+  final pixels = Uint8List.fromList(blank);
+  for (final zone in page.zones) {
+    floodFill(
+      pixels,
+      coloringSize,
+      coloringSize,
+      zone.x.round(),
+      zone.y.round(),
+      page.colorOf(zone.n),
+    );
+  }
+  return pixels;
+}
+
 // ------------------------------------------------------------- les pages
 
 Path _polygon(List<Offset> points) => Path()..addPolygon(points, true);
@@ -431,35 +595,101 @@ void _car(Canvas c, Paint p) {
   }
 }
 
-void _cat(Canvas c, Paint p) {
+/// Une forme pleine : blanche dedans, puis son contour. Elle cache les
+/// traits des formes dessinées avant elle (la tête devant le corps…), ce
+/// qui donne de grandes zones simples.
+void _shape(Canvas c, Paint p, Path path) {
   c
-    ..drawOval(const Rect.fromLTRB(560, 600, 760, 650), p)
-    ..drawOval(const Rect.fromLTRB(220, 420, 580, 700), p)
     ..drawPath(
-      _polygon(const [Offset(300, 240), Offset(290, 110), Offset(385, 200)]),
+      path,
+      Paint()
+        ..color = Colors.white
+        ..isAntiAlias = p.isAntiAlias,
+    )
+    ..drawPath(path, p);
+}
+
+/// Le chat assis sur l'herbe, avec sa pelote de laine.
+void _cat(Canvas c, Paint p) {
+  _shape(
+    c,
+    p,
+    Path()
+      ..moveTo(-20, 650)
+      ..quadraticBezierTo(400, 580, 820, 650)
+      ..lineTo(820, 820)
+      ..lineTo(-20, 820)
+      ..close(),
+  );
+  _shape(
+    c,
+    p,
+    Path()
+      ..moveTo(536, 584)
+      ..cubicTo(660, 600, 720, 500, 680, 400)
+      ..cubicTo(668, 372, 636, 380, 644, 408)
+      ..cubicTo(668, 480, 636, 540, 524, 536)
+      ..close(),
+  );
+  _shape(
+    c,
+    p,
+    Path()..addOval(
+      Rect.fromCenter(center: const Offset(430, 540), width: 320, height: 232),
+    ),
+  );
+  c.drawPath(
+    Path()
+      ..moveTo(592, 684)
+      ..quadraticBezierTo(540, 730, 490, 696),
+    p,
+  );
+  _shape(
+    c,
+    p,
+    Path()
+      ..addOval(Rect.fromCircle(center: const Offset(660, 670), radius: 68)),
+  );
+  _shape(
+    c,
+    p,
+    _polygon(const [Offset(224, 256), Offset(208, 124), Offset(304, 200)]),
+  );
+  _shape(
+    c,
+    p,
+    _polygon(const [Offset(356, 196), Offset(444, 128), Offset(448, 256)]),
+  );
+  _shape(
+    c,
+    p,
+    Path()
+      ..addOval(Rect.fromCircle(center: const Offset(330, 330), radius: 132)),
+  );
+  final eye = Paint()
+    ..color = Colors.black
+    ..isAntiAlias = p.isAntiAlias;
+  c
+    ..drawCircle(const Offset(280, 316), 16, eye)
+    ..drawCircle(const Offset(380, 316), 16, eye);
+  _shape(
+    c,
+    p,
+    _polygon(const [Offset(306, 360), Offset(354, 360), Offset(330, 392)]),
+  );
+  c
+    ..drawPath(
+      Path()
+        ..moveTo(330, 392)
+        ..quadraticBezierTo(316, 412, 296, 404)
+        ..moveTo(330, 392)
+        ..quadraticBezierTo(344, 412, 364, 404),
       p,
     )
-    ..drawPath(
-      _polygon(const [Offset(500, 240), Offset(510, 110), Offset(415, 200)]),
-      p,
-    )
-    ..drawCircle(const Offset(400, 320), 130, p)
-    ..drawCircle(const Offset(350, 300), 22, p)
-    ..drawCircle(const Offset(450, 300), 22, p)
-    ..drawPath(
-      _polygon(const [Offset(382, 350), Offset(418, 350), Offset(400, 372)]),
-      p,
-    )
-    ..drawLine(const Offset(400, 372), const Offset(378, 398), p)
-    ..drawLine(const Offset(400, 372), const Offset(422, 398), p);
-  for (final (from, to) in [
-    (const Offset(330, 360), const Offset(240, 345)),
-    (const Offset(330, 375), const Offset(245, 390)),
-    (const Offset(470, 360), const Offset(560, 345)),
-    (const Offset(470, 375), const Offset(555, 390)),
-  ]) {
-    c.drawLine(from, to, p);
-  }
+    ..drawLine(const Offset(240, 364), const Offset(180, 352), p)
+    ..drawLine(const Offset(240, 384), const Offset(184, 396), p)
+    ..drawLine(const Offset(420, 364), const Offset(480, 352), p)
+    ..drawLine(const Offset(420, 384), const Offset(476, 396), p);
 }
 
 void _fish(Canvas c, Paint p) {

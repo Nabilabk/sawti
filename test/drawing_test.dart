@@ -199,6 +199,50 @@ void main() {
     });
   });
 
+  test('crayon et gomme : restent dans la zone où le trait commence', () {
+    final blank = _split();
+    expect(zoneMask(blank, 5, 5, 2, 2), isNull, reason: 'sur le trait');
+    final mask = zoneMask(blank, 5, 5, 0, 2)!;
+    final pixels = Uint8List.fromList(blank);
+    paintStroke(
+      pixels,
+      mask,
+      5,
+      5,
+      const [Offset(0, 2), Offset(4, 2)],
+      1,
+      const Color(0xFFFF0000),
+    );
+    int red(int x, int y) => pixels[(y * 5 + x) * 4];
+    int green(int x, int y) => pixels[(y * 5 + x) * 4 + 1];
+    expect((red(1, 2), green(1, 2)), (255, 0), reason: 'colorié');
+    expect(red(2, 2), lessThan(50), reason: 'le contour reste noir');
+    expect((red(3, 2), green(3, 2)), (255, 255), reason: 'pas de débord');
+    eraseZone(pixels, blank, mask);
+    expect(pixels, blank);
+  });
+
+  test('pages : un thème et une légende pour « Comme le modèle »', () {
+    final cat = coloringPageById('chat')!;
+    expect(cat.theme, ColoringTheme.animals);
+    for (final page in coloringPages) {
+      expect(page.legend, isNotEmpty, reason: page.id);
+    }
+  });
+
+  test('coloriage gardé : se relit tel quel', () {
+    final draft = ColoringDraft(
+      page: 'chat',
+      png: Uint8List.fromList([1, 2, 3]),
+      seconds: 42,
+    );
+    final back = ColoringDraft.decode(draft.encode())!;
+    expect(back.page, 'chat');
+    expect(back.png, [1, 2, 3]);
+    expect(back.seconds, 42);
+    expect(ColoringDraft.decode('pas du json'), isNull);
+  });
+
   test('coloriage avec les numéros : chaque zone a une couleur', () {
     for (final page in coloringPages) {
       expect(page.zones, isNotEmpty, reason: page.id);

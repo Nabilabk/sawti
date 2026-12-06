@@ -230,23 +230,285 @@ class _SpaceCard extends StatelessWidget {
   }
 }
 
-/// Choisir une page à colorier : les 10 pages en grandes miniatures.
-class ColoringPickerScreen extends StatelessWidget {
+/// Choisir une page à colorier : « Continue ton coloriage » en haut, des
+/// filtres par thème (avec une image) et les pages en grandes miniatures,
+/// avec une étoile si l'enfant l'a déjà finie ou « En cours ».
+class ColoringPickerScreen extends ConsumerStatefulWidget {
   const ColoringPickerScreen({super.key});
 
   @override
+  ConsumerState<ColoringPickerScreen> createState() =>
+      _ColoringPickerScreenState();
+}
+
+class _ColoringPickerScreenState extends ConsumerState<ColoringPickerScreen> {
+  /// Le thème choisi (`null` : tout).
+  ColoringTheme? _theme;
+
+  static const _themes = <(ColoringTheme?, IconData, String)>[
+    (null, Icons.apps_rounded, 'all'),
+    (ColoringTheme.animals, Icons.pets_rounded, 'animals'),
+    (ColoringTheme.home, Icons.home_rounded, 'home'),
+    (ColoringTheme.nature, Icons.local_florist_rounded, 'nature'),
+  ];
+
+  @override
   Widget build(BuildContext context) {
-    return _Picker(
+    final draft = ref.watch(coloringDraftProvider);
+    final draftPage = draft == null ? null : coloringPageById(draft.page);
+    final finished = {
+      for (final d in ref.watch(drawingsProvider).value ?? const <Drawing>[])
+        if (d.isColoring) d.page,
+    };
+    final pages = [
+      for (final page in coloringPages)
+        if (_theme == null || page.theme == _theme) page,
+    ];
+
+    return TrainPage(
       title: 'drawing.coloring'.tr(),
       bubble: 'drawing.pick_page'.tr(),
-      items: [
-        for (final page in coloringPages)
-          (
-            'drawing.pages.${page.id}'.tr(),
-            AppRoutes.coloringPage(page.id),
-            ColoringThumbnailPainter(page) as CustomPainter,
+      onBack: () => context.go(AppRoutes.drawing),
+      child: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+            sliver: SliverList.list(
+              children: [
+                if (draft != null && draftPage != null) ...[
+                  _SpaceCard(
+                    title: 'drawing.continue_coloring'.tr(),
+                    subtitle: 'drawing.pages.${draftPage.id}'.tr(),
+                    leading: Container(
+                      width: 92,
+                      height: 92,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: DrawingColors.violetLine,
+                          width: 2,
+                        ),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: Image.memory(
+                          draft.png,
+                          fit: BoxFit.contain,
+                          gaplessPlayback: true,
+                          excludeFromSemantics: true,
+                        ),
+                      ),
+                    ),
+                    onTap: () =>
+                        context.go(AppRoutes.coloringPage(draftPage.id)),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final (theme, icon, key) in _themes)
+                      _ThemeChip(
+                        icon: icon,
+                        label: 'drawing.themes.$key'.tr(),
+                        selected: _theme == theme,
+                        onTap: () => setState(() => _theme = theme),
+                      ),
+                  ],
+                ),
+              ],
+            ),
           ),
-      ],
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 96),
+            sliver: SliverGrid.extent(
+              maxCrossAxisExtent: 220,
+              mainAxisSpacing: 16,
+              crossAxisSpacing: 16,
+              childAspectRatio: 0.85,
+              children: [
+                for (final page in pages)
+                  _PageCard(
+                    page: page,
+                    started: draftPage?.id == page.id,
+                    done: finished.contains(page.id),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Un filtre du choix des pages : une image et un mot.
+class _ThemeChip extends StatelessWidget {
+  const _ThemeChip({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = selected ? Colors.white : TrainColors.ink;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Material(
+        color: selected ? DrawingColors.violet : Colors.white,
+        shape: StadiumBorder(
+          side: BorderSide(
+            color: selected ? DrawingColors.violet : const Color(0xFFEDE6DA),
+            width: 2,
+          ),
+        ),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: SizedBox(
+              height: 48,
+              child: ExcludeSemantics(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 24, color: foreground),
+                    const SizedBox(width: 6),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: foreground,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Une page à colorier : sa miniature, son nom, et « Fini » (étoile) ou
+/// « En cours ».
+class _PageCard extends StatelessWidget {
+  const _PageCard({
+    required this.page,
+    required this.started,
+    required this.done,
+  });
+
+  final ColoringPage page;
+  final bool started;
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = 'drawing.pages.${page.id}'.tr();
+    final status = started
+        ? 'drawing.page_started'.tr()
+        : done
+        ? 'drawing.page_done'.tr()
+        : null;
+    return Semantics(
+      button: true,
+      label: status == null ? name : '$name, $status',
+      child: Card(
+        color: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.go(AppRoutes.coloringPage(page.id)),
+          child: ExcludeSemantics(
+            child: Stack(
+              children: [
+                Column(
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: AspectRatio(
+                          aspectRatio: 1,
+                          child: CustomPaint(
+                            painter: ColoringThumbnailPainter(page),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Text(
+                        name,
+                        style: const TextStyle(
+                          color: Colors.black87,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (started)
+                  PositionedDirectional(
+                    top: 8,
+                    end: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: DrawingColors.violetPale,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(
+                        'drawing.page_started'.tr(),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                          color: DrawingColors.violetDark,
+                        ),
+                      ),
+                    ),
+                  )
+                else if (done)
+                  PositionedDirectional(
+                    top: 8,
+                    end: 8,
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFFFF1C9),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.star_rounded,
+                        size: 24,
+                        color: DrawingColors.star,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
