@@ -10,13 +10,17 @@ import '../../core/feedback_service.dart';
 import '../../core/pictogram_image.dart';
 import '../../core/time_of_day.dart';
 import '../../core/tts_service.dart';
+import '../../core/widgets/child_avatar.dart';
 import '../../core/widgets/missing_voice_card.dart';
+import '../../data/models/child.dart';
 import '../../data/models/sensory_settings.dart';
+import '../../data/repositories/child_repository.dart';
 import '../../data/pictograms_data.dart';
 import '../calm/calm_strategies.dart';
 import '../help/help_button.dart';
 import '../help/help_topics.dart';
 import '../parent/voice_recorder_sheet.dart';
+import '../profile/picture_code.dart';
 import 'settings_provider.dart';
 
 /// Écran où le parent adapte l'app à la sensibilité de son enfant. Les
@@ -323,6 +327,7 @@ class SettingsScreen extends ConsumerWidget {
                       value: settings.appareilPartage,
                       onChanged: notifier.setAppareilPartage,
                     ),
+                    if (settings.appareilPartage) const _ChildSwitchSection(),
                   ],
                 ),
 
@@ -932,6 +937,110 @@ class _Notice extends StatelessWidget {
 }
 
 /// Petit titre d'un réglage dans une carte.
+/// Appareil partagé : ce qu'il faut pour ouvrir l'espace d'un enfant
+/// (libre, code parent, code image), et le code image de chaque enfant.
+class _ChildSwitchSection extends ConsumerWidget {
+  const _ChildSwitchSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(settingsProvider.select((s) => s.changementEnfant));
+    final notifier = ref.read(settingsProvider.notifier);
+    final muted = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(color: ParentColors.textSubtle);
+    final hint = switch (mode) {
+      ChangementEnfant.libre => 'settings.child_switch_free_hint',
+      ChangementEnfant.codeParent => 'settings.child_switch_parent_hint',
+      ChangementEnfant.codeImage => 'settings.child_switch_picture_hint',
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 8),
+        _Label('settings.child_switch'.tr()),
+        const SizedBox(height: 8),
+        _Choices<ChangementEnfant>(
+          choices: [
+            (
+              ChangementEnfant.codeParent,
+              Icons.lock_outline_rounded,
+              'settings.child_switch_parent'.tr(),
+            ),
+            (
+              ChangementEnfant.codeImage,
+              Icons.grid_view_rounded,
+              'settings.child_switch_picture'.tr(),
+            ),
+            (
+              ChangementEnfant.libre,
+              Icons.lock_open_rounded,
+              'settings.child_switch_free'.tr(),
+            ),
+          ],
+          selected: mode,
+          enabled: true,
+          onSelected: notifier.setChangementEnfant,
+        ),
+        const SizedBox(height: 6),
+        Text(hint.tr(), style: muted),
+        if (mode == ChangementEnfant.codeImage) const _PictureCodeList(),
+      ],
+    );
+  }
+}
+
+/// Chaque enfant et son code image : le choisir, le changer, le retirer.
+class _PictureCodeList extends ConsumerWidget {
+  const _PictureCodeList();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final children = ref.watch(childrenProvider).value ?? const <Child>[];
+    final codes = ref.watch(pictureCodesProvider);
+    return Column(
+      children: [
+        for (final child in children)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: ChildAvatar(
+              firstName: child.firstName,
+              photo: child.photo,
+              avatar: child.avatar,
+              radius: 20,
+            ),
+            title: Text(child.firstName),
+            subtitle: Text(
+              codes.contains(child.id)
+                  ? 'settings.picture_code_ok'.tr()
+                  : 'settings.picture_code_none'.tr(),
+            ),
+            trailing: Wrap(
+              spacing: 4,
+              children: [
+                if (codes.contains(child.id))
+                  IconButton(
+                    tooltip: 'settings.picture_code_remove'.tr(),
+                    icon: const Icon(Icons.delete_outline_rounded),
+                    onPressed: () => ref
+                        .read(pictureCodesProvider.notifier)
+                        .remove(child.id),
+                  ),
+                TextButton(
+                  onPressed: () => showCreatePictureCode(context, child),
+                  child: Text(
+                    codes.contains(child.id)
+                        ? 'settings.picture_code_change'.tr()
+                        : 'settings.picture_code_set'.tr(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class _Label extends StatelessWidget {
   const _Label(this.text);
 

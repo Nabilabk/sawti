@@ -76,6 +76,11 @@ class CalmHomeScreen extends ConsumerWidget {
               'calm.counting'.tr(),
               AppRoutes.calmCounting,
             ),
+            tile(
+              Icons.hourglass_bottom_rounded,
+              'calm.wait'.tr(),
+              AppRoutes.calmWait,
+            ),
             // Son coupé : seulement les outils visuels.
             if (soundOn)
               tile(Icons.graphic_eq, 'calm.sounds'.tr(), AppRoutes.calmSounds),

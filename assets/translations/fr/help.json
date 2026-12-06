@@ -107,7 +107,8 @@
       "s2": "Activez « Appareil partagé ».",
       "s3": "À l'ouverture, l'écran « Qui es-tu ? » montre l'avatar de chaque enfant : l'enfant touche le sien.",
       "s4": "Pour changer d'enfant, gardez appuyé 3 secondes le bouton « Changer d'enfant » sur l'accueil.",
-      "s5": "Chaque enfant retrouve son propre espace."
+      "s5": "Chaque enfant retrouve son propre espace.",
+      "s6": "Pour qu'un enfant n'ouvre pas l'espace d'un autre, choisissez « Changer d'enfant » : Code parent (par défaut) ou Code image (3 images secrètes par enfant)."
     },
     "homeCards": {
       "question": "Comment choisir les cartes de l'accueil de l'enfant ?",

@@ -125,6 +125,11 @@ class SettingsNotifier extends Notifier<SensorySettings> {
     _save();
   }
 
+  void setChangementEnfant(ChangementEnfant value) {
+    state = state.copyWith(changementEnfant: value);
+    _save();
+  }
+
   void setSonReussite(SonReussite value) {
     state = state.copyWith(sonReussite: value);
     _save();

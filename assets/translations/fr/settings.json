@@ -76,5 +76,17 @@
   "phrase_recorded_name": "Phrase enregistrée au micro",
   "phrase_two_ways": "Enregistrez-la au micro, ou importez un fichier audio ({} s au plus).",
   "sound_off_hint": "Le son est coupé (« Son » plus haut) : aucun son ni phrase ne sera joué. La vibration reste possible.",
-  "try_all": "Essayer la réussite"
+  "try_all": "Essayer la réussite",
+  "child_switch": "Changer d'enfant",
+  "child_switch_free": "Libre",
+  "child_switch_parent": "Code parent",
+  "child_switch_picture": "Code image",
+  "child_switch_free_hint": "Un appui sur l'avatar suffit : un enfant peut ouvrir l'espace d'un autre.",
+  "child_switch_parent_hint": "Un adulte tape le code parent pour ouvrir l'espace d'un enfant.",
+  "child_switch_picture_hint": "Chaque enfant touche ses 3 images secrètes. Sans code image, le code parent est demandé.",
+  "picture_code_set": "Choisir son code",
+  "picture_code_change": "Changer",
+  "picture_code_none": "Pas encore de code",
+  "picture_code_ok": "Code choisi",
+  "picture_code_remove": "Retirer le code"
 }

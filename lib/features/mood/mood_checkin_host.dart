@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router.dart';
 import '../../data/models/mood.dart';
 import '../../data/repositories/child_repository.dart';
+import '../profile/who_are_you_screen.dart';
 import '../settings/settings_provider.dart';
 import 'mood_checkin_screen.dart';
 
@@ -39,7 +40,11 @@ class _MoodCheckInHostState extends ConsumerState<MoodCheckInHost> {
   void _check() {
     if (!mounted) return;
     final child = ref.read(selectedChildProvider);
-    if (child == null || !ref.read(settingsProvider).checkinHumeur) return;
+    final settings = ref.read(settingsProvider);
+    if (child == null || !settings.checkinHumeur) return;
+    // Appareil partagé : on attend que l'enfant ait choisi son avatar
+    // (sinon la question partirait pour l'enfant d'avant).
+    if (settings.appareilPartage && !ref.read(childChosenProvider)) return;
 
     final path = widget.router.state.uri.path;
     if (path != AppRoutes.home) return;
@@ -60,6 +65,12 @@ class _MoodCheckInHostState extends ConsumerState<MoodCheckInHost> {
   Widget build(BuildContext context) {
     // L'enfant actif peut arriver après le premier écran (chargement).
     ref.listen(selectedChildProvider, (_, _) => _check());
+    // Appareil partagé : l'enfant vient de choisir son avatar.
+    ref.listen(childChosenProvider, (_, chosen) {
+      if (chosen) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) => _check());
     return widget.child;
   }

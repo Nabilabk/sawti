@@ -54,6 +54,19 @@ enum SonReussite {
 /// enregistrée par le parent.
 enum PhraseReussite { bravo, superbe, enregistree }
 
+/// Appareil partagé : ce qu'il faut pour ouvrir l'espace d'un enfant dans
+/// « Qui es-tu ? ».
+enum ChangementEnfant {
+  /// Un appui sur l'avatar suffit (comme avant).
+  libre,
+
+  /// Un adulte tape le code parent.
+  codeParent,
+
+  /// L'enfant touche ses 3 images secrètes, dans l'ordre.
+  codeImage,
+}
+
 /// La "fiche" des réglages sensoriels choisis par le parent.
 class SensorySettings {
   final bool sonActive;
@@ -100,6 +113,10 @@ class SensorySettings {
   /// l'appareil, pas d'un enfant.
   final bool appareilPartage;
 
+  /// Appareil partagé : protection du changement d'enfant. Code parent
+  /// par défaut : un enfant ne peut pas ouvrir seul l'espace d'un autre.
+  final ChangementEnfant changementEnfant;
+
   /// Son de réussite : applaudissements par défaut (comme avant).
   final SonReussite sonReussite;
 
@@ -127,6 +144,7 @@ class SensorySettings {
     this.tailleTexte = TailleTexte.normale,
     this.pictosSeuls = false,
     this.appareilPartage = false,
+    this.changementEnfant = ChangementEnfant.codeParent,
     this.sonReussite = SonReussite.applaudissements,
     this.phraseReussite = PhraseReussite.bravo,
     this.vibration = false,
@@ -151,6 +169,7 @@ class SensorySettings {
     TailleTexte? tailleTexte,
     bool? pictosSeuls,
     bool? appareilPartage,
+    ChangementEnfant? changementEnfant,
     SonReussite? sonReussite,
     PhraseReussite? phraseReussite,
     bool? vibration,
@@ -173,6 +192,7 @@ class SensorySettings {
       tailleTexte: tailleTexte ?? this.tailleTexte,
       pictosSeuls: pictosSeuls ?? this.pictosSeuls,
       appareilPartage: appareilPartage ?? this.appareilPartage,
+      changementEnfant: changementEnfant ?? this.changementEnfant,
       sonReussite: sonReussite ?? this.sonReussite,
       phraseReussite: phraseReussite ?? this.phraseReussite,
       vibration: vibration ?? this.vibration,
@@ -201,6 +221,7 @@ class SensorySettings {
     'tailleTexte': tailleTexte.name,
     'pictosSeuls': pictosSeuls,
     'appareilPartage': appareilPartage,
+    'changementEnfant': changementEnfant.name,
     'sonReussite': sonReussite.name,
     'phraseReussite': phraseReussite.name,
     'vibration': vibration,
@@ -240,6 +261,10 @@ class SensorySettings {
       ),
       pictosSeuls: map['pictosSeuls'] as bool? ?? false,
       appareilPartage: map['appareilPartage'] as bool? ?? false,
+      changementEnfant: ChangementEnfant.values.firstWhere(
+        (v) => v.name == map['changementEnfant'],
+        orElse: () => ChangementEnfant.codeParent,
+      ),
       sonReussite: SonReussite.values.firstWhere(
         (v) => v.name == map['sonReussite'],
         orElse: () => SonReussite.applaudissements,

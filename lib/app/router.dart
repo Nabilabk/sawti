@@ -51,6 +51,7 @@ import '../features/parent/co_parents_screen.dart';
 import '../features/counting/counting_space_screen.dart';
 import '../features/counting/discover_screen.dart';
 import '../features/calm/thermometer_screen.dart';
+import '../features/calm/wait_screen.dart';
 import '../features/letters/letters_discover_screen.dart';
 import '../features/letters/letters_space_screen.dart';
 import '../features/letters/trace_screen.dart';
@@ -152,6 +153,9 @@ class AppRoutes {
   static const String calmCounting = '/calm/counting';
   static const String calmSounds = '/calm/sounds';
   static const String calmThermometer = '/calm/thermometer';
+
+  /// Minuteur « J'attends » du coin calme.
+  static const String calmWait = '/calm/wait';
 
   /// Â« Comment je me sens ? Â»
   static const String mood = '/mood';
@@ -472,6 +476,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'sounds',
                 builder: (context, state) => const SoundsScreen(),
+              ),
+              GoRoute(
+                path: 'wait',
+                builder: (context, state) => const WaitScreen(),
               ),
             ],
           ),

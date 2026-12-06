@@ -9,7 +9,11 @@ import '../../core/widgets/pop_on_tap.dart';
 import '../../data/child_profile.dart';
 import '../../data/models/child.dart';
 import '../../data/repositories/child_repository.dart';
+import '../../data/models/sensory_settings.dart';
 import '../parent/lock/parent_lock_button.dart';
+import '../parent/parent_lock_dialog.dart';
+import '../settings/settings_provider.dart';
+import 'picture_code.dart';
 
 /// Vrai quand un enfant a été choisi dans « Qui es-tu ? » depuis
 /// l'ouverture de l'app. Le routeur n'envoie vers cet écran que tant
@@ -33,10 +37,41 @@ final childChosenProvider = NotifierProvider<ChildChosen, bool>(
 class WhoAreYouScreen extends ConsumerWidget {
   const WhoAreYouScreen({super.key});
 
-  Future<void> _choose(BuildContext context, WidgetRef ref, Child child) async {
+  /// Ouvre l'espace de [child]. Avec [protect], le réglage « Changer
+  /// d'enfant » s'applique : code parent, ou code image de l'enfant (code
+  /// parent s'il n'en a pas). Un enfant ne peut donc pas ouvrir seul
+  /// l'espace d'un autre.
+  Future<void> _choose(
+    BuildContext context,
+    WidgetRef ref,
+    Child child, {
+    bool protect = true,
+  }) async {
+    if (protect && !await _unlock(context, ref, child)) return;
     await ref.read(selectedChildIdProvider.notifier).select(child.id);
     ref.read(childChosenProvider.notifier).set(true);
     if (context.mounted) context.go(AppRoutes.home);
+  }
+
+  static Future<bool> _unlock(
+    BuildContext context,
+    WidgetRef ref,
+    Child child,
+  ) async {
+    final mode = ref.read(settingsProvider).changementEnfant;
+    Future<bool> parent() =>
+        context.mounted ? showParentLock(context) : Future.value(false);
+    switch (mode) {
+      case ChangementEnfant.libre:
+        return true;
+      case ChangementEnfant.codeParent:
+        return parent();
+      case ChangementEnfant.codeImage:
+        if (!ref.read(pictureCodesProvider.notifier).has(child.id)) {
+          return parent();
+        }
+        return showChildPictureCode(context, child: child, adultUnlock: parent);
+    }
   }
 
   @override
@@ -48,7 +83,9 @@ class WhoAreYouScreen extends ConsumerWidget {
     // Un seul enfant : pas de choix à faire, on ouvre son espace.
     if (children.length == 1) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (context.mounted) _choose(context, ref, children.single);
+        if (context.mounted) {
+          _choose(context, ref, children.single, protect: false);
+        }
       });
     }
 
@@ -189,6 +226,16 @@ class _SwitchChildButtonState extends State<SwitchChildButton>
   void _onStatus(AnimationStatus status) {
     if (status != AnimationStatus.completed || !mounted) return;
     _hold.value = 0;
+    _openWho();
+  }
+
+  /// Retour à « Qui es-tu ? ». Plus d'enfant choisi : le prochain choix
+  /// relance « Comment je me sens ? » pour le nouvel enfant.
+  void _openWho() {
+    ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(childChosenProvider.notifier).set(false);
     context.go(AppRoutes.whoAreYou);
   }
 
@@ -212,7 +259,7 @@ class _SwitchChildButtonState extends State<SwitchChildButton>
         label: 'profile.switch_child'.tr(),
         hint: 'profile.switch_child_hint'.tr(),
         // TalkBack : un appui long ouvre directement l'écran.
-        onLongPress: () => context.go(AppRoutes.whoAreYou),
+        onLongPress: _openWho,
         child: Listener(
           onPointerDown: (_) => _hold.forward(from: 0),
           onPointerUp: (_) => _cancel(),

@@ -17,7 +17,7 @@ enum HelpTopic {
   readability(steps: 5),
   soundAnimations(steps: 5),
   successFeedback(steps: 5),
-  sharedDevice(steps: 5),
+  sharedDevice(steps: 6),
 
   // Données et famille.
   offline(steps: 4),
