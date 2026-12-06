@@ -162,15 +162,7 @@ class CountingSpaceScreen extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsetsDirectional.only(start: 44),
                     child: wide
-                        ? GridView.count(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            crossAxisCount: 2,
-                            mainAxisSpacing: 14,
-                            crossAxisSpacing: 14,
-                            childAspectRatio: 2.6,
-                            children: stations,
-                          )
+                        ? _StationGrid(children: stations)
                         : Column(
                             children: [
                               for (final station in stations) ...[
@@ -186,6 +178,51 @@ class CountingSpaceScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Deux gares par ligne (tablette). Chaque ligne garde la hauteur d'avant
+/// (largeur / 2,6) et grandit quand le texte est agrandi (125 / 150 %),
+/// au lieu de déborder comme une grille à hauteur fixe.
+class _StationGrid extends StatelessWidget {
+  const _StationGrid({required this.children});
+
+  final List<Widget> children;
+
+  static const double _spacing = 14;
+  static const double _ratio = 2.6;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cell = (constraints.maxWidth - _spacing) / 2;
+        return Column(
+          children: [
+            for (var i = 0; i < children.length; i += 2) ...[
+              if (i > 0) const SizedBox(height: _spacing),
+              ConstrainedBox(
+                constraints: BoxConstraints(minHeight: cell / _ratio),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: children[i]),
+                      const SizedBox(width: _spacing),
+                      Expanded(
+                        child: i + 1 < children.length
+                            ? children[i + 1]
+                            : const SizedBox(),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }
