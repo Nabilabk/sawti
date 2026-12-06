@@ -516,93 +516,97 @@ class _ColoringScreenState extends ConsumerState<ColoringScreen> {
             onSelectionChanged: (s) => setState(() => _modelMode = s.first),
           );
 
-    final model = Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
-          decoration: _card(colors),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox.square(
-                dimension: 76,
-                child: _model == null
-                    ? null
-                    : Semantics(
-                        image: true,
-                        label: 'drawing.model'.tr(),
-                        child: RawImage(image: _model, fit: BoxFit.contain),
-                      ),
-              ),
-              ExcludeSemantics(
-                child: Text(
-                  'drawing.model'.tr(),
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.all(12),
+    // IntrinsicHeight : les deux cartes ont la même hauteur, même dans une
+    // colonne qui ne limite pas la hauteur (tablette : panneau qui défile).
+    final model = IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
             decoration: _card(colors),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  doneCount == zones.length
-                      ? 'drawing.model_done'.tr()
-                      : 'drawing.model_hint'.tr(),
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: doneCount == zones.length
-                        ? DrawingColors.green
-                        : colors.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Semantics(
-                  label: 'drawing.progress'.tr(
-                    args: ['$doneCount', '${zones.length}'],
-                  ),
-                  child: Wrap(
-                    spacing: 5,
-                    runSpacing: 5,
-                    children: [
-                      for (var i = 0; i < zones.length; i++)
-                        Container(
-                          width: 16,
-                          height: 16,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: i < doneCount
-                                ? DrawingColors.violet
-                                : Colors.transparent,
-                            border: Border.all(
-                              color: i < doneCount
-                                  ? DrawingColors.violet
-                                  : DrawingColors.violetLine,
-                              width: 2,
-                            ),
-                          ),
+                SizedBox.square(
+                  dimension: 76,
+                  child: _model == null
+                      ? null
+                      : Semantics(
+                          image: true,
+                          label: 'drawing.model'.tr(),
+                          child: RawImage(image: _model, fit: BoxFit.contain),
                         ),
-                    ],
+                ),
+                ExcludeSemantics(
+                  child: Text(
+                    'drawing.model'.tr(),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-        ),
-      ],
+          const SizedBox(width: 10),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: _card(colors),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    doneCount == zones.length
+                        ? 'drawing.model_done'.tr()
+                        : 'drawing.model_hint'.tr(),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: doneCount == zones.length
+                          ? DrawingColors.green
+                          : colors.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Semantics(
+                    label: 'drawing.progress'.tr(
+                      args: ['$doneCount', '${zones.length}'],
+                    ),
+                    child: Wrap(
+                      spacing: 5,
+                      runSpacing: 5,
+                      children: [
+                        for (var i = 0; i < zones.length; i++)
+                          Container(
+                            width: 16,
+                            height: 16,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: i < doneCount
+                                  ? DrawingColors.violet
+                                  : Colors.transparent,
+                              border: Border.all(
+                                color: i < doneCount
+                                    ? DrawingColors.violet
+                                    : DrawingColors.violetLine,
+                                width: 2,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
 
     final eraser = !_modelMode && _tool == ColoringTool.eraser;
