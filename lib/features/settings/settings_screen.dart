@@ -1,8 +1,12 @@
+import 'dart:convert';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/parent_theme.dart';
 import '../../app/theme.dart';
+import '../../core/feedback_service.dart';
 import '../../core/pictogram_image.dart';
 import '../../core/time_of_day.dart';
 import '../../core/tts_service.dart';
@@ -12,6 +16,7 @@ import '../../data/pictograms_data.dart';
 import '../calm/calm_strategies.dart';
 import '../help/help_button.dart';
 import '../help/help_topics.dart';
+import '../parent/voice_recorder_sheet.dart';
 import 'settings_provider.dart';
 
 /// Écran où le parent adapte l'app à la sensibilité de son enfant. Les
@@ -81,7 +86,11 @@ class SettingsScreen extends ConsumerWidget {
         actions: const [
           HelpButton(
             topic: HelpTopic.readability,
-            related: [HelpTopic.soundAnimations, HelpTopic.sharedDevice],
+            related: [
+              HelpTopic.successFeedback,
+              HelpTopic.soundAnimations,
+              HelpTopic.sharedDevice,
+            ],
           ),
         ],
       ),
@@ -145,6 +154,9 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
+
+                // --- Retours de réussite ---
+                const _FeedbackSection(),
 
                 // --- Affichage ---
                 _Section(
@@ -475,6 +487,445 @@ class _Section extends StatelessWidget {
             ...children,
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Retours de réussite : son (clochette, applaudissements, son importé ou
+/// aucun), phrase d'encouragement (« Bravo », « Super » ou la phrase du
+/// parent, enregistrée ou importée) et vibration légère. Joués par
+/// [FeedbackService] ; « Essayer la réussite » fait tout entendre.
+class _FeedbackSection extends ConsumerWidget {
+  const _FeedbackSection();
+
+  static String _importMessage(AudioImportError error, AudioLimits limits) =>
+      switch (error) {
+        AudioImportError.tooLarge => 'settings.import_too_large'.tr(
+          args: ['${limits.maxBytes ~/ 1024}'],
+        ),
+        AudioImportError.tooLong => 'settings.import_too_long'.tr(
+          args: ['${limits.maxDuration.inSeconds}'],
+        ),
+        AudioImportError.unreadable => 'settings.import_error'.tr(),
+      };
+
+  /// Importe un fichier audio de l'ordinateur ou du téléphone.
+  Future<void> _import(
+    BuildContext context,
+    WidgetRef ref,
+    NotifierProvider<StoredAudioNotifier, StoredAudio> provider,
+    AudioLimits limits,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    void show(String message) =>
+        messenger.showSnackBar(SnackBar(content: Text(message)));
+    try {
+      final audio = await FeedbackService.pickAudio(limits);
+      if (audio == null) return;
+      await ref.read(provider.notifier).save(audio.data, name: audio.name);
+      show('settings.imported'.tr());
+    } on AudioImportException catch (exception) {
+      show(_importMessage(exception.error, limits));
+    } catch (error) {
+      debugPrint('Import audio impossible : $error');
+      show('settings.import_error'.tr());
+    }
+  }
+
+  Future<void> _remove(
+    BuildContext context,
+    WidgetRef ref,
+    NotifierProvider<StoredAudioNotifier, StoredAudio> provider,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    await ref.read(provider.notifier).remove();
+    messenger.showSnackBar(SnackBar(content: Text('settings.removed'.tr())));
+  }
+
+  /// Enregistre la phrase au micro (la feuille d'enregistrement des
+  /// pictogrammes).
+  Future<void> _recordPhrase(BuildContext context, WidgetRef ref) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: ParentColors.surface,
+      builder: (_) => VoiceRecorderSheet(
+        image: '',
+        label: 'settings.phrase_sheet_label'.tr(),
+        currentAudio: ref.read(phraseVoiceProvider).data,
+        onSave: (audio, mimeType) async {
+          if (audio.length > AudioLimits.phrase.maxBytes) {
+            throw ArgumentError('settings.phrase_too_large'.tr());
+          }
+          await ref
+              .read(phraseVoiceProvider.notifier)
+              .save('data:$mimeType;base64,${base64Encode(audio)}');
+        },
+        onRemove: () => ref.read(phraseVoiceProvider.notifier).remove(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    final notifier = ref.read(settingsProvider.notifier);
+    final customSound = ref.watch(customSoundProvider);
+    final phrase = ref.watch(phraseVoiceProvider);
+    final feedback = ref.read(feedbackServiceProvider);
+    final language = context.locale.languageCode;
+    final soundOn = settings.sonActive;
+    final ownSound = settings.sonReussite == SonReussite.perso;
+    final ownPhrase = settings.phraseReussite == PhraseReussite.enregistree;
+
+    return _Section(
+      icon: Icons.celebration_outlined,
+      title: 'settings.section_feedback'.tr(),
+      children: [
+        Text(
+          'settings.feedback_hint'.tr(),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        if (!soundOn) ...[
+          const SizedBox(height: 12),
+          _Notice(
+            icon: Icons.volume_off_outlined,
+            text: 'settings.sound_off_hint'.tr(),
+          ),
+        ],
+
+        // --- Son de réussite ---
+        _Label('settings.success_sound'.tr()),
+        _Choices<SonReussite>(
+          selected: settings.sonReussite,
+          enabled: soundOn,
+          onSelected: notifier.setSonReussite,
+          choices: [
+            (
+              SonReussite.clochette,
+              Icons.notifications_none_rounded,
+              'settings.sound_bell'.tr(),
+            ),
+            (
+              SonReussite.applaudissements,
+              Icons.celebration_outlined,
+              'settings.sound_applause'.tr(),
+            ),
+            (
+              SonReussite.perso,
+              Icons.upload_file_rounded,
+              'settings.sound_custom'.tr(),
+            ),
+            (
+              SonReussite.aucun,
+              Icons.volume_off_outlined,
+              'settings.sound_none'.tr(),
+            ),
+          ],
+        ),
+        if (ownSound) ...[
+          const SizedBox(height: 10),
+          _AudioTile(
+            icon: customSound.isEmpty
+                ? Icons.music_off_outlined
+                : Icons.audio_file_outlined,
+            title: customSound.isEmpty
+                ? 'settings.custom_sound_none'.tr()
+                : customSound.name,
+            subtitle: 'settings.audio_formats'.tr(
+              args: ['${AudioLimits.sound.maxDuration.inSeconds}'],
+            ),
+            actions: [
+              OutlinedButton.icon(
+                onPressed: () => _import(
+                  context,
+                  ref,
+                  customSoundProvider,
+                  AudioLimits.sound,
+                ),
+                icon: const Icon(Icons.upload_file_rounded, size: 20),
+                label: Text(
+                  customSound.isEmpty
+                      ? 'settings.import_file'.tr()
+                      : 'settings.replace_file'.tr(),
+                ),
+              ),
+              if (!customSound.isEmpty)
+                _RemoveButton(
+                  onPressed: () => _remove(context, ref, customSoundProvider),
+                ),
+            ],
+          ),
+        ],
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: soundOn && settings.sonReussite != SonReussite.aucun
+                ? feedback.playSuccessSound
+                : null,
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: Text('settings.listen'.tr()),
+          ),
+        ),
+
+        // --- Phrase d'encouragement ---
+        _Label('settings.encouragement'.tr()),
+        _Choices<PhraseReussite>(
+          selected: settings.phraseReussite,
+          enabled: soundOn,
+          onSelected: notifier.setPhraseReussite,
+          choices: [
+            (
+              PhraseReussite.bravo,
+              Icons.thumb_up_alt_outlined,
+              'settings.phrase_bravo'.tr(),
+            ),
+            (
+              PhraseReussite.superbe,
+              Icons.star_outline_rounded,
+              'settings.phrase_super'.tr(),
+            ),
+            (
+              PhraseReussite.enregistree,
+              Icons.record_voice_over_outlined,
+              'settings.phrase_recorded'.tr(),
+            ),
+          ],
+        ),
+        if (ownPhrase) ...[
+          const SizedBox(height: 10),
+          _AudioTile(
+            icon: phrase.isEmpty
+                ? Icons.mic_off_outlined
+                : phrase.name.isEmpty
+                ? Icons.mic_rounded
+                : Icons.audio_file_outlined,
+            title: phrase.isEmpty
+                ? 'settings.phrase_missing'.tr()
+                : phrase.name.isEmpty
+                ? 'settings.phrase_recorded_name'.tr()
+                : phrase.name,
+            subtitle: 'settings.phrase_two_ways'.tr(
+              args: ['${AudioLimits.phrase.maxDuration.inSeconds}'],
+            ),
+            actions: [
+              OutlinedButton.icon(
+                onPressed: () => _recordPhrase(context, ref),
+                icon: const Icon(Icons.mic_rounded, size: 20),
+                label: Text(
+                  phrase.isEmpty || phrase.name.isNotEmpty
+                      ? 'settings.phrase_record'.tr()
+                      : 'settings.phrase_rerecord'.tr(),
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => _import(
+                  context,
+                  ref,
+                  phraseVoiceProvider,
+                  AudioLimits.phrase,
+                ),
+                icon: const Icon(Icons.upload_file_rounded, size: 20),
+                label: Text('settings.import_file'.tr()),
+              ),
+              if (!phrase.isEmpty)
+                _RemoveButton(
+                  onPressed: () => _remove(context, ref, phraseVoiceProvider),
+                ),
+            ],
+          ),
+        ],
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: soundOn
+                ? () => feedback.sayEncouragement(language)
+                : null,
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: Text('settings.listen'.tr()),
+          ),
+        ),
+
+        // --- Vibration ---
+        _SwitchRow(
+          title: 'settings.vibration'.tr(),
+          subtitle: 'settings.vibration_hint'.tr(),
+          value: settings.vibration,
+          onChanged: notifier.setVibration,
+        ),
+        const SizedBox(height: 8),
+
+        // --- Tout essayer ---
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.tonalIcon(
+            onPressed: soundOn || settings.vibration
+                ? () => feedback.celebrate(language)
+                : null,
+            icon: const Icon(Icons.auto_awesome_outlined),
+            label: Text('settings.try_all'.tr()),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Des choix en pastilles, qui passent à la ligne quand le texte est grand
+/// (aucun débordement à 150 %, ni en arabe).
+class _Choices<T> extends StatelessWidget {
+  const _Choices({
+    required this.choices,
+    required this.selected,
+    required this.enabled,
+    required this.onSelected,
+  });
+
+  final List<(T, IconData, String)> choices;
+  final T selected;
+  final bool enabled;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final (value, icon, label) in choices)
+          ChoiceChip(
+            selected: value == selected,
+            onSelected: enabled ? (_) => onSelected(value) : null,
+            label: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 18,
+                  color: value == selected
+                      ? Colors.white
+                      : enabled
+                      ? ParentColors.text
+                      : ParentColors.textSubtle,
+                ),
+                const SizedBox(width: 6),
+                Flexible(child: Text(label)),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Le son du parent (importé ou enregistré) : une icône, son nom, une
+/// aide, puis les boutons (importer, enregistrer, supprimer).
+class _AudioTile extends StatelessWidget {
+  const _AudioTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.actions,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: ParentColors.pictoBackground,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: ParentColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              IconBadge(icon: icon, background: ParentColors.surface),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: ParentTheme.body(14.5, weight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: ParentTheme.body(
+                        12.5,
+                        color: ParentColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 8, children: actions),
+        ],
+      ),
+    );
+  }
+}
+
+class _RemoveButton extends StatelessWidget {
+  const _RemoveButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(foregroundColor: ParentColors.error),
+      icon: const Icon(Icons.delete_outline, size: 20),
+      label: Text('settings.remove_file'.tr()),
+    );
+  }
+}
+
+/// Un petit encadré d'information (son coupé…).
+class _Notice extends StatelessWidget {
+  const _Notice({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: ParentColors.amberSoft,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: ParentColors.amber),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: ParentTheme.body(13.5, color: ParentColors.amber),
+            ),
+          ),
+        ],
       ),
     );
   }

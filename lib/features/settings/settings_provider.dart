@@ -124,6 +124,21 @@ class SettingsNotifier extends Notifier<SensorySettings> {
     state = state.copyWith(appareilPartage: value);
     _save();
   }
+
+  void setSonReussite(SonReussite value) {
+    state = state.copyWith(sonReussite: value);
+    _save();
+  }
+
+  void setPhraseReussite(PhraseReussite value) {
+    state = state.copyWith(phraseReussite: value);
+    _save();
+  }
+
+  void setVibration(bool value) {
+    state = state.copyWith(vibration: value);
+    _save();
+  }
 }
 
 /// Le provider que tout le reste de l'app va lire.

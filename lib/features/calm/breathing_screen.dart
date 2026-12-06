@@ -4,8 +4,8 @@ import 'dart:math' show pi;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:just_audio/just_audio.dart';
 
+import '../../core/feedback_service.dart';
 import '../../core/tts_service.dart';
 import '../../core/widgets/big_button.dart';
 import '../../data/repositories/child_repository.dart';
@@ -14,8 +14,8 @@ import '../settings/settings_provider.dart';
 
 /// Respiration libre : le ballon grandit 4 s (inspire) puis rétrécit 4 s
 /// (expire), en continu, jusqu'à ce que l'enfant appuie sur « Arrêter ».
-/// Il revient alors doucement à sa taille de départ et de doux
-/// applaudissements saluent la séance (sauf si le son est coupé).
+/// Il revient alors doucement à sa taille de départ et les retours de
+/// réussite choisis par le parent saluent la séance ([FeedbackService]).
 /// Animations coupées : le ballon ne bouge pas, mais les mots « Inspire »
 /// et « Expire » continuent d'alterner.
 class BreathingScreen extends ConsumerStatefulWidget {
@@ -29,7 +29,6 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
     with SingleTickerProviderStateMixin {
   static const _phase = Duration(seconds: 4);
   static const _backToStart = Duration(milliseconds: 1200);
-  static const _applause = 'assets/sounds/applause.mp3';
 
   late final AnimationController _controller = AnimationController(
     vsync: this,
@@ -112,7 +111,7 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
 
   /// Arrêt : enregistre ce morceau de séance (seulement ce qui n'a pas
   /// encore été enregistré), ramène le ballon à sa taille de départ,
-  /// puis applaudit doucement.
+  /// puis félicite l'enfant (phrase, son et vibration choisis).
   Future<void> _stop() async {
     _run++;
     final startedAt = _startedAt;
@@ -147,24 +146,11 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
       _controller.value = 0;
     }
     if (!mounted) return;
-    // Applaudissements seulement si l'enfant vient de gagner une étoile.
-    if (newStars > 0) await _playApplause();
-  }
-
-  /// De doux applaudissements, au volume choisi par le parent.
-  /// Rien si le son est coupé dans les réglages.
-  Future<void> _playApplause() async {
-    final settings = ref.read(settingsProvider);
-    if (!settings.sonActive) return;
-    final player = AudioPlayer();
-    try {
-      await player.setAsset(_applause);
-      await player.setVolume(settings.volume);
-      await player.play();
-    } catch (error) {
-      debugPrint('Applaudissements impossibles : $error');
-    } finally {
-      await player.dispose();
+    // Félicitations seulement si l'enfant vient de gagner une étoile.
+    if (newStars > 0) {
+      await ref
+          .read(feedbackServiceProvider)
+          .celebrate(context.locale.languageCode);
     }
   }
 

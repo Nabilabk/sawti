@@ -16,6 +16,7 @@ enum HelpTopic {
   timeUp(steps: 5),
   readability(steps: 5),
   soundAnimations(steps: 5),
+  successFeedback(steps: 5),
   sharedDevice(steps: 5),
 
   // Données et famille.
@@ -56,6 +57,7 @@ enum HelpSection {
     HelpTopic.timeUp,
     HelpTopic.readability,
     HelpTopic.soundAnimations,
+    HelpTopic.successFeedback,
     HelpTopic.sharedDevice,
   ]),
   family([HelpTopic.offline, HelpTopic.backup, HelpTopic.coParent]),

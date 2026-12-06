@@ -39,6 +39,21 @@ enum ModeTheme {
   sombre,
 }
 
+/// Son joué quand l'enfant réussit (fin de respiration, thermomètre,
+/// compter…).
+enum SonReussite {
+  clochette,
+  applaudissements,
+
+  /// Son court importé par le parent (« Mon son »).
+  perso,
+  aucun,
+}
+
+/// Phrase dite à la réussite : « Bravo ! », « Super ! », ou la phrase
+/// enregistrée par le parent.
+enum PhraseReussite { bravo, superbe, enregistree }
+
 /// La "fiche" des réglages sensoriels choisis par le parent.
 class SensorySettings {
   final bool sonActive;
@@ -85,6 +100,15 @@ class SensorySettings {
   /// l'appareil, pas d'un enfant.
   final bool appareilPartage;
 
+  /// Son de réussite : applaudissements par défaut (comme avant).
+  final SonReussite sonReussite;
+
+  /// Phrase d'encouragement : « Bravo ! » par défaut.
+  final PhraseReussite phraseReussite;
+
+  /// Petite vibration à chaque réussite (téléphone, tablette).
+  final bool vibration;
+
   const SensorySettings({
     this.sonActive = true,
     this.volume = 1.0,
@@ -103,6 +127,9 @@ class SensorySettings {
     this.tailleTexte = TailleTexte.normale,
     this.pictosSeuls = false,
     this.appareilPartage = false,
+    this.sonReussite = SonReussite.applaudissements,
+    this.phraseReussite = PhraseReussite.bravo,
+    this.vibration = false,
   });
 
   /// Copie la fiche en changeant seulement certaines valeurs.
@@ -124,6 +151,9 @@ class SensorySettings {
     TailleTexte? tailleTexte,
     bool? pictosSeuls,
     bool? appareilPartage,
+    SonReussite? sonReussite,
+    PhraseReussite? phraseReussite,
+    bool? vibration,
   }) {
     return SensorySettings(
       sonActive: sonActive ?? this.sonActive,
@@ -143,6 +173,9 @@ class SensorySettings {
       tailleTexte: tailleTexte ?? this.tailleTexte,
       pictosSeuls: pictosSeuls ?? this.pictosSeuls,
       appareilPartage: appareilPartage ?? this.appareilPartage,
+      sonReussite: sonReussite ?? this.sonReussite,
+      phraseReussite: phraseReussite ?? this.phraseReussite,
+      vibration: vibration ?? this.vibration,
     );
   }
 
@@ -168,6 +201,9 @@ class SensorySettings {
     'tailleTexte': tailleTexte.name,
     'pictosSeuls': pictosSeuls,
     'appareilPartage': appareilPartage,
+    'sonReussite': sonReussite.name,
+    'phraseReussite': phraseReussite.name,
+    'vibration': vibration,
   };
 
   factory SensorySettings.fromMap(Map<String, dynamic> map) {
@@ -204,6 +240,15 @@ class SensorySettings {
       ),
       pictosSeuls: map['pictosSeuls'] as bool? ?? false,
       appareilPartage: map['appareilPartage'] as bool? ?? false,
+      sonReussite: SonReussite.values.firstWhere(
+        (v) => v.name == map['sonReussite'],
+        orElse: () => SonReussite.applaudissements,
+      ),
+      phraseReussite: PhraseReussite.values.firstWhere(
+        (v) => v.name == map['phraseReussite'],
+        orElse: () => PhraseReussite.bravo,
+      ),
+      vibration: map['vibration'] as bool? ?? false,
     );
   }
 }

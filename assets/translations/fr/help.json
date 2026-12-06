@@ -172,6 +172,14 @@
       "s3": "Dans son espace parent, l'autre parent touche « J'ai un code de l'autre parent » et saisit le code.",
       "s4": "Les deux parents ont les mêmes droits ; chacun garde son propre code parent.",
       "s5": "Vous pouvez retirer son accès depuis le même écran."
+    },
+    "successFeedback": {
+      "question": "Comment choisir les sons et les phrases de réussite ?",
+      "s1": "Ouvrez Compte → « Réglages sensoriels », carte « Retours de réussite ».",
+      "s2": "Son de réussite : « Clochette douce », « Applaudissements », « Aucun », ou « Mon son » pour importer un son court depuis vos fichiers.",
+      "s3": "Phrase d'encouragement : « Bravo ! », « Super ! » ou « Ma phrase » : enregistrez-la au micro ou importez un fichier audio.",
+      "s4": "Activez « Vibration légère » si l'enfant l'aime (téléphone et tablette).",
+      "s5": "Touchez « Essayer la réussite » pour tout entendre. Ces retours sont joués à la fin de la respiration, du thermomètre et de « Je compte »."
     }
   },
   "sections": {

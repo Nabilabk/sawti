@@ -4,9 +4,9 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:just_audio/just_audio.dart';
 
 import '../../app/router.dart';
+import '../../core/feedback_service.dart';
 import '../../core/pictogram_image.dart';
 import '../../core/tts_service.dart';
 import '../../core/widgets/big_button.dart';
@@ -34,23 +34,12 @@ const Color _ink = Color(0xFF2E3A46);
 Future<void> _waitVoice(TtsService tts) =>
     tts.waitUntilDone().timeout(const Duration(seconds: 8), onTimeout: () {});
 
-/// De doux applaudissements (rien si le son est coupé : une courte pause).
-Future<void> _playApplause(WidgetRef ref) async {
-  final settings = ref.read(settingsProvider);
-  if (!settings.sonActive) {
-    await Future<void>.delayed(const Duration(milliseconds: 1500));
-    return;
-  }
-  final player = AudioPlayer();
-  try {
-    await player.setAsset('assets/sounds/applause.mp3');
-    await player.setVolume(settings.volume);
-    await player.play();
-  } catch (error) {
-    debugPrint('Applaudissements impossibles : $error');
-  } finally {
-    await player.dispose();
-  }
+/// Les retours de réussite choisis par le parent ([FeedbackService]).
+/// L'écran « Bravo » reste au moins 1,5 s, même sans son.
+Future<void> _celebrate(WidgetRef ref, String language) async {
+  final shown = Future<void>.delayed(const Duration(milliseconds: 1500));
+  await ref.read(feedbackServiceProvider).celebrate(language);
+  await shown;
 }
 
 /// Thermomètre des émotions : cinq bandes de couleur, du vert (calme) au
@@ -350,7 +339,7 @@ class _HelpDialogState extends ConsumerState<_HelpDialog> {
   Future<void> _finish() async {
     final action = _action;
     setState(() => _bravo = true);
-    await _playApplause(ref);
+    await _celebrate(ref, context.locale.languageCode);
     if (!mounted) return;
     Navigator.of(context).pop(action);
   }

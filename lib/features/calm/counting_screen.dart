@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:just_audio/just_audio.dart';
 
+import '../../core/feedback_service.dart';
 import '../../core/tts_service.dart';
 import '../../core/widgets/big_button.dart';
 import '../settings/settings_provider.dart';
@@ -25,9 +25,10 @@ enum _Feedback { bravo, retry, goodTry }
 /// Compte de 1 à 10 avec des moutons : à chaque nombre, un mouton saute la
 /// barrière, la nuit, avec son numéro sur la laine. Le nombre est dit
 /// doucement (si le son est actif). En mode « Je répète », l'enfant redit
-/// le nombre : l'app l'écoute (🎤), dit bravo et applaudit s'il est juste,
-/// sinon l'encourage à réessayer. « Suivant » reste toujours possible.
-/// À 10 : bravo et applaudissements.
+/// le nombre : l'app l'écoute (🎤), dit bravo et joue le son de réussite
+/// s'il est juste, sinon l'encourage à réessayer. « Suivant » reste
+/// toujours possible. À 10 : les retours de réussite choisis par le parent
+/// ([FeedbackService]).
 class CountingScreen extends ConsumerStatefulWidget {
   const CountingScreen({super.key});
 
@@ -203,9 +204,10 @@ class _CountingScreenState extends ConsumerState<CountingScreen>
     }
     await _waitVoice(tts);
     if (!mounted || _next != next) return;
-    // Nombre bien dit : de doux applaudissements avant de continuer.
+    // Nombre bien dit : le son de réussite avant de continuer (la phrase
+    // « Bravo ! Tu as dit 3 ! » vient d'être dite).
     if (feedback == _Feedback.bravo) {
-      await _playApplause();
+      await ref.read(feedbackServiceProvider).reward();
       if (!mounted || _next != next) return;
     }
     // Bravo, ou 2 essais : on passe tout seul au nombre suivant.
@@ -267,25 +269,9 @@ class _CountingScreenState extends ConsumerState<CountingScreen>
       _running = false;
       _finished = true;
     });
-    await tts.speak('calm.count_bravo'.tr(), language);
-    await _waitVoice(tts);
-    if (mounted && token == _run) await _playApplause();
-  }
-
-  /// De doux applaudissements, au volume choisi (rien si le son est coupé).
-  Future<void> _playApplause() async {
-    final settings = ref.read(settingsProvider);
-    if (!settings.sonActive) return;
-    final player = AudioPlayer();
-    try {
-      await player.setAsset('assets/sounds/applause.mp3');
-      await player.setVolume(settings.volume);
-      await player.play();
-    } catch (error) {
-      debugPrint('Applaudissements impossibles : $error');
-    } finally {
-      await player.dispose();
-    }
+    // À 10 : phrase d'encouragement, son et vibration choisis par le
+    // parent (« Bravo ! Tu as compté jusqu'à 10 ! » reste écrit).
+    await ref.read(feedbackServiceProvider).celebrate(language);
   }
 
   /// Le texte de la bulle « À toi ! », selon ce qui s'est passé.
@@ -491,26 +477,26 @@ class _CountingScreenState extends ConsumerState<CountingScreen>
                 label: 'calm.count_progress'.tr(args: ['$_n']),
                 excludeSemantics: true,
                 child: Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  for (var i = 0; i < 10; i++)
-                    AnimatedContainer(
-                      duration: settings.duration(
-                        const Duration(milliseconds: 300),
+                  alignment: WrapAlignment.center,
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    for (var i = 0; i < 10; i++)
+                      AnimatedContainer(
+                        duration: settings.duration(
+                          const Duration(milliseconds: 300),
+                        ),
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: i < _n
+                              ? primary
+                              : primary.withValues(alpha: 0.15),
+                        ),
                       ),
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: i < _n
-                            ? primary
-                            : primary.withValues(alpha: 0.15),
-                      ),
-                    ),
-                ],
-              ),
+                  ],
+                ),
               ),
               const SizedBox(height: 24),
               AnimatedSwitcher(
