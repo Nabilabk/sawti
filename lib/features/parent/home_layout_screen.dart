@@ -7,6 +7,8 @@ import '../../core/time_of_day.dart';
 import '../../data/models/child.dart';
 import '../../data/models/home_layout.dart';
 import '../../data/repositories/child_repository.dart';
+import '../help/help_button.dart';
+import '../help/help_topics.dart';
 import '../home/access_control.dart';
 import '../home/home_cards.dart';
 
@@ -28,6 +30,12 @@ class HomeLayoutScreen extends ConsumerWidget {
               ? 'space.homeLayout.open'.tr()
               : 'space.homeLayout.title'.tr(args: [child.firstName]),
         ),
+        actions: const [
+          HelpButton(
+            topic: HelpTopic.homeCards,
+            related: [HelpTopic.screenTime, HelpTopic.timeUp],
+          ),
+        ],
       ),
       body: child == null
           ? Center(child: Text('space.homeLayout.noChild'.tr()))

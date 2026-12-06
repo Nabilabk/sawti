@@ -301,6 +301,18 @@ class AccountTab extends ConsumerWidget {
           padding: EdgeInsets.zero,
           child: ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+            leading: const IconBadge(icon: Icons.help_outline),
+            title: Text('help.open'.tr()),
+            subtitle: Text('help.openHint'.tr()),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(AppRoutes.help),
+          ),
+        ),
+        const SizedBox(height: 12),
+        ParentCard(
+          padding: EdgeInsets.zero,
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
             leading: const IconBadge(icon: Icons.info_outline),
             title: Text('about.title'.tr()),
             trailing: const Icon(Icons.chevron_right),

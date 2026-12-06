@@ -15,6 +15,8 @@ import '../../data/repositories/story_repository.dart';
 import '../../data/repositories/therapist_repository.dart';
 import '../../data/sync/sync_service.dart';
 import '../games/game_type.dart';
+import '../help/help_button.dart';
+import '../help/help_topics.dart';
 import '../notes/notes_screen.dart';
 import '../parent/auth_service.dart';
 import '../parent/space/parent_space_widgets.dart';
@@ -120,7 +122,10 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
     final isPast = _week.isBefore(weekStart(DateTime.now()));
 
     return Scaffold(
-      appBar: AppBar(title: Text('goals.title'.tr(args: [widget.childName]))),
+      appBar: AppBar(
+        title: Text('goals.title'.tr(args: [widget.childName])),
+        actions: const [HelpButton(topic: HelpTopic.goals)],
+      ),
       floatingActionButton: isPast
           ? null
           : FloatingActionButton.extended(

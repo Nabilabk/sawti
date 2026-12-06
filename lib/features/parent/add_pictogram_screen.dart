@@ -1,13 +1,17 @@
 import 'dart:ui' as ui;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:easy_localization/easy_localization.dart';
+
 import '../../data/sentence_words.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/pictogram_repository.dart';
+import '../help/help_button.dart';
+import '../help/help_topics.dart';
 import 'arasaac_search_tab.dart';
 import 'category_widgets.dart';
 
@@ -166,8 +170,9 @@ class _AddPictogramScreenState extends ConsumerState<AddPictogramScreen> {
                   const SizedBox(height: 24),
                   TextFormField(
                     controller: _labelFr,
-                    decoration:
-                        InputDecoration(labelText: 'parent.wordFrench'.tr()),
+                    decoration: InputDecoration(
+                      labelText: 'parent.wordFrench'.tr(),
+                    ),
                     textInputAction: TextInputAction.next,
                     validator: (value) => (value?.trim() ?? '').isEmpty
                         ? 'parent.wordFrenchRequired'.tr()
@@ -176,8 +181,9 @@ class _AddPictogramScreenState extends ConsumerState<AddPictogramScreen> {
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _labelAr,
-                    decoration:
-                        InputDecoration(labelText: 'parent.wordArabic'.tr()),
+                    decoration: InputDecoration(
+                      labelText: 'parent.wordArabic'.tr(),
+                    ),
                     textDirection: ui.TextDirection.rtl,
                     textInputAction: TextInputAction.next,
                     validator: (value) => (value?.trim() ?? '').isEmpty
@@ -224,6 +230,9 @@ class _AddPictogramScreenState extends ConsumerState<AddPictogramScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: Text('parent.addPictogramTitle'.tr()),
+          actions: const [
+            HelpButton(topic: HelpTopic.pictogram, related: [HelpTopic.voice]),
+          ],
           bottom: TabBar(
             tabs: [
               Tab(text: 'parent.tabPhoto'.tr()),

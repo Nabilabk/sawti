@@ -1,0 +1,183 @@
+{
+  "title": "Aide",
+  "button": "Aide sur cet écran",
+  "open": "Aide et questions",
+  "openHint": "Questions fréquentes et visite guidée",
+  "intro": "Les réponses aux questions les plus fréquentes, étape par étape.",
+  "allQuestions": "Toutes les questions",
+  "close": "Fermer",
+  "tourTile": "Revoir la visite guidée",
+  "tourTileHint": "Les cinq onglets de l'espace parent, un par un",
+  "tour": {
+    "next": "Suivant",
+    "previous": "Précédent",
+    "skip": "Passer",
+    "end": "Terminer",
+    "step": "{} sur {}",
+    "home": {
+      "title": "Accueil",
+      "text": "La routine du moment, les étoiles, la semaine et les actions rapides de l'enfant actif."
+    },
+    "routines": {
+      "title": "Routines",
+      "text": "Créez les routines du matin, du soir… avec un pictogramme par étape."
+    },
+    "pictograms": {
+      "title": "Pictos",
+      "text": "Les pictogrammes de l'enfant : ajoutez une photo et enregistrez votre voix."
+    },
+    "progress": {
+      "title": "Progrès",
+      "text": "Les graphiques de la semaine et le rapport à partager avec le thérapeute."
+    },
+    "account": {
+      "title": "Compte",
+      "text": "Enfants, thérapeutes, code parent, réglages et l'Aide pour revoir cette visite."
+    }
+  },
+  "topics": {
+    "pictogram": {
+      "question": "Comment ajouter un pictogramme ?",
+      "s1": "Ouvrez l'onglet « Pictos ».",
+      "s2": "Touchez « Ajouter ».",
+      "s3": "Onglet « Photo » : prenez ou choisissez une photo. Onglet « Chercher » : trouvez une image ARASAAC.",
+      "s4": "Écrivez le mot en français et en arabe.",
+      "s5": "Touchez « Enregistrer » : le pictogramme apparaît sur le tableau de l'enfant."
+    },
+    "voice": {
+      "question": "Comment enregistrer ma voix ?",
+      "s1": "Ouvrez l'onglet « Pictos » et touchez un pictogramme.",
+      "s2": "Touchez « Enregistrer ma voix » et dites le mot près du micro.",
+      "s3": "Touchez « Arrêter », puis « Réécouter ».",
+      "s4": "Touchez « Valider » pour garder votre voix, ou « Recommencer ».",
+      "s5": "L'enfant entend maintenant votre voix à la place de la voix de synthèse."
+    },
+    "therapist": {
+      "question": "Comment inviter un thérapeute ?",
+      "s1": "Ouvrez l'onglet « Compte ».",
+      "s2": "Touchez « Thérapeutes de … » sous « Suivi ».",
+      "s3": "Touchez « Inviter un thérapeute » : un code à 6 chiffres s'affiche, valable 48 h.",
+      "s4": "Donnez ce code au thérapeute. Dans son espace, il touche « Saisir un code ».",
+      "s5": "Vous pouvez retirer son accès à tout moment depuis le même écran."
+    },
+    "pin": {
+      "question": "Comment changer le code parent ?",
+      "s1": "Ouvrez l'onglet « Compte ».",
+      "s2": "Touchez « Code parent ».",
+      "s3": "Tapez 4 nouveaux chiffres que l'enfant ne connaît pas.",
+      "s4": "Retapez-les pour confirmer.",
+      "s5": "Code oublié ? Sur l'écran du code, touchez « Code oublié ? » et entrez le mot de passe de votre compte."
+    },
+    "routine": {
+      "question": "Comment créer une routine ?",
+      "s1": "Écrivez le nom de la routine et choisissez le moment de la journée.",
+      "s2": "Touchez « Ajouter une étape » et choisissez un pictogramme pour chaque étape.",
+      "s3": "Réglez la durée de chaque étape avec − et +.",
+      "s4": "Faites glisser ≡ pour changer l'ordre des étapes.",
+      "s5": "Facultatif : un rappel chaque jour, une histoire liée, des récompenses.",
+      "s6": "Touchez « Enregistrer »."
+    },
+    "story": {
+      "question": "Comment créer une histoire sociale ?",
+      "s1": "Écrivez le titre en français et en arabe.",
+      "s2": "Touchez « Ajouter une page », puis « Choisir une image ».",
+      "s3": "Écrivez une phrase courte et positive, en français et en arabe.",
+      "s4": "Facultatif : enregistrez votre voix pour lire la page.",
+      "s5": "Touchez « Valider la page ». Glissez les pages pour changer leur ordre.",
+      "s6": "Touchez « Enregistrer l'histoire »."
+    },
+    "goals": {
+      "question": "Comment fixer les objectifs de la semaine ?",
+      "s1": "Touchez « Ajouter un objectif ».",
+      "s2": "Choisissez le type d'activité (routine, jeu, histoire…).",
+      "s3": "Réglez le nombre de fois dans la semaine avec − et +.",
+      "s4": "L'objectif avance tout seul quand l'enfant termine l'activité.",
+      "s5": "Objectif atteint : l'enfant gagne des étoiles bonus."
+    },
+    "parentAccess": {
+      "question": "Comment revenir à l'espace parent depuis l'espace enfant ?",
+      "s1": "Sur l'accueil de l'enfant, gardez le doigt appuyé 3 secondes sur le cadenas.",
+      "s2": "Tapez le code parent à 4 chiffres.",
+      "s3": "Après 3 erreurs, le clavier se bloque un moment : l'enfant ne peut pas deviner le code.",
+      "s4": "Pour rendre l'appareil à l'enfant : Compte → « Espace enfant »."
+    },
+    "sharedDevice": {
+      "question": "Comment utiliser l'app avec plusieurs enfants sur un appareil ?",
+      "s1": "Ouvrez Compte → « Réglages sensoriels ».",
+      "s2": "Activez « Appareil partagé ».",
+      "s3": "À l'ouverture, l'écran « Qui es-tu ? » montre l'avatar de chaque enfant : l'enfant touche le sien.",
+      "s4": "Pour changer d'enfant, gardez appuyé 3 secondes le bouton « Changer d'enfant » sur l'accueil.",
+      "s5": "Chaque enfant retrouve son propre espace."
+    },
+    "homeCards": {
+      "question": "Comment choisir les cartes de l'accueil de l'enfant ?",
+      "s1": "Accueil → actions rapides → « Accueil de l'enfant ».",
+      "s2": "Choisissez un préréglage : Débutant, Intermédiaire ou Complet.",
+      "s3": "L'interrupteur affiche ou masque une carte ; glissez ⋮⋮ pour changer l'ordre.",
+      "s4": "« Cartes par ligne » : moins de cartes par ligne = des cartes plus grandes.",
+      "s5": "Chaque changement s'applique tout de suite ; l'aperçu montre ce que voit l'enfant."
+    },
+    "screenTime": {
+      "question": "Comment limiter le temps d'écran ou fixer des horaires ?",
+      "s1": "Ouvrez « Accueil de l'enfant ».",
+      "s2": "« Temps limite pour toute l'app » : choisissez une durée par jour.",
+      "s3": "Pour un seul espace, touchez l'icône « Règles » à côté de sa carte.",
+      "s4": "« Plage horaire » : l'espace est ouvert seulement entre deux heures.",
+      "s5": "« Temps limite par jour » ou « Après la routine » : l'espace s'ouvre quand la routine en cours est terminée.",
+      "s6": "Touchez « Enregistrer ». Le temps passé aujourd'hui s'affiche sous chaque carte."
+    },
+    "timeUp": {
+      "question": "Que se passe-t-il quand le temps est fini ?",
+      "s1": "Deux minutes avant la fin, un minuteur doux prévient l'enfant, sans son brusque.",
+      "s2": "Un espace fermé est grisé sur l'accueil, avec son heure d'ouverture.",
+      "s3": "Quand le temps de toute l'app est fini, l'écran « C'est fini pour aujourd'hui » s'affiche.",
+      "s4": "Le coin calme reste toujours ouvert.",
+      "s5": "Le lendemain, les temps repartent à zéro."
+    },
+    "readability": {
+      "question": "Comment rendre le texte plus facile à lire ?",
+      "s1": "Ouvrez Compte → « Réglages sensoriels », section « Lecture ».",
+      "s2": "« Police facile à lire » : des lettres bien distinctes.",
+      "s3": "« Taille du texte » : 100, 125 ou 150 %.",
+      "s4": "« Pictogrammes seuls » : les mots sous les images sont masqués, la voix dit toujours le mot.",
+      "s5": "Vous pouvez aussi régler « Contraste élevé » et « Taille des images »."
+    },
+    "soundAnimations": {
+      "question": "Comment couper le son ou les animations ?",
+      "s1": "Ouvrez Compte → « Réglages sensoriels ».",
+      "s2": "Section « Son et voix » : coupez le son, réglez le volume et la vitesse de la voix.",
+      "s3": "Désactivez « Animations » pour un écran sans mouvement.",
+      "s4": "« Thème » : automatique selon l'heure, toujours clair ou toujours sombre.",
+      "s5": "Touchez l'image d'aperçu pour écouter la voix."
+    },
+    "offline": {
+      "question": "L'app marche-t-elle sans Internet ?",
+      "s1": "Oui : ce qui a déjà été chargé reste disponible sans Internet.",
+      "s2": "Dans l'espace parent, un bandeau « Hors ligne » indique les changements en attente.",
+      "s3": "Vos changements sont gardés sur l'appareil et envoyés tout seuls au retour d'Internet.",
+      "s4": "La connexion au compte et « Code oublié ? » demandent Internet."
+    },
+    "backup": {
+      "question": "Comment sauvegarder ou transférer les données d'un enfant ?",
+      "s1": "Ouvrez Compte → section « Sauvegarde ».",
+      "s2": "« Exporter les données de … » crée un fichier : pictogrammes, routines, histoires et progrès.",
+      "s3": "Gardez ce fichier en lieu sûr.",
+      "s4": "Sur l'autre compte : « Importer une sauvegarde », choisissez le fichier, puis « Importer ».",
+      "s5": "L'enfant est ajouté comme un nouvel enfant sur ce compte."
+    },
+    "coParent": {
+      "question": "Comment inviter l'autre parent ?",
+      "s1": "Ouvrez Compte, touchez ⋮ à côté de l'enfant, puis « Parents ».",
+      "s2": "Touchez « Inviter l'autre parent » : un code à 6 chiffres s'affiche, valable 48 h.",
+      "s3": "Dans son espace parent, l'autre parent touche « J'ai un code de l'autre parent » et saisit le code.",
+      "s4": "Les deux parents ont les mêmes droits ; chacun garde son propre code parent.",
+      "s5": "Vous pouvez retirer son accès depuis le même écran."
+    }
+  },
+  "sections": {
+    "faq": "Questions fréquentes",
+    "control": "Contrôle parental et accessibilité",
+    "family": "Données et famille",
+    "screens": "Écrans détaillés"
+  }
+}

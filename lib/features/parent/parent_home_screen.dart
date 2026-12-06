@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/parent_theme.dart';
 import '../../core/widgets/deferred_screen.dart';
+import '../help/guided_tour.dart';
 import '../progress/progress_screen.dart' deferred as progress;
 import 'child_pictograms_screen.dart';
 import 'routines_screen.dart';
@@ -75,53 +76,68 @@ class ParentHomeScreen extends ConsumerWidget {
 
     final body = IndexedStack(index: tab.index, children: _tabs);
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth >= railBreakpoint) {
+    return GuidedTourHost(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth >= railBreakpoint) {
+            return Scaffold(
+              body: Row(
+                children: [
+                  NavigationRail(
+                    selectedIndex: tab.index,
+                    onDestinationSelected: select,
+                    labelType: NavigationRailLabelType.all,
+                    groupAlignment: -0.9,
+                    destinations: [
+                      for (final d in destinations)
+                        NavigationRailDestination(
+                          icon: _tourIcon(destinations, d, d.icon),
+                          selectedIcon: _tourIcon(destinations, d, d.selected),
+                          label: Text(d.label),
+                        ),
+                    ],
+                  ),
+                  const VerticalDivider(width: 1, color: ParentColors.border),
+                  Expanded(child: body),
+                ],
+              ),
+            );
+          }
           return Scaffold(
-            body: Row(
-              children: [
-                NavigationRail(
-                  selectedIndex: tab.index,
-                  onDestinationSelected: select,
-                  labelType: NavigationRailLabelType.all,
-                  groupAlignment: -0.9,
-                  destinations: [
-                    for (final d in destinations)
-                      NavigationRailDestination(
-                        icon: Icon(d.icon),
-                        selectedIcon: Icon(d.selected),
-                        label: Text(d.label),
-                      ),
-                  ],
-                ),
-                const VerticalDivider(width: 1, color: ParentColors.border),
-                Expanded(child: body),
-              ],
+            body: body,
+            bottomNavigationBar: DecoratedBox(
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: ParentColors.border)),
+              ),
+              child: NavigationBar(
+                selectedIndex: tab.index,
+                onDestinationSelected: select,
+                destinations: [
+                  for (final d in destinations)
+                    NavigationDestination(
+                      icon: _tourIcon(destinations, d, d.icon),
+                      selectedIcon: _tourIcon(destinations, d, d.selected),
+                      label: d.label,
+                    ),
+                ],
+              ),
             ),
           );
-        }
-        return Scaffold(
-          body: body,
-          bottomNavigationBar: DecoratedBox(
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: ParentColors.border)),
-            ),
-            child: NavigationBar(
-              selectedIndex: tab.index,
-              onDestinationSelected: select,
-              destinations: [
-                for (final d in destinations)
-                  NavigationDestination(
-                    icon: Icon(d.icon),
-                    selectedIcon: Icon(d.selected),
-                    label: d.label,
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
+        },
+      ),
+    );
+  }
+
+  /// L'icône d'un onglet, étape de la visite guidée (même ordre que la
+  /// barre : Accueil, Routines, Pictos, Progrès, Compte).
+  static Widget _tourIcon(
+    List<({IconData icon, IconData selected, String label})> destinations,
+    ({IconData icon, IconData selected, String label}) destination,
+    IconData icon,
+  ) {
+    return TourTarget(
+      step: TourStep.values[destinations.indexOf(destination)],
+      child: Icon(icon),
     );
   }
 }

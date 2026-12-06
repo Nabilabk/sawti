@@ -67,6 +67,7 @@ import '../features/drawing/guided_screen.dart';
 import '../features/profile/who_are_you_screen.dart';
 import '../features/home/access_control.dart';
 import '../features/home/time_up_screen.dart';
+import '../features/help/help_screen.dart';
 
 /// Chemins de navigation de l'application.
 class AppRoutes {
@@ -231,6 +232,9 @@ class AppRoutes {
 
   /// Â« C'est fini pour aujourd'hui Â» (contrÃ´le parental).
   static const String timeUp = '/fini';
+
+  /// Écran « Aide » de l'espace parent (FAQ et visite guidée).
+  static const String help = '/parent/help';
 }
 
 /// Les Ã©crans sont des sous-routes de l'accueil : le bouton retour
@@ -626,6 +630,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: 'settings',
                 builder: (context, state) =>
                     const ParentSpace(child: SettingsScreen()),
+              ),
+              GoRoute(
+                path: 'help',
+                builder: (context, state) =>
+                    const ParentSpace(child: HelpScreen()),
               ),
             ],
           ),

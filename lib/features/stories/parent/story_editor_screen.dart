@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import '../../../data/models/story.dart';
 import '../../../data/repositories/child_repository.dart';
 import '../../../data/repositories/story_repository.dart';
+import '../../help/help_button.dart';
+import '../../help/help_topics.dart';
 import 'stories_manage_screen.dart';
 import 'story_page_editor.dart';
 
@@ -120,6 +122,7 @@ class _StoryEditorScreenState extends ConsumerState<StoryEditorScreen> {
               ? 'stories.editor.create_title'.tr()
               : 'stories.editor.edit_title'.tr(),
         ),
+        actions: const [HelpButton(topic: HelpTopic.story)],
       ),
       body: SafeArea(
         child: Form(

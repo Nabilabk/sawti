@@ -10,6 +10,8 @@ import '../../core/widgets/missing_voice_card.dart';
 import '../../data/models/sensory_settings.dart';
 import '../../data/pictograms_data.dart';
 import '../calm/calm_strategies.dart';
+import '../help/help_button.dart';
+import '../help/help_topics.dart';
 import 'settings_provider.dart';
 
 /// Écran où le parent adapte l'app à la sensibilité de son enfant. Les
@@ -74,7 +76,15 @@ class SettingsScreen extends ConsumerWidget {
         : Axis.horizontal;
 
     return Scaffold(
-      appBar: AppBar(title: Text('settings.title'.tr())),
+      appBar: AppBar(
+        title: Text('settings.title'.tr()),
+        actions: const [
+          HelpButton(
+            topic: HelpTopic.readability,
+            related: [HelpTopic.soundAnimations, HelpTopic.sharedDevice],
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           // Sur ordinateur, on garde une largeur confortable à lire.

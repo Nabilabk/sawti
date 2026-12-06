@@ -16,6 +16,8 @@ import '../../data/sentence_words.dart';
 import '../boards/pictogram_picker.dart';
 import '../boards/reward_widgets.dart';
 import '../communication/sentence_state.dart';
+import '../help/help_button.dart';
+import '../help/help_topics.dart';
 import '../stories/parent/story_thumbnail.dart';
 
 /// Création ou modification d'une routine de l'enfant actif : nom,
@@ -221,6 +223,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
               ? 'parent.createRoutine'.tr()
               : 'parent.editRoutine'.tr(),
         ),
+        actions: const [HelpButton(topic: HelpTopic.routine)],
       ),
       body: SafeArea(
         child: Form(

@@ -27,6 +27,7 @@ import 'package:autism_app/data/sync/sync_service.dart';
 import 'package:autism_app/features/parent/auth_service.dart';
 import 'package:autism_app/features/parent/parent_home_screen.dart';
 import 'package:autism_app/features/parent/space/parent_space_widgets.dart';
+import 'package:autism_app/features/settings/settings_provider.dart';
 
 /// Rendu de l'espace parent avec de fausses données : aucun débordement sur
 /// petit téléphone, en arabe, ni sur tablette.
@@ -36,8 +37,13 @@ import 'package:autism_app/features/parent/space/parent_space_widgets.dart';
 void main() {
   final screenshots = Platform.environment['SAWTI_SCREENSHOTS'] == '1';
 
+  late SharedPreferences prefs;
+
   setUpAll(() async {
-    SharedPreferences.setMockInitialValues({});
+    // Visite guidée déjà vue par le parent « p » : rien ne s'affiche
+    // par-dessus les onglets.
+    SharedPreferences.setMockInitialValues({'guided_tour_done_p': true});
+    prefs = await SharedPreferences.getInstance();
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
     EasyLocalization.logger.enableBuildModes = [];
@@ -134,6 +140,7 @@ void main() {
       ProviderScope(
         key: UniqueKey(),
         overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
           currentParentProvider.overrideWith(
             (ref) async => const Parent(
               id: 'p',
