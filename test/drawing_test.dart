@@ -230,6 +230,20 @@ void main() {
     }
   });
 
+  test('dessin enlevé du frigo : gardé pour le parent', () {
+    final drawing = Drawing(
+      id: 'd1',
+      image: 'data:image/png;base64,AA==',
+      kind: Drawing.kindFree,
+      createdAt: DateTime(2026, 12, 7),
+      offFridge: true,
+    );
+    final map = drawing.toMap();
+    expect(map['horsFrigo'], isTrue);
+    expect(Drawing.fromMap('d1', map).offFridge, isTrue);
+    expect(Drawing.fromMap('d1', {'type': 'libre'}).offFridge, isFalse);
+  });
+
   test('coloriage gardé : se relit tel quel', () {
     final draft = ColoringDraft(
       page: 'chat',

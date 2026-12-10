@@ -18,6 +18,7 @@ class Drawing {
     this.textAr = '',
     this.favorite = false,
     this.shown = false,
+    this.offFridge = false,
     this.reaction = '',
     this.reactionVoice = '',
     this.durationSeconds = 0,
@@ -72,6 +73,10 @@ class Drawing {
   /// « Montrer à mes parents » : mis en avant dans la galerie du parent.
   final bool shown;
 
+  /// L'enfant l'a enlevé de son frigo : il ne le voit plus, mais le
+  /// parent (et le thérapeute) le voient toujours et peuvent le remettre.
+  final bool offFridge;
+
   /// Réaction du parent ([reactions]) et sa voix (`data:audio/...`).
   final String reaction;
   final String reactionVoice;
@@ -100,6 +105,7 @@ class Drawing {
     if (textAr.isNotEmpty) 'texteAr': textAr,
     if (favorite) 'favori': true,
     if (shown) 'montre': true,
+    if (offFridge) 'horsFrigo': true,
     if (reaction.isNotEmpty) 'reaction': reaction,
     if (reactionVoice.isNotEmpty) 'reactionVoix': reactionVoice,
     if (durationSeconds > 0) 'duree': durationSeconds,
@@ -126,6 +132,7 @@ class Drawing {
       textAr: map['texteAr'] as String? ?? '',
       favorite: map['favori'] as bool? ?? false,
       shown: map['montre'] as bool? ?? false,
+      offFridge: map['horsFrigo'] as bool? ?? false,
       reaction: map['reaction'] as String? ?? '',
       reactionVoice: map['reactionVoix'] as String? ?? '',
       durationSeconds: number('duree'),
