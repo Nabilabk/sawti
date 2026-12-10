@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
+import '../../core/current_path.dart';
 import '../../core/reminder_service.dart';
 import '../../core/tts_service.dart';
 import '../../data/models/badge.dart';
@@ -70,7 +71,8 @@ class _BadgeHostState extends ConsumerState<BadgeHost> {
 
   void _check() {
     if (!mounted || _current.isNotEmpty) return;
-    if (!BadgeHost.canShowAt(widget.router.state.uri.path)) return;
+    final path = widget.router.currentPath;
+    if (path == null || !BadgeHost.canShowAt(path)) return;
     final child = ref.read(selectedChildProvider);
     final repository = ref.read(badgeRepositoryProvider);
     if (child == null || repository == null) return;

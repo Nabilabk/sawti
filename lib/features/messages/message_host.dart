@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/current_path.dart';
 import '../../core/pictogram_image.dart';
 import '../../core/time_of_day.dart';
 import '../../core/tts_service.dart';
@@ -70,7 +71,11 @@ class _MessageHostState extends ConsumerState<MessageHost> {
     super.dispose();
   }
 
-  bool get _quiet => !MessageHost.canShowAt(widget.router.state.uri.path);
+  /// Au démarrage, avant le premier écran, le message attend aussi.
+  bool get _quiet {
+    final path = widget.router.currentPath;
+    return path == null || !MessageHost.canShowAt(path);
+  }
 
   bool get _awake {
     final state = WidgetsBinding.instance.lifecycleState;
