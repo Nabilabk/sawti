@@ -67,6 +67,19 @@ enum ChangementEnfant {
   codeImage,
 }
 
+/// La mascotte qui guide l'enfant dans les jeux (animation Lottie), ou
+/// aucune.
+enum Mascotte {
+  chat,
+  ours,
+  lapin,
+  aucune;
+
+  /// L'animation de la mascotte, `null` si elle est désactivée.
+  String? get animation =>
+      this == aucune ? null : 'assets/animations/mascotte_$name.json';
+}
+
 /// La "fiche" des réglages sensoriels choisis par le parent.
 class SensorySettings {
   final bool sonActive;
@@ -126,6 +139,14 @@ class SensorySettings {
   /// Petite vibration à chaque réussite (téléphone, tablette).
   final bool vibration;
 
+  /// Caméra du « Miroir des émotions ». Rien n'est enregistré ni envoyé :
+  /// le visage est analysé sur l'appareil. Coupée : l'enfant valide chaque
+  /// défi par un appui.
+  final bool cameraMiroir;
+
+  /// Mascotte qui montre quoi faire dans les jeux.
+  final Mascotte mascotte;
+
   const SensorySettings({
     this.sonActive = true,
     this.volume = 1.0,
@@ -148,6 +169,8 @@ class SensorySettings {
     this.sonReussite = SonReussite.applaudissements,
     this.phraseReussite = PhraseReussite.bravo,
     this.vibration = false,
+    this.cameraMiroir = true,
+    this.mascotte = Mascotte.chat,
   });
 
   /// Copie la fiche en changeant seulement certaines valeurs.
@@ -173,6 +196,8 @@ class SensorySettings {
     SonReussite? sonReussite,
     PhraseReussite? phraseReussite,
     bool? vibration,
+    bool? cameraMiroir,
+    Mascotte? mascotte,
   }) {
     return SensorySettings(
       sonActive: sonActive ?? this.sonActive,
@@ -196,6 +221,8 @@ class SensorySettings {
       sonReussite: sonReussite ?? this.sonReussite,
       phraseReussite: phraseReussite ?? this.phraseReussite,
       vibration: vibration ?? this.vibration,
+      cameraMiroir: cameraMiroir ?? this.cameraMiroir,
+      mascotte: mascotte ?? this.mascotte,
     );
   }
 
@@ -225,6 +252,8 @@ class SensorySettings {
     'sonReussite': sonReussite.name,
     'phraseReussite': phraseReussite.name,
     'vibration': vibration,
+    'cameraMiroir': cameraMiroir,
+    'mascotte': mascotte.name,
   };
 
   factory SensorySettings.fromMap(Map<String, dynamic> map) {
@@ -274,6 +303,11 @@ class SensorySettings {
         orElse: () => PhraseReussite.bravo,
       ),
       vibration: map['vibration'] as bool? ?? false,
+      cameraMiroir: map['cameraMiroir'] as bool? ?? true,
+      mascotte: Mascotte.values.firstWhere(
+        (m) => m.name == map['mascotte'],
+        orElse: () => Mascotte.chat,
+      ),
     );
   }
 }

@@ -77,6 +77,7 @@ dependencies:
   csv: ^8.0.0
   showcaseview: ^5.1.0
   home_widget: ^0.10.0
+  google_mlkit_face_detection: ^1.0.3
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -97,11 +98,16 @@ flutter:
 
   assets:
     - assets/pictograms/
+    - assets/pictograms/arasaac/
     - assets/translations/fr/
     - assets/translations/ar/
     - assets/stickers/
     - assets/sounds/
     - assets/sounds/game/
+    - assets/sounds/xylo/
+    - assets/sounds/piano/
+    - assets/sounds/flute/
+    - assets/sounds/percussion/
     - assets/avatars/
     - assets/avatar_parts/
     - assets/animations/

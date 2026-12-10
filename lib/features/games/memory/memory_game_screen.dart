@@ -88,6 +88,20 @@ class _MemoryGameScreenState extends ConsumerState<MemoryGameScreen> {
   Timer? _hideTimer;
   GameResult? _result;
 
+  /// Les cartes, pour que la mascotte en retourne une.
+  final Map<int, GlobalKey> _cardKeys = {};
+
+  /// La main de la mascotte touche une carte encore cachée.
+  GuideDemo? _guide() {
+    if (_result != null || _open.isNotEmpty) return null;
+    for (final card in widget.cards) {
+      if (_matched.contains(card.key)) continue;
+      final rect = globalRectOf(_cardKeys[card.key]!);
+      if (rect != null) return GuideDemo.tap(rect);
+    }
+    return null;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -199,6 +213,7 @@ class _MemoryGameScreenState extends ConsumerState<MemoryGameScreen> {
       onListen: _speakInstruction,
       instruction: widget.strings.get('memory.instruction'),
       language: widget.strings.language,
+      guide: _guide,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final count = widget.cards.length;
@@ -219,7 +234,7 @@ class _MemoryGameScreenState extends ConsumerState<MemoryGameScreen> {
                 children: [
                   for (final card in widget.cards)
                     _MemoryCardView(
-                      key: ValueKey(card.key),
+                      key: _cardKeys.putIfAbsent(card.key, GlobalKey.new),
                       card: card,
                       size: size,
                       faceUp:

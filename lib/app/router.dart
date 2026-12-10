@@ -9,6 +9,7 @@ import '../data/models/routine.dart';
 import '../data/models/story.dart';
 import '../features/communication/communication_screen.dart';
 import '../features/games/game_play_screen.dart';
+import '../features/games/game_rules.dart';
 import '../features/games/game_type.dart';
 import '../features/games/games_menu_screen.dart';
 import '../features/home/home_screen.dart';
@@ -92,6 +93,9 @@ class AppRoutes {
   /// Une partie de [game] au [level] donnÃ©.
   static String playGame(GameType game, int level) =>
       '/games/${game.id}?level=$level';
+
+  /// Espace « Musique » (le coin musique, à part des jeux).
+  static const String music = '/music';
 
   /// Espace Â« J'apprends Ã  compter Â».
   static const String counting = '/counting';
@@ -302,10 +306,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: ':game',
-                redirect: (context, state) =>
-                    GameType.fromId(state.pathParameters['game'] ?? '') == null
-                    ? AppRoutes.games
-                    : null,
+                redirect: (context, state) => switch (GameType.fromId(
+                  state.pathParameters['game'] ?? '',
+                )) {
+                  null => AppRoutes.games,
+                  // Le coin musique a son propre espace.
+                  GameType.music => AppRoutes.music,
+                  _ => null,
+                },
                 builder: (context, state) => GamePlayScreen(
                   game: GameType.fromId(state.pathParameters['game']!)!,
                   level:
@@ -314,6 +322,15 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ),
               ),
             ],
+          ),
+          GoRoute(
+            path: 'music',
+            // Le niveau de « Répète après moi » est ramené au niveau
+            // débloqué par GamePlayScreen.
+            builder: (context, state) => const GamePlayScreen(
+              game: GameType.music,
+              level: GameRules.maxLevel,
+            ),
           ),
           GoRoute(
             path: 'counting',

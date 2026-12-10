@@ -90,7 +90,23 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   bool _finishing = false;
   Timer? _nextTimer;
 
+  /// Les cartes de la question en cours, pour que la mascotte montre la
+  /// bonne.
+  final Map<String, GlobalKey> _choiceKeys = {};
+
   GameQuestion get _question => widget.questions[_index];
+
+  /// La main de la mascotte touche la bonne carte.
+  GuideDemo? _guide() {
+    if (_correct != null || _result != null) return null;
+    for (final choice in _question.choices) {
+      if (!_question.isCorrect(choice.id)) continue;
+      final key = _choiceKeys['${_index}_${choice.id}'];
+      final rect = key == null ? null : globalRectOf(key);
+      if (rect != null) return GuideDemo.tap(rect);
+    }
+    return null;
+  }
 
   /// Les réponses sont gardées dans les progrès : émotions trouvées ou
   /// ratées, nombres et lettres réussis ou à retravailler.
@@ -314,14 +330,19 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                     runSpacing: 16,
                     children: [
                       for (final choice in question.choices)
-                        _ChoiceCard(
-                          key: ValueKey('${_index}_${choice.id}'),
-                          choice: choice,
-                          size: choiceSize,
-                          isCorrect: _correct == choice.id,
-                          isTried: _tried.contains(choice.id),
-                          language: widget.strings.language,
-                          onTap: () => _onChoice(choice),
+                        KeyedSubtree(
+                          key: _choiceKeys.putIfAbsent(
+                            '${_index}_${choice.id}',
+                            GlobalKey.new,
+                          ),
+                          child: _ChoiceCard(
+                            choice: choice,
+                            size: choiceSize,
+                            isCorrect: _correct == choice.id,
+                            isTried: _tried.contains(choice.id),
+                            language: widget.strings.language,
+                            onTap: () => _onChoice(choice),
+                          ),
                         ),
                     ],
                   ),
@@ -341,6 +362,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         instruction: question.instruction,
         hint: _tryAgain ? widget.strings.get('try_again') : null,
         language: widget.strings.language,
+        guide: _guide,
         child: board,
       );
     }
@@ -380,7 +402,6 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 /// bon ; grisé (et plus touchable) s'il a déjà été essayé.
 class _ChoiceCard extends ConsumerWidget {
   const _ChoiceCard({
-    super.key,
     required this.choice,
     required this.size,
     required this.isCorrect,

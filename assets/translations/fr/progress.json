@@ -30,7 +30,11 @@
     "trouve_lettre": "Lettres : Trouve la lettre",
     "premiere_lettre": "Lettres : Par quelle lettre ?",
     "range_mots": "Range les mots",
-    "sons": "Les sons"
+    "sons": "Les sons",
+    "puzzle": "Puzzle",
+    "miroir": "Miroir des émotions",
+    "musique": "Musique : Répète après moi",
+    "cherche_trouve": "Cherche et trouve"
   },
   "exportPdf": "Exporter en PDF",
   "exportError": "Export impossible. Réessayez.",
