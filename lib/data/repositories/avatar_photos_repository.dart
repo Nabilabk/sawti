@@ -44,7 +44,7 @@ class AvatarPhotosRepository {
         .doc(parentId)
         .collection(Collections.children)
         .doc(childId)
-        .collection('avatar_photos');
+        .collection(Collections.avatarPhotos);
   }
 
   /// L'identifiant d'une photo est calculé à partir de son contenu : la

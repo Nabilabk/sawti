@@ -44,6 +44,35 @@ abstract final class Collections {
   /// jour choisie par le parent).
   static const String settings = 'settings';
 
+  /// Anciennes photos de profil de l'enfant.
+  static const String avatarPhotos = 'avatar_photos';
+
+  /// Toutes les collections d'un enfant, effacées avec lui ou avec le
+  /// compte du parent. **Une nouvelle collection s'ajoute ici**, sinon ses
+  /// données restent en ligne pour toujours.
+  static const List<String> ofChild = [
+    pictograms,
+    routines,
+    progress,
+    stories,
+    sentences,
+    moods,
+    notes,
+    goals,
+    events,
+    stats,
+    categories,
+    choiceBoards,
+    choices,
+    alerts,
+    drawings,
+    messages,
+    badges,
+    settings,
+    avatarPhotos,
+    'usage', // Ancienne collection, encore chez certains enfants.
+  ];
+
   /// `parents/{parentId}/children/{childId}`.
   static String childPath(String parentId, String childId) =>
       '$parents/$parentId/$children/$childId';

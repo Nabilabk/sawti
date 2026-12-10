@@ -287,41 +287,21 @@ class ChildRepository {
       throw StateError('Fiche partagée : seul son créateur la supprime.');
     }
     final path = _childPath(childId);
-    final subcollections = {
-      'pictograms': _cache
+    // Déjà sur l'appareil : effacés même si Firestore ne répond pas.
+    final cached = {
+      Collections.pictograms: _cache
           .read<Pictogram>(LocalCache.pictogramsBox, childId)
           .map((p) => p.id),
-      'routines': _cache
+      Collections.routines: _cache
           .read<Routine>(LocalCache.routinesBox, childId)
           .map((r) => r.id),
-      'progress': _cache
+      Collections.progress: _cache
           .read<Progress>(LocalCache.progressBox, childId)
           .map((p) => p.id),
-      // Ids lus dans Firestore (ou son cache) seulement.
-      'stories': const <String>[],
-      'moods': const <String>[],
-      'notes': const <String>[],
-      'goals': const <String>[],
-      'stats': const <String>[],
-      'usage': const <String>[],
-      for (final name in const [
-        Collections.sentences,
-        Collections.events,
-        Collections.categories,
-        Collections.choiceBoards,
-        Collections.choices,
-        Collections.alerts,
-        Collections.drawings,
-        Collections.settings,
-        Collections.messages,
-        Collections.badges,
-      ])
-        name: const <String>[],
     };
     final ops = <WriteOp>[];
-    for (final MapEntry(key: name, value: cachedIds)
-        in subcollections.entries) {
-      final ids = await _documentIds('$path/$name', cachedIds);
+    for (final name in Collections.ofChild) {
+      final ids = await _documentIds('$path/$name', cached[name] ?? const []);
       ops.addAll([for (final id in ids) WriteOp.delete('$path/$name/$id')]);
     }
     ops.add(WriteOp.delete(path));
