@@ -88,5 +88,15 @@
   "picture_code_change": "تغيير",
   "picture_code_none": "لا يوجد رمز بعد",
   "picture_code_ok": "تم اختيار الرمز",
-  "picture_code_remove": "حذف الرمز"
+  "picture_code_remove": "حذف الرمز",
+  "mirror_camera": "كاميرا «مرآة المشاعر»",
+  "mirror_camera_hint": "يُحلَّل الوجه على الجهاز: لا تُحفظ أي صورة ولا تُرسل. عند إطفائها: يؤكد الطفل كل تحدٍّ بلمسة.",
+  "mascot": "رفيق الألعاب",
+  "mascot_hint": "يُري الطفل ما يجب فعله في كل لعبة، ويعيد الشرح بعد 10 ثوانٍ دون أي حركة.",
+  "mascots": {
+    "chat": "قطة",
+    "ours": "دب",
+    "lapin": "أرنب",
+    "aucune": "بدون"
+  }
 }

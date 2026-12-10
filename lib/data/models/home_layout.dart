@@ -12,6 +12,7 @@ enum HomeCard {
   firstThen,
   choice,
   drawing,
+  music,
 }
 
 /// Les préréglages proposés au parent dans « Accueil de l'enfant ».

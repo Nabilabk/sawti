@@ -88,5 +88,15 @@
   "picture_code_change": "Changer",
   "picture_code_none": "Pas encore de code",
   "picture_code_ok": "Code choisi",
-  "picture_code_remove": "Retirer le code"
+  "picture_code_remove": "Retirer le code",
+  "mirror_camera": "Caméra du « Miroir des émotions »",
+  "mirror_camera_hint": "Le visage est analysé sur l'appareil : aucune image n'est enregistrée ni envoyée. Coupée : l'enfant valide chaque défi par un appui.",
+  "mascot": "Mascotte des jeux",
+  "mascot_hint": "Elle montre à l'enfant quoi faire dans chaque jeu, et refait la démonstration après 10 s sans action.",
+  "mascots": {
+    "chat": "Chat",
+    "ours": "Ours",
+    "lapin": "Lapin",
+    "aucune": "Aucune"
+  }
 }

@@ -35,6 +35,12 @@ import 'game_type.dart';
 import 'games_menu_screen.dart';
 import 'image_word/image_word_game.dart';
 import 'memory/memory_game_screen.dart';
+import 'mirror/mirror_game_screen.dart';
+import 'music/music_screen.dart';
+import 'puzzle/puzzle_game.dart';
+import 'puzzle/puzzle_game_screen.dart';
+import 'seek/seek_find_screen.dart';
+import '../../data/seed/scenes.dart';
 import 'sequence/sequence_game.dart';
 import 'sequence/sequence_game_screen.dart';
 import 'sequence/sequence_picker.dart';
@@ -67,13 +73,20 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
   /// Catégorie choisie (jeu image–mot).
   String? _category;
 
-  /// Niveau joué : jamais plus que le niveau débloqué.
-  late final int _level = widget.level.clamp(
-    1,
-    ref
-        .read(gameProgressStoreProvider)
-        .level(ref.read(playingChildIdProvider), widget.game),
-  );
+  /// Image choisie (puzzle).
+  PuzzleImage? _puzzleImage;
+
+  /// Scène choisie (« Cherche et trouve »).
+  SearchScene? _scene;
+
+  /// Plus haut niveau débloqué par l'enfant dans ce jeu.
+  late final int _unlocked = ref
+      .read(gameProgressStoreProvider)
+      .level(ref.read(playingChildIdProvider), widget.game);
+
+  /// Niveau joué : jamais plus que le niveau débloqué. « Cherche et
+  /// trouve » le laisse changer avant de choisir la scène.
+  late int _level = widget.level.clamp(1, _unlocked);
 
   /// Séquences choisies (jeu « Remets dans l'ordre ») : `routine` est `null`
   /// pour les activités de tous les jours.
@@ -93,13 +106,15 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
   }
 
   String get _roundKey =>
-      '${widget.game.id}_${_category}_${_sequence?.routine?.id}_${_round}_${ref.read(selectedChildProvider)?.language}';
+      '${widget.game.id}_${_category}_${_sequence?.routine?.id}_${_scene?.id}_${_level}_${_round}_${ref.read(selectedChildProvider)?.language}';
 
   String get _sequenceKey =>
       '${widget.game.id}_${_category}_${_sequence?.routine?.id}_$_round';
 
   void _back() => context.go(
-    widget.game.isCounting
+    widget.game == GameType.music
+        ? AppRoutes.home
+        : widget.game.isCounting
         ? AppRoutes.counting
         : widget.game.isLetters
         ? AppRoutes.letters
@@ -393,6 +408,75 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
               random: _random,
               routine: choice.routine,
             ),
+          ),
+          onReplay: _replay,
+          onBack: _back,
+        );
+
+      case GameType.puzzle:
+        final image = _puzzleImage;
+        if (image == null) {
+          return PuzzlePicker(
+            images: puzzleImages(
+              child: ref.read(selectedChildProvider),
+              pictograms: _childPictograms,
+            ),
+            language: strings.language,
+            onPick: (image) => setState(() => _puzzleImage = image),
+            onBack: _back,
+          );
+        }
+        return PuzzleGameScreen(
+          level: _level,
+          image: image,
+          strings: strings,
+          onReplay: _replay,
+          onBack: _back,
+        );
+
+      case GameType.mirror:
+        return MirrorGameScreen(
+          level: _level,
+          // Nouveaux défis à chaque « Rejouer ».
+          challenges: _memoize(
+            _roundKey,
+            () => buildMirrorChallenges(level: _level, random: _random),
+          ),
+          strings: strings,
+          onReplay: _replay,
+          onBack: _back,
+        );
+
+      case GameType.music:
+        // Comme le jeu des sons : rien à faire ici si le son est coupé.
+        if (!ref.read(settingsProvider).sonActive) {
+          return TrainPage(
+            title: widget.game.titleKey.tr(),
+            onBack: _back,
+            child: EmptyState(message: 'games.music.unavailable'.tr()),
+          );
+        }
+        return MusicScreen(level: _level, strings: strings, onBack: _back);
+
+      case GameType.seekFind:
+        final scene = _scene;
+        if (scene == null) {
+          return ScenePicker(
+            level: _level,
+            unlocked: _unlocked,
+            onLevel: (level) => setState(() => _level = level),
+            onPick: (scene) => setState(() => _scene = scene),
+            onBack: _back,
+          );
+        }
+        return SeekFindScreen(
+          level: _level,
+          scene: scene,
+          strings: strings,
+          targets: _memoize(
+            _roundKey,
+            () =>
+                buildSeekTargets(scene: scene, level: _level, random: _random),
           ),
           onReplay: _replay,
           onBack: _back,

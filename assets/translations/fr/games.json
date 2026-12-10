@@ -14,7 +14,11 @@
     "trouve_lettre": "Trouve la lettre",
     "premiere_lettre": "Par quelle lettre ?",
     "range_mots": "Range les mots",
-    "sons": "Les sons"
+    "sons": "Les sons",
+    "puzzle": "Puzzle",
+    "miroir": "Miroir des émotions",
+    "musique": "Coin musique",
+    "cherche_trouve": "Cherche et trouve"
   },
   "level": "Niveau {level}",
   "level_locked": "Niveau {level} : pas encore débloqué",
@@ -265,5 +269,125 @@
     "Bien joué !",
     "Excellent !"
   ],
-  "try_again": "Essaie encore une fois !"
+  "try_again": "Essaie encore une fois !",
+  "play": "Jouer",
+  "recommended": "Recommandé aujourd'hui",
+  "stars_total": "{count} étoiles gagnées dans ce jeu",
+  "guide": {
+    "mascot": "La mascotte : touche-la pour réentendre la consigne"
+  },
+  "puzzle": {
+    "choose": "Choisis ton image",
+    "me": "Ma photo",
+    "instruction": "Fais glisser chaque morceau à sa place.",
+    "done": "Bravo ! Voilà : {name} !",
+    "done_me": "Bravo ! C'est toi, {name} !",
+    "piece": "Morceau {n}"
+  },
+  "mirror": {
+    "skip": "Passer",
+    "camera_off": "Le miroir a besoin de la caméra pour voir ton visage. Elle est coupée : demande à papa ou maman.",
+    "camera_denied": "Le miroir a besoin de la caméra, mais elle n'est pas autorisée sur ce téléphone : demande à papa ou maman.",
+    "camera_unavailable": "Le miroir a besoin d'une caméra qui voit ton visage : joue sur un téléphone ou une tablette.",
+    "show_face": "Mets ton visage devant l'écran.",
+    "mirror": "Le miroir",
+    "challenges": {
+      "smile": "Fais un grand sourire !",
+      "smile_2": "Souris au miroir !",
+      "closed_eyes": "Ferme les yeux.",
+      "closed_eyes_2": "Ferme bien tes yeux, comme pour dormir.",
+      "open_mouth": "Ouvre grand la bouche : « Aaah ! »",
+      "open_mouth_2": "Ouvre ta bouche comme chez le docteur !",
+      "calm": "Fais un visage tout calme, sans sourire.",
+      "calm_2": "Respire doucement et garde ton visage tranquille.",
+      "happy": "Tu es très content : souris en montrant tes dents !",
+      "happy_2": "C'est la fête ! Fais ton plus grand sourire.",
+      "surprised": "Tu es surpris : ouvre grand les yeux et la bouche, « Oh ! »",
+      "surprised_2": "Oh, un cadeau ! Fais une tête toute surprise.",
+      "sleepy": "Tu as sommeil : ferme les yeux et penche la tête.",
+      "sleepy_2": "Fais dodo : penche la tête et ferme les yeux.",
+      "curious": "Tu es curieux : penche la tête sur le côté.",
+      "curious_2": "Penche la tête comme un petit chien qui se demande quelque chose.",
+      "wink": "Fais un clin d'œil : ferme un seul œil.",
+      "wink_2": "Ferme un œil et garde l'autre ouvert.",
+      "yawn": "Fais un gros bâillement : bouche grande ouverte, yeux fermés.",
+      "yawn_2": "Tu es fatigué : bâille très fort !",
+      "sad": "Tu es triste : pas de sourire, la bouche vers le bas.",
+      "sad_2": "Fais une tête triste et baisse un peu la tête.",
+      "angry": "Tu es fâché : plisse les yeux et serre la bouche.",
+      "angry_2": "Fais une tête en colère : les yeux plissés, sans sourire.",
+      "smile_closed_eyes": "Souris avec les yeux fermés.",
+      "smile_closed_eyes_2": "Ferme les yeux et fais un grand sourire."
+    }
+  },
+  "music": {
+    "title": "Coin musique",
+    "unavailable": "Le coin musique a besoin du son : demande à papa ou maman.",
+    "modes": {
+      "free": "Jouer",
+      "repeat": "Répète après moi",
+      "rhymes": "Comptines"
+    },
+    "bubbles": {
+      "free": "Choisis un instrument, puis joue !",
+      "percussion": "Tape sur les percussions !",
+      "rhymes": "Touche n'importe quelle note : tu joues la comptine !"
+    },
+    "notes": {
+      "do": "do",
+      "re": "ré",
+      "mi": "mi",
+      "fa": "fa",
+      "sol": "sol",
+      "la": "la",
+      "si": "si",
+      "do_aigu": "do aigu"
+    },
+    "melodies": {
+      "frere_jacques": "Frère Jacques",
+      "clair_de_lune": "Au clair de la lune",
+      "vous_dirai_je": "Ah ! vous dirai-je, maman"
+    },
+    "rhyme_done": "Bravo, tu as joué toute la comptine !",
+    "repeat_instruction": "Écoute bien, puis rejoue les mêmes notes.",
+    "listen": "Écoute…",
+    "your_turn": "À toi de jouer !",
+    "listen_again": "On réécoute ensemble.",
+    "instruments": {
+      "xylophone": "Xylophone",
+      "piano": "Piano",
+      "flute": "Flûte",
+      "percussion": "Percussions"
+    },
+    "percussion": {
+      "tambour": "Tambour",
+      "tambourin": "Tambourin",
+      "maracas": "Maracas",
+      "triangle": "Triangle"
+    },
+    "repeat_rhythm_instruction": "Écoute bien le rythme, puis tape sur les mêmes percussions.",
+    "space": "Musique"
+  },
+  "seek": {
+    "choose": "Où veux-tu chercher ?",
+    "scenes": {
+      "cuisine": "La cuisine",
+      "chambre": "La chambre",
+      "parc": "Le parc",
+      "classe": "La classe",
+      "salleDeBain": "La salle de bain"
+    },
+    "find": "Trouve {name}",
+    "not_this": "Ça, c'est {name}. Trouve {target}.",
+    "hint": "Indice",
+    "added": "Ajouté à ta phrase dans « Communiquer ».",
+    "sentence_full": "Ta phrase est déjà pleine.",
+    "add_to_sentence": "Ajouter à ma phrase",
+    "objects": "{count} objets",
+    "levels": {
+      "1": "Facile",
+      "2": "Moyen",
+      "3": "Difficile"
+    }
+  }
 }
