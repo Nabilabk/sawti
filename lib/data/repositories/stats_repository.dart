@@ -147,6 +147,18 @@ final _aggregatedWeeksProvider =
       );
     });
 
+/// Les cartes imprimées de chaque semaine de la période (clé : le lundi),
+/// ou `null` avant la réponse. Lu directement dans les agrégats, même pas
+/// encore recalculés : ce chiffre ne vient pas des activités.
+final printedCardsProvider = Provider.family<Map<DateTime, int>?, StatsKey>((
+  ref,
+  key,
+) {
+  final weeks = ref.watch(_aggregatedWeeksProvider(key)).value;
+  if (weeks == null) return null;
+  return {for (final week in weeks) week.week: week.printedCards};
+});
+
 /// Enfants déjà recalculés pendant cette session (un seul [rebuild]).
 final Set<String> _rebuilt = {};
 

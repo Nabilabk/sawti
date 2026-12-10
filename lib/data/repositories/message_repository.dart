@@ -24,9 +24,6 @@ class MessageRepository {
   final LocalCache _cache;
   final SyncService _sync;
 
-  /// Messages montrés dans l'historique du parent.
-  static const int historyLimit = 60;
-
   CollectionReference<Map<String, dynamic>> _messages(String childId) =>
       _firestore.collection(
         '${Collections.childPath(parentId, childId)}/${Collections.messages}',
@@ -44,7 +41,7 @@ class MessageRepository {
       ],
       remote: _messages(childId)
           .orderBy('date', descending: true)
-          .limit(historyLimit)
+          .limit(VisualMessage.historyLimit)
           .snapshots()
           .map(
             (snapshot) => (

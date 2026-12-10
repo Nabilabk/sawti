@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/collections.dart';
 import '../../core/constants/limits.dart';
 import '../../features/album/badge_rules.dart';
+import '../../features/parent/auth_service.dart';
 import '../../features/settings/settings_provider.dart';
 import '../local/local_cache.dart';
 import '../models/badge.dart';
@@ -86,6 +87,21 @@ class BadgeRepository {
     if (ops.isNotEmpty) await _sync.write(ops);
   }
 }
+
+/// Les badges gagnés d'un enfant précis (statistiques, côté parent ou
+/// thérapeute).
+final badgesOfChildProvider = StreamProvider.family<List<ChildBadge>, ChildKey>(
+  (ref, key) {
+    final uid = ref.watch(authStateProvider.select((user) => user.value?.uid));
+    if (uid == null) return Stream.value(const []);
+    return BadgeRepository(
+      FirebaseFirestore.instance,
+      key.parentId.isEmpty ? uid : key.parentId,
+      ref.watch(localCacheProvider),
+      ref.watch(syncServiceProvider),
+    ).watch(key.childId);
+  },
+);
 
 /// Le dépôt de l'enfant actif (chez le parent qui a créé sa fiche).
 final badgeRepositoryProvider = Provider<BadgeRepository?>((ref) {

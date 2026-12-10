@@ -84,6 +84,9 @@ class VisualMessage {
   /// De 1 à 4 pictogrammes par message.
   static const int maxPictos = 4;
 
+  /// Messages chargés au plus, les plus récents (historique et comptes).
+  static const int historyLimit = 60;
+
   /// Longueur maximale du texte (aussi dans `firestore.rules`).
   static const int maxTextLength = 200;
 
@@ -186,4 +189,40 @@ class VisualMessage {
     int() => DateTime.fromMillisecondsSinceEpoch(value),
     _ => null,
   };
+}
+
+/// Combien de messages ont été envoyés pendant une période, et combien ont
+/// reçu une réponse de l'enfant.
+class MessageCount {
+  const MessageCount({this.sent = 0, this.replied = 0, this.complete = true});
+
+  final int sent;
+  final int replied;
+
+  /// `false` si la liste s'arrête avant le début de la période : il y a eu
+  /// au moins [sent] messages.
+  final bool complete;
+
+  /// Compte les [messages] (du plus récent au plus ancien, [limit] au plus
+  /// sont chargés) envoyés de [from] inclus à [to] exclu.
+  factory MessageCount.between(
+    List<VisualMessage> messages,
+    DateTime from,
+    DateTime to, {
+    required int limit,
+  }) {
+    final during = [
+      for (final message in messages)
+        if (!message.sentAt.isBefore(from) && message.sentAt.isBefore(to))
+          message,
+    ];
+    return MessageCount(
+      sent: during.length,
+      replied: during.where((message) => message.reply != null).length,
+      complete: messages.length < limit || messages.last.sentAt.isBefore(from),
+    );
+  }
+
+  /// « 12 », ou « 60+ » quand le compte n'est pas complet.
+  String get label => complete ? '$sent' : '$sent+';
 }
