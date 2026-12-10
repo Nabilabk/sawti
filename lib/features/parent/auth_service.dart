@@ -98,7 +98,7 @@ class AuthService {
     final refs = <DocumentReference>[];
     final children = await parentDoc.collection(Collections.children).get();
     for (final child in children.docs) {
-      for (final name in const ['pictograms', 'routines', 'progress']) {
+      for (final name in Collections.ofChild) {
         final docs = await child.reference.collection(name).get();
         refs.addAll(docs.docs.map((doc) => doc.reference));
       }

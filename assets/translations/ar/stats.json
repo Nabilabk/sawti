@@ -26,5 +26,10 @@
   "bestEmotions": "المشاعر الأفضل تعرّفًا",
   "worstEmotions": "مشاعر تحتاج إلى تدريب",
   "countingTitle": "العدّ",
-  "lettersTitle": "الحروف"
+  "lettersTitle": "الحروف",
+  "extrasTitle": "الرسائل والأوسمة والبطاقات",
+  "messages": "الرسائل المصورة المرسلة",
+  "replies": "ردود الطفل",
+  "badges": "الأوسمة المكتسبة",
+  "cards": "البطاقات المطبوعة"
 }

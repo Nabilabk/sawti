@@ -65,11 +65,18 @@ parents/{parentId}                      nom, e-mail du parent
       │                                 cadre, pictogrammes[], texteFr/Ar,
       │                                 favori, montre, reaction, reactionVoix,
       │                                 duree, couleurs, tampons
+      ├── messages/{messageId}          pictogrammes[1..4] { id, fr, ar,
+      │                                 image }, texteFr, texteAr, voix,
+      │                                 auteurId, auteurNom, role, date,
+      │                                 lu, luLe, reponse (oui|non|daccord|
+      │                                 aide), reponduLe, reponseVue
+      ├── badges/{badgeId}              obtenuLe (millisecondes), vuParent
       ├── settings/dessin               idee (pictogramme du jour, parent)
       ├── goals/{lundi AAAA-MM-JJ}      objectifs: [{ id, type, cible,
       │                                 nombre, fait, auteurId }]
       └── stats/{lundi AAAA-MM-JJ}      semaine, jours{0..6}, niveaux,
-                                        emotions (agrégats, voir plus bas)
+                                        emotions (agrégats, voir plus bas),
+                                        cartes (cartes imprimées)
           stats/info                    version, reconstruitLe
 therapists/{uid}                        nom, e-mail du thérapeute
 invitations/{code}                      parentId, childId, childName,
@@ -131,7 +138,11 @@ templates/{templateId}                  type (routine|histoire|phrase|dabord),
 - **Résumé de la semaine** (`WeekSummary`, `features/summary/`) : calculé
   sur l'appareil à partir des progrès, des humeurs et des objectifs, pour
   la dernière semaine terminée (il change chaque lundi), comparé à la
-  semaine d'avant. Les nombres maîtrisés n'ont pas d'historique : leur
+  semaine d'avant. Il compte aussi les messages en images (et les
+  réponses), les badges gagnés et les cartes imprimées ; ces chiffres
+  sont aussi dans les statistiques avancées (`ExtrasCard`). Seuls les 60
+  derniers messages sont chargés : un compte coupé s'affiche « 60+ ».
+  Les nombres maîtrisés n'ont pas d'historique : leur
   nombre est gardé chaque semaine dans les préférences de l'appareil.
 - **Recherche** (`features/search/`) : dans les listes déjà en cache
   (pictogrammes, routines, histoires, phrases, agenda, notes), sans
@@ -150,6 +161,36 @@ templates/{templateId}                  type (routine|histoire|phrase|dabord),
   cadre, pictogrammes qui disent ce que montre le dessin (phrase lue),
   1 étoile (`type: dessin`) ; le parent répond par une réaction ou un mot
   enregistré, visibles sur le « frigo » de l'enfant.
+- **Messages en images** (`MessageRepository`, `features/messages/`) : le
+  parent ou le thérapeute envoie 1 à 4 pictogrammes, avec un mot
+  enregistré s'il veut. L'appareil de l'enfant écoute les messages non
+  lus en temps réel ; `MessageHost` les montre en grand par-dessus
+  l'écran, sauf dans l'espace parent, le coin calme et la question de
+  l'humeur (le message attend). Après 24 h, un message non lu n'est plus
+  montré à l'enfant. Une photo du parent n'est pas copiée dans le message
+  (taille du document) : elle est retrouvée chez l'enfant. Il n'y a pas de
+  notification push (elles demandent un serveur) : l'app doit être
+  ouverte du côté de l'enfant.
+- **Cartes à imprimer** (`features/cards/`) : feuilles A4 de cartes à
+  découper ou bandes de routine. `card_sheet.dart` calcule la mise en
+  page sans Flutter, `cards_pdf.dart` la dessine. Après l'impression, le
+  nombre de cartes s'ajoute à `stats/{lundi}.cartes` (gardé par
+  `rebuild`, car il ne vient pas des activités).
+- **Pictogrammes par la voix** (`voice_add_tab.dart`) : la phrase du
+  parent est coupée en 10 mots au plus (`splitSpokenWords`), chaque mot
+  est cherché dans la banque d'images et le parent valide avant l'ajout.
+- **Album et badges** (`features/album/`) : `buildAlbum` fait la frise à
+  partir de données déjà là (dessins, phrases, nombres, lettres,
+  routines, badges), rien n'est enregistré en double. Les 15 badges sont
+  dans `data/seed/badges.dart` et leurs règles dans `badge_rules.dart`
+  (`computeBadges`, calculées depuis les progrès). `badges/{id}` garde un
+  badge gagné même si ses activités sont effacées. `BadgeHost` le fête
+  entre deux activités, jamais pendant. Le parent voit une carte sur son
+  tableau de bord ; la notification n'est que sur l'appareil de l'enfant.
+- **Suppression** : `Collections.ofChild` est la liste de toutes les
+  collections d'un enfant. Elle sert à supprimer un enfant et à supprimer
+  le compte. **Toute nouvelle collection doit y être ajoutée**, sinon ses
+  données restent en ligne.
 - **Export CSV** (`features/progress/csv_export.dart`) : date, type, nom,
   score, étoiles, filtrés par période et par type ; format Excel (BOM
   UTF-8, `;`) avec le paquet `csv`, partagé avec `share_plus`.
@@ -176,10 +217,10 @@ données.
 Boîtes Hive : `children` (clé = id du parent), `pictograms`, `routines`,
 `progress`, `stories`, `sentences`, `choice_boards`, `categories`, `notes`,
 `events`, `drawings` (clé = id de l'enfant ; seulement les 24 derniers
-dessins), `goals` (clé = `{id de l'enfant}|{lundi}`), `pending` (écritures
+dessins), `messages` (sans la voix), `badges`, `goals` (clé = `{id de l'enfant}|{lundi}`), `pending` (écritures
 en attente). Au démarrage, seules les boîtes de l'espace enfant sont
 ouvertes (`LocalCache.childBoxNames`) ; les autres (`notes`, `goals`,
-`events`, `drawings`) juste après le premier affichage. Les humeurs
+`events`, `drawings`, `messages`) juste après le premier affichage. Les humeurs
 (`moods`) n'ont pas de boîte Hive : elles comptent sur le cache de
 Firestore, et leurs écritures passent aussi par `SyncService`. Les
 adaptateurs sont écrits à la main (pas de build_runner). Quand un
@@ -228,9 +269,10 @@ appareil ne voit rien.
 | **Parent** | Tout sous `parents/{son uid}` : profil, enfants, pictogrammes, routines, progrès, histoires, humeurs, notes, objectifs, agrégats, agenda. |
 | **Co-parent** | L'enfant dont le champ `parents` contient son uid : lire et modifier la fiche (pas la supprimer), et lire/écrire toutes ses sous-collections. Il peut aussi inviter un thérapeute pour cet enfant. |
 | **Co-parent, avec un code** | S'ajouter lui-même à `parents` (et son prénom dans `parentsNoms`), si l'invitation a `role: parent`, vise ce parent et cet enfant, et n'a pas expiré. |
-| **Thérapeute** | Lire l'enfant dont le champ `therapeutes` contient son uid (avec son `profil`), et ses `progress`, `routines`, `pictograms`, `stories`, `moods`, `notes`, `goals`, `stats`, `events`, `drawings`. |
+| **Thérapeute** | Lire l'enfant dont le champ `therapeutes` contient son uid (avec son `profil`), et ses `progress`, `routines`, `pictograms`, `stories`, `moods`, `notes`, `goals`, `stats`, `events`, `drawings`, `messages`, `badges`. |
 | **Thérapeute (notes)** | Créer une note signée de son uid avec `role: therapeute` ; modifier ou supprimer **seulement ses** notes ; sur les autres, seulement s'ajouter à `luPar`. Texte de 1 à 2000 caractères. |
 | **Thérapeute (objectifs)** | Créer, modifier, supprimer `goals/{semaine}` (champs `objectifs` et `modifieLe` seulement, 20 objectifs au plus). |
+| **Thérapeute (messages)** | Envoyer un message signé de son uid avec `role: therapeute` (1 à 4 pictogrammes, pas encore lu, sans réponse) ; supprimer **seulement les siens**. Il ne peut ni le marquer lu, ni répondre à la place de l'enfant. |
 | **Thérapeute, avec un code** | S'ajouter lui-même à `therapeutes` (seul changement accepté), si l'invitation existe, n'est pas un code de parent, vise ce parent et cet enfant, et n'a pas expiré. |
 | **Tout utilisateur connecté** | Lire un profil `therapists/{uid}` ; lire une invitation dont il connaît le code. |
 | **Parent** | Créer une invitation pour un de ses enfants (code à 6 chiffres) ; supprimer ses invitations. |
@@ -243,6 +285,9 @@ appareil ne voit rien.
   date ↓)` de l'historique filtré par type.
 - Le rôle de l'invitation est vérifié des deux côtés : un code de
   thérapeute ne donne jamais les droits de parent, et inversement.
+- Messages, badges et cartes imprimées n'ont pas besoin d'index
+  composite. Le thérapeute ne lit pas `sentences`, `categories`,
+  `choiceBoards`, `choices`, `alerts`, `settings` ni `avatar_photos`.
 - Déploiement : `firebase deploy --only firestore` (règles + index).
 - Le parent retire un accès en retirant l'uid de `therapeutes`.
 - « Supprimer mon compte » redemande le mot de passe, puis supprime
@@ -257,6 +302,7 @@ appareil ne voit rien.
 | Compter | `features/counting/` | Espace enfant « J'apprends à compter » : Découvrir (1 à 20) et 3 jeux sur le moteur commun (`games/game_screen.dart`, `finishGame`). Objets dessinés ou pictogramme choisi par le parent ; chiffres arabes orientaux en option. |
 | Crashlytics / Analytics | `core/monitoring.dart` | Erreurs Flutter ; événements `routine_terminee`, `jeu_termine`, `picto_ajoute`. Coupés en debug et sur le web. |
 | Export PDF | `features/progress/progress_pdf.dart`, `report_extras.dart` | Bilan de la semaine (`pdf`) : en-tête avec avatar, objectifs, humeurs, courbe sur 4 semaines, notes du thérapeute ; partagé par WhatsApp ou e-mail (`printing`). |
+| Pages PDF communes | `core/pdf_kit.dart`, `core/widgets/pdf_preview_page.dart` | Aperçu, impression et partage des cartes et de l'album. Le texte est dessiné par Flutter puis placé en image (`pdfLabel`) : l'arabe est juste et aucune police n'est téléchargée. |
 | Sauvegarde | `data/backup/child_backup.dart`, `features/parent/backup_actions.dart` | Export JSON d'un enfant (pictogrammes, routines, histoires, progrès) partagé avec `share_plus` ; import (`file_picker`) qui recrée l'enfant sur le compte connecté. |
 | Voix | `core/tts_service.dart` | Synthèse vocale FR/AR (`flutter_tts`). |
 | Résumé du lundi | `core/reminder_service.dart` (`scheduleWeeklySummary`) | Notification douce chaque lundi à 9 h, sans son (`payload` `summary:{enfant}`). |
@@ -275,4 +321,5 @@ routines, code PIN (redémarrage, ancien code repris), espace Compter
 (séries, questions, rendu téléphone/tablette/arabe), co-parent et agenda
 (modèles), modèles partagés (photos et voix retirées), résumé de la
 semaine, recherche (accents, arabe), dessins (remplissage par zone),
-export CSV et comparaison des semaines.
+export CSV et comparaison des semaines, messages en images, mise en page
+des cartes, mots dictés, album et règles des badges.

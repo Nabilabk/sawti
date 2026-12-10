@@ -4,7 +4,9 @@
   "empty": "Pas d'activité notée pour {} la semaine dernière. Le prochain résumé arrive lundi.",
   "sentence": {
     "routines": "La semaine dernière, {name} a terminé {count} routine(s), {diff}.",
-    "activities": "{name} a construit {sentences} phrase(s) et joué {games} partie(s)."
+    "activities": "{name} a construit {sentences} phrase(s) et joué {games} partie(s).",
+    "messages": "Messages en images reçus par {name} : {messages}, avec {replies} réponse(s).",
+    "badges": "Nouveaux badges : {}."
   },
   "diff": {
     "more": "{} de plus que la semaine d'avant",
@@ -17,6 +19,9 @@
   "mastered": "Nombres maîtrisés",
   "stars": "Étoiles gagnées",
   "goals": "Objectifs atteints",
+  "messages": "Messages envoyés",
+  "badges": "Badges gagnés",
+  "cards": "Cartes imprimées",
   "no_goals": "Aucun",
   "top_mood": "Humeur la plus fréquente : {}",
   "no_mood": "Aucune humeur notée cette semaine-là.",

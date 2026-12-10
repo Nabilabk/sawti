@@ -52,8 +52,10 @@ class DrawingHomeScreen extends ConsumerWidget {
       );
     }
     final draft = ref.watch(drawingDraftProvider);
-    final count =
-        (ref.watch(drawingsProvider).value ?? const <Drawing>[]).length;
+    // Les dessins sur le frigo (pas ceux que l'enfant a enlevés).
+    final count = (ref.watch(drawingsProvider).value ?? const <Drawing>[])
+        .where((d) => !d.offFridge)
+        .length;
     final idea = ref.watch(drawingIdeaPageProvider);
 
     Widget iconTile(IconData icon, Color tint, Color accent) => Container(

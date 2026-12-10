@@ -4,7 +4,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../features/parent/auth_service.dart';
 import 'child_repository.dart';
 import '../../core/constants/collections.dart';
 
@@ -96,11 +95,12 @@ class AlertRepository {
   }
 }
 
-/// Le dépôt du parent connecté, ou `null` si personne n'est connecté.
+/// Le dépôt de l'enfant actif (chez le parent qui a créé sa fiche), ou
+/// `null` si personne n'est connecté.
 final alertRepositoryProvider = Provider<AlertRepository?>((ref) {
-  final user = ref.watch(authStateProvider).value;
-  if (user == null) return null;
-  return AlertRepository(FirebaseFirestore.instance, user.uid);
+  final ownerId = ref.watch(dataOwnerIdProvider);
+  if (ownerId == null) return null;
+  return AlertRepository(FirebaseFirestore.instance, ownerId);
 });
 
 /// Les alertes pas encore vues de l'enfant actif.

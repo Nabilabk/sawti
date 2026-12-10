@@ -15,6 +15,7 @@
   "greeting": "التحيات",
   "no_pictograms": "لا توجد رموز بعد، اطلب من بابا أو ماما.",
   "categories": {
+    "messages": "رسائل",
     "routine": "الروتين",
     "émotions": "المشاعر",
     "lieux": "الأماكن",

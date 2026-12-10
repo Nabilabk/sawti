@@ -158,6 +158,32 @@ class ReminderService {
     }
   }
 
+  /// Prévient le parent, sans bruit, que [child] vient de gagner des
+  /// badges. C'est une notification **de cet appareil** : le téléphone d'un
+  /// autre parent les montre en ouvrant l'espace parent (une notification à
+  /// distance demande le forfait payant Blaze).
+  Future<void> showBadges(Child child, List<String> names) async {
+    if (!_ready || names.isEmpty) return;
+    try {
+      await _plugin.show(
+        id: notificationId(child.id, 'badges'),
+        title: 'album.parent_new'.tr(args: [child.firstName]),
+        body: names.join(', '),
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            'badges',
+            'album.channel'.tr(),
+            channelDescription: 'album.channel_description'.tr(),
+            playSound: false,
+          ),
+          iOS: const DarwinNotificationDetails(presentSound: false),
+        ),
+      );
+    } catch (error) {
+      debugPrint('Badges de ${child.firstName} non annoncés : $error');
+    }
+  }
+
   /// Le prochain [weekday] (`DateTime.monday`…) à [time], après [now].
   static tz.TZDateTime nextWeekday(
     tz.TZDateTime now,
