@@ -277,7 +277,7 @@ class ChildRepository {
   }
 
   /// Supprime l'enfant et toutes ses sous-collections (pictogrammes,
-  /// routines, progrès, histoires, humeurs, notes, objectifs, agrégats)
+  /// routines, progrès, histoires, humeurs, notes, dessins, messages...)
   /// (Firestore ne supprime pas les sous-collections tout seul).
   Future<void> deleteChild(String childId) async {
     // Un co-parent ne supprime pas la fiche d'un autre parent : il la
@@ -304,6 +304,18 @@ class ChildRepository {
       'goals': const <String>[],
       'stats': const <String>[],
       'usage': const <String>[],
+      for (final name in const [
+        Collections.sentences,
+        Collections.events,
+        Collections.categories,
+        Collections.choiceBoards,
+        Collections.choices,
+        Collections.alerts,
+        Collections.drawings,
+        Collections.settings,
+        Collections.messages,
+      ])
+        name: const <String>[],
     };
     final ops = <WriteOp>[];
     for (final MapEntry(key: name, value: cachedIds)

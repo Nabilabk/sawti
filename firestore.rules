@@ -107,7 +107,8 @@ service cloud.firestore {
     // est un champ `profil` du document enfant, déjà lisible.
     match /parents/{parentId}/children/{childId}/{collection}/{docId} {
       allow read: if collection in ['progress', 'routines', 'pictograms',
-          'moods', 'stories', 'notes', 'goals', 'stats', 'events', 'drawings']
+          'moods', 'stories', 'notes', 'goals', 'stats', 'events', 'drawings',
+          'messages']
         && isTherapistOf(parentId, childId);
     }
 
@@ -124,6 +125,35 @@ service cloud.firestore {
             && request.resource.data.role == 'therapeute'
             && validNote(request.resource.data))
           || marksAsRead());
+      allow delete: if isTherapistOf(parentId, childId)
+        && resource.data.auteurId == request.auth.uid;
+    }
+
+    // Messages en images vers la tablette de l'enfant : le parent et le
+    // co-parent ont déjà tous les droits (règles plus haut) ; le thérapeute
+    // envoie des messages signés de son uid, pas encore lus, et ne supprime
+    // que les siens. Il ne peut ni les marquer lus, ni répondre à la place
+    // de l'enfant.
+    function validMessage(m) {
+      return m.keys().hasOnly(['pictogrammes', 'texteFr', 'texteAr',
+          'auteurId', 'auteurNom', 'role', 'date', 'voix', 'lu', 'luLe',
+          'reponse', 'reponduLe', 'reponseVue'])
+        && m.pictogrammes is list
+        && m.pictogrammes.size() >= 1 && m.pictogrammes.size() <= 4
+        && m.texteFr is string && m.texteFr.size() <= 200
+        && m.texteAr is string && m.texteAr.size() <= 200
+        && m.voix is string
+        && m.date is timestamp
+        && m.lu == false && m.luLe == null
+        && m.reponse == '' && m.reponduLe == null
+        && m.reponseVue == false;
+    }
+
+    match /parents/{parentId}/children/{childId}/messages/{messageId} {
+      allow create: if isTherapistOf(parentId, childId)
+        && request.resource.data.auteurId == request.auth.uid
+        && request.resource.data.role == 'therapeute'
+        && validMessage(request.resource.data);
       allow delete: if isTherapistOf(parentId, childId)
         && resource.data.auteurId == request.auth.uid;
     }

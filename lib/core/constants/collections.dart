@@ -34,6 +34,9 @@ abstract final class Collections {
   static const String alerts = 'alerts';
   static const String drawings = 'drawings';
 
+  /// Messages en images du parent vers l'enfant.
+  static const String messages = 'messages';
+
   /// Petits réglages partagés de l'enfant (`settings/dessin` : idée du
   /// jour choisie par le parent).
   static const String settings = 'settings';

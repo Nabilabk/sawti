@@ -12,11 +12,13 @@ import '../../../data/models/pictogram.dart';
 import '../../../data/models/progress.dart';
 import '../../../data/models/routine.dart';
 import '../../../data/repositories/child_repository.dart';
+import '../../../data/repositories/message_repository.dart';
 import '../../../data/repositories/notes_repository.dart';
 import '../../../data/repositories/pictogram_repository.dart';
 import '../../../data/repositories/progress_repository.dart';
 import '../../../data/repositories/routine_repository.dart';
 import '../../goals/goals_screen.dart';
+import '../../messages/messages_screen.dart';
 import '../../notes/notes_screen.dart';
 import '../../progress/activity_tile.dart';
 import '../../progress/csv_export.dart';
@@ -150,6 +152,8 @@ class _ChildDashboard extends ConsumerWidget {
     final stats = ProgressStats.forWeek(all, week);
     final ChildKey key = (parentId: child.parentId, childId: child.id);
     final unread = ref.watch(unreadNotesCountProvider(key));
+    final dataKey = ref.watch(selectedChildKeyProvider) ?? key;
+    final replies = ref.watch(newRepliesCountProvider(dataKey));
 
     void openTab(ParentTab tab) =>
         ref.read(parentTabProvider.notifier).show(tab);
@@ -219,6 +223,17 @@ class _ChildDashboard extends ConsumerWidget {
             mainAxisExtent: 118,
           ),
           children: [
+            _QuickAction(
+              icon: Icons.mark_chat_unread_outlined,
+              label: 'messages.open'.tr(),
+              badge: replies,
+              onTap: () => openMessages(
+                context,
+                dataKey,
+                childName: child.firstName,
+                language: child.language,
+              ),
+            ),
             _QuickAction(
               icon: Icons.add_photo_alternate_outlined,
               label: 'space.addPictogram'.tr(),
