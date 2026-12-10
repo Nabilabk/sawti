@@ -65,6 +65,23 @@ class _SortingGameScreenState extends ConsumerState<SortingGameScreen> {
 
   SortItem get _item => widget.round.items[_index];
 
+  /// L'objet à ranger et les paniers, pour que la mascotte montre le geste.
+  final GlobalKey _itemKey = GlobalKey();
+  final Map<String, GlobalKey> _basketKeys = {};
+
+  /// La main de la mascotte glisse l'objet dans le bon panier.
+  GuideDemo? _guide() {
+    if (_placing || _result != null) return null;
+    final from = globalRectOf(_itemKey);
+    for (final basket in widget.round.baskets) {
+      if (!basket.accepts(_item)) continue;
+      final key = _basketKeys[basket.id];
+      final to = key == null ? null : globalRectOf(key);
+      if (from != null && to != null) return GuideDemo.drag(from, to);
+    }
+    return null;
+  }
+
   String get _instruction => widget.strings.get(
     widget.round.byShape ? 'sorting.by_shape' : 'sorting.by_color',
   );
@@ -228,6 +245,7 @@ class _SortingGameScreenState extends ConsumerState<SortingGameScreen> {
       instruction: _instruction,
       hint: _tryAgain ? widget.strings.get('try_again') : null,
       language: widget.strings.language,
+      guide: _guide,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final count = widget.round.baskets.length;
@@ -281,7 +299,7 @@ class _SortingGameScreenState extends ConsumerState<SortingGameScreen> {
                               opacity: 0.25,
                               child: object,
                             ),
-                            child: object,
+                            child: KeyedSubtree(key: _itemKey, child: object),
                           ),
                         ),
                       ),
@@ -298,6 +316,7 @@ class _SortingGameScreenState extends ConsumerState<SortingGameScreen> {
                   children: [
                     for (final basket in widget.round.baskets)
                       _BasketView(
+                        key: _basketKeys.putIfAbsent(basket.id, GlobalKey.new),
                         basket: basket,
                         size: basketSize,
                         label: _basketLabel(basket),
@@ -320,6 +339,7 @@ class _SortingGameScreenState extends ConsumerState<SortingGameScreen> {
 /// rangés en petit.
 class _BasketView extends StatelessWidget {
   const _BasketView({
+    super.key,
     required this.basket,
     required this.size,
     required this.label,

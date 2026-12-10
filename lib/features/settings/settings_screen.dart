@@ -328,6 +328,34 @@ class SettingsScreen extends ConsumerWidget {
                       onChanged: notifier.setAppareilPartage,
                     ),
                     if (settings.appareilPartage) const _ChildSwitchSection(),
+                    _SwitchRow(
+                      title: 'settings.mirror_camera'.tr(),
+                      subtitle: 'settings.mirror_camera_hint'.tr(),
+                      value: settings.cameraMiroir,
+                      onChanged: notifier.setCameraMiroir,
+                    ),
+                    const SizedBox(height: 8),
+                    _Label('settings.mascot'.tr()),
+                    Text(
+                      'settings.mascot_hint'.tr(),
+                      style: textTheme.bodyMedium?.copyWith(color: muted),
+                    ),
+                    const SizedBox(height: 10),
+                    _Choices<Mascotte>(
+                      choices: [
+                        for (final mascot in Mascotte.values)
+                          (
+                            mascot,
+                            mascot == Mascotte.aucune
+                                ? Icons.block_rounded
+                                : Icons.pets_rounded,
+                            'settings.mascots.${mascot.name}'.tr(),
+                          ),
+                      ],
+                      selected: settings.mascotte,
+                      enabled: true,
+                      onSelected: notifier.setMascotte,
+                    ),
                   ],
                 ),
 

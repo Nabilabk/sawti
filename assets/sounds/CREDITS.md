@@ -17,6 +17,13 @@
 
 Fichiers convertis en MP3 128 kbps et volumes harmonisés.
 
+# Coin musique (dossiers xylo/, piano/, flute/, percussion/)
+
+- Les 8 notes (do à do aigu) du xylophone, du piano et de la flûte, et les
+  4 percussions (tambour, tambourin, maracas, triangle) sont générées pour
+  Sawti par `tool/make_sensory_assets.py` (aucun son téléchargé). Volume
+  plafonné à 55 % dans le fichier, puis à 60 % du volume choisi dans l'app.
+
 # Jeu « Les sons » (dossier game/)
 
 - La pluie reprend `rain.mp3` (ci-dessus). Les autres sons : voir

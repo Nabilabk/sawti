@@ -15,6 +15,10 @@ enum GameType {
   sequence('sequence', Icons.format_list_numbered_rounded, null),
   words('range_mots', Icons.short_text_rounded, null),
   sounds('sons', Icons.hearing_rounded, null),
+  puzzle('puzzle', Icons.extension_rounded, null),
+  mirror('miroir', Icons.face_retouching_natural_rounded, null),
+  music('musique', Icons.music_note_rounded, null),
+  seekFind('cherche_trouve', Icons.search_rounded, null),
   howMany('combien', Icons.help_outline_rounded, null, isCounting: true),
   showMe('montre_moi', Icons.touch_app_rounded, null, isCounting: true),
   basket('panier', Icons.shopping_basket_rounded, null, isCounting: true),
@@ -51,9 +55,11 @@ enum GameType {
       ? progressTypeSentenceGame
       : progressTypeGame;
 
-  /// Les jeux du menu « Jeux ».
-  static List<GameType> get menuGames =>
-      values.where((game) => !game.isCounting && !game.isLetters).toList();
+  /// Les jeux du menu « Jeux ». Le coin musique a son propre espace
+  /// (carte « Musique » de l'accueil).
+  static List<GameType> get menuGames => values
+      .where((game) => !game.isCounting && !game.isLetters && game != music)
+      .toList();
 
   /// Les jeux de l'espace « Compter ».
   static List<GameType> get countingGames =>

@@ -68,6 +68,14 @@ import 'package:autism_app/features/letters/trace_screen.dart';
 import 'package:autism_app/features/communication/write_tab.dart';
 import 'package:autism_app/features/games/sequence/words_game.dart';
 import 'package:autism_app/features/games/sounds/sounds_game.dart';
+import 'package:autism_app/features/games/mirror/mirror_game_screen.dart';
+import 'package:autism_app/features/games/mirror/mirror_face.dart';
+import 'package:autism_app/features/games/music/music_data.dart';
+import 'package:autism_app/features/games/music/music_screen.dart';
+import 'package:autism_app/features/games/puzzle/puzzle_game.dart';
+import 'package:autism_app/features/games/puzzle/puzzle_game_screen.dart';
+import 'package:autism_app/features/games/seek/seek_find_screen.dart';
+import 'package:autism_app/data/seed/scenes.dart';
 import 'package:autism_app/features/parent/add_pictogram_screen.dart';
 import 'package:autism_app/features/parent/category_widgets.dart';
 import 'package:autism_app/features/schedule/schedule_screen.dart';
@@ -707,7 +715,8 @@ void main() {
         // Niveaux 2 et 3 de chaque jeu : pas encore débloqués.
         expect(
           find.byIcon(Icons.lock_rounded),
-          // Le jeu des sons est caché : le son est coupé dans ces tests.
+          // Le jeu des sons est caché : le son est coupé dans ces tests
+          // (le coin musique a son propre espace).
           findsNWidgets(2 * (GameType.menuGames.length - 1)),
         );
         await shot(tester, 'jeux_$id');
@@ -898,6 +907,107 @@ void main() {
             ),
           ),
           (
+            'puzzle_choix',
+            PuzzlePicker(
+              images: puzzleImages(child: lina, pictograms: pictograms),
+              language: locale,
+              onPick: (_) {},
+              onBack: () {},
+            ),
+          ),
+          for (final level in [1, 3])
+            (
+              'puzzle_$level',
+              PuzzleGameScreen(
+                level: level,
+                image: puzzleImages(child: null, pictograms: pictograms).first,
+                strings: strings,
+                random: Random(1),
+                onReplay: () {},
+                onBack: () {},
+              ),
+            ),
+          (
+            'miroir',
+            MirrorGameScreen(
+              level: 1,
+              challenges: buildMirrorChallenges(level: 3, random: Random(2)),
+              strings: strings,
+              onReplay: () {},
+              onBack: () {},
+            ),
+          ),
+          // Les visages à imiter du miroir, tous ensemble.
+          (
+            'miroir_visages',
+            Scaffold(
+              body: GridView.count(
+                crossAxisCount: 5,
+                padding: const EdgeInsets.all(8),
+                children: [
+                  for (final c in MirrorChallenge.values)
+                    MirrorFace(look: c.look),
+                ],
+              ),
+            ),
+          ),
+          for (final (mode, instrument) in const [
+            (MusicMode.free, Instrument.xylophone),
+            (MusicMode.free, Instrument.piano),
+            (MusicMode.free, Instrument.flute),
+            (MusicMode.free, Instrument.percussion),
+            (MusicMode.repeat, Instrument.percussion),
+            (MusicMode.rhymes, Instrument.piano),
+          ])
+            (
+              'musique_${mode.name}_${instrument.name}',
+              MusicScreen(
+                level: 2,
+                strings: strings,
+                onBack: () {},
+                initialMode: mode,
+                initialInstrument: instrument,
+              ),
+            ),
+          (
+            'cherche_choix',
+            ScenePicker(
+              level: 2,
+              unlocked: 2,
+              onLevel: (_) {},
+              onPick: (_) {},
+              onBack: () {},
+            ),
+          ),
+          // Les 5 scènes : niveau 1 (facile) pour la cuisine, 2 (moyen)
+          // pour la chambre, 3 (difficile) pour les autres.
+          for (final (scene, level) in [
+            for (final scene in searchScenes)
+              (
+                scene,
+                switch (scene.kind) {
+                  SceneKind.cuisine => 1,
+                  SceneKind.chambre => 2,
+                  _ => 3,
+                },
+              ),
+          ])
+            (
+              'cherche_${scene.id}',
+              SeekFindScreen(
+                level: level,
+                scene: scene,
+                targets: buildSeekTargets(
+                  scene: scene,
+                  level: level,
+                  random: Random(1),
+                ),
+                strings: strings,
+                onReplay: () {},
+                onBack: () {},
+              ),
+            ),
+          (
             'fin',
             Builder(
               builder: (context) => Scaffold(
@@ -925,7 +1035,13 @@ void main() {
                 !game.startsWith('lettres') &&
                 !game.startsWith('emotions') &&
                 game != 'range_mots' &&
-                game != 'sons',
+                game != 'sons' &&
+                // Minuteries et animations qui tournent (miroir, musique,
+                // mascotte), images en ligne (cherche et trouve).
+                !game.startsWith('puzzle_') &&
+                !game.startsWith('miroir') &&
+                !game.startsWith('musique') &&
+                !game.startsWith('cherche'),
           );
           if (game == 'lettres_decouvrir' || game == 'lettres_ecrire') {
             // Les textes de l'enfant se chargent.

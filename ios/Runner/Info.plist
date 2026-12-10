@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Sawti utilise la caméra comme un miroir dans le jeu « Miroir des émotions ». L'image est analysée sur le téléphone : elle n'est ni enregistrée ni envoyée.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Sawti utilise le micro pour enregistrer votre voix sur les pictogrammes de votre enfant.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

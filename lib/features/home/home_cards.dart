@@ -60,6 +60,11 @@ HomeCardInfo homeCardInfo(HomeCard card) => switch (card) {
     icon: Icons.brush_rounded,
     route: AppRoutes.drawing,
   ),
+  HomeCard.music => (
+    labelKey: 'games.music.space',
+    icon: Icons.music_note_rounded,
+    route: AppRoutes.music,
+  ),
 };
 
 /// Les couleurs d'une carte : fond pastel et icône.
@@ -91,7 +96,7 @@ const HomeCardColors _purple = (
 /// l'écran parent utilise les mêmes couleurs.
 HomeCardColors homeCardColors(HomeCard card) => switch (card) {
   HomeCard.communication || HomeCard.letters => _blue,
-  HomeCard.myDay || HomeCard.myWeek => _yellow,
+  HomeCard.myDay || HomeCard.myWeek || HomeCard.music => _yellow,
   HomeCard.games || HomeCard.drawing => _green,
   HomeCard.stories || HomeCard.firstThen => _pink,
   HomeCard.counting || HomeCard.choice => _purple,
