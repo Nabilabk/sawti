@@ -70,6 +70,18 @@ class StatsRepository {
         });
   }
 
+  /// Ajoute [count] cartes imprimées à la semaine en cours. Ce n'est pas
+  /// une activité de l'enfant : le chiffre n'existe que dans l'agrégat.
+  Future<void> addPrintedCards(String childId, int count) {
+    final week = weekStart(DateTime.now());
+    return _sync.write([
+      WriteOp.increment(docPath(parentId, childId, week), {
+        'semaine': weekKey(week),
+        'cartes': count,
+      }),
+    ]);
+  }
+
   /// Recalcule tous les agrégats depuis les activités de l'enfant (lues
   /// une fois dans Firestore) et marque `stats/info`. Réservé au parent :
   /// le thérapeute ne peut pas écrire.
@@ -87,10 +99,14 @@ class StatsRepository {
       for (final doc in snapshot.docs) Progress.fromMap(doc.id, doc.data()),
     ];
     final mondays = {for (final p in all) weekStart(p.date)};
+    // Les cartes imprimées ne viennent pas des activités : on les garde.
+    final before = await _stats(childId).get().timeout(Timeouts.stats);
+    final cards = {for (final doc in before.docs) doc.id: doc.data()['cartes']};
     await _sync.write([
       for (final monday in mondays)
         WriteOp.set(docPath(parentId, childId, monday), {
           ...WeekStats.fromProgress(all, monday).toMap(),
+          'cartes': ?cards[weekKey(monday)],
           'semaine': weekKey(monday),
         }),
       WriteOp.set(_stats(childId).doc('info').path, {

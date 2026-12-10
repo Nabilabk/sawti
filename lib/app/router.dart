@@ -41,6 +41,7 @@ import '../features/about/privacy_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/settings/settings_provider.dart';
 import '../features/calm/breathing_screen.dart';
+import '../features/cards/print_cards_screen.dart';
 import '../features/calm/calm_home_screen.dart';
 import '../features/calm/counting_screen.dart';
 import '../features/calm/sounds_screen.dart';
@@ -227,6 +228,9 @@ class AppRoutes {
 
   /// Galerie des dessins de l'enfant actif, cÃ´tÃ© parent.
   static const String parentDrawings = '/parent/drawings';
+
+  /// Cartes, routines et tableaux à imprimer.
+  static const String printCards = '/parent/cards';
 
   /// Ã‰cran parent Â« Accueil de l'enfant Â».
   static const String homeLayout = '/parent/home-layout';
@@ -613,6 +617,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: 'sentences',
                 builder: (context, state) =>
                     const ParentSpace(child: ParentSentencesScreen()),
+              ),
+              GoRoute(
+                path: 'cards',
+                builder: (context, state) =>
+                    const ParentSpace(child: PrintCardsScreen()),
               ),
               GoRoute(
                 path: 'drawings',

@@ -1,0 +1,44 @@
+{
+  "title": "Imprimer mes pictogrammes",
+  "open": "Imprimer des cartes",
+  "subtitle": "Des cartes à découper pour la maison, l'école ou la voiture.",
+  "template": {
+    "cards": "Cartes",
+    "routine": "Routine en bande",
+    "firstThen": "D'abord / Ensuite",
+    "choice": "Tableau de choix"
+  },
+  "size": "Taille d'une carte",
+  "centimeters": "{} cm",
+  "words": "Mot sous l'image",
+  "word": {
+    "none": "Sans mot",
+    "french": "Français",
+    "arabic": "Arabe",
+    "both": "Les deux"
+  },
+  "borders": "Bords de couleur",
+  "borders_hint": "La couleur montre le rôle du mot dans la phrase.",
+  "role": {
+    "sujet": "Sujet",
+    "verbe": "Verbe",
+    "objet": "Objet",
+    "lieu": "Lieu",
+    "adjectif": "Adjectif"
+  },
+  "selected": "Cartes choisies : {}",
+  "clear": "Tout enlever",
+  "all_of": "Toute la catégorie",
+  "none_of": "Enlever la catégorie",
+  "max": "{} cartes au plus à la fois.",
+  "no_routine": "Aucune routine. Créez-en une dans l'onglet Routines.",
+  "steps": "Étapes : {}",
+  "saved_boards": "Vos tableaux : touchez-en un pour le reprendre.",
+  "remove": "Retirer",
+  "preview": "Aperçu",
+  "preview_count": "Aperçu (cartes : {}, pages : {})",
+  "scale": "Dans la fenêtre d'impression, choisissez « Taille réelle » (100 %).",
+  "missing": "Images absentes : {}. Connectez-vous à Internet, puis recommencez.",
+  "error": "La feuille n'a pas pu être préparée.",
+  "pdf_footer": "Sawti · Découpez en suivant les pointillés"
+}

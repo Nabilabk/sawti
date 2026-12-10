@@ -240,6 +240,11 @@ class _ChildDashboard extends ConsumerWidget {
               onTap: () => context.push(AppRoutes.addPictogram),
             ),
             _QuickAction(
+              icon: Icons.print_outlined,
+              label: 'cards.open'.tr(),
+              onTap: () => context.push(AppRoutes.printCards),
+            ),
+            _QuickAction(
               icon: Icons.edit_calendar_outlined,
               label: 'space.createRoutine'.tr(),
               onTap: () => context.push(AppRoutes.editRoutine),

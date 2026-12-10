@@ -41,6 +41,7 @@ class ModuleAssetLoader extends AssetLoader {
     'export',
     'help',
     'messages',
+    'cards',
   ];
 
   @override
