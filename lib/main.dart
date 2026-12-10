@@ -17,6 +17,7 @@ import 'core/routine_widget.dart';
 import 'data/local/local_cache.dart';
 import 'features/settings/settings_provider.dart';
 import 'firebase_options.dart';
+import 'features/album/badge_host.dart';
 import 'features/calm/calm_button.dart';
 import 'features/calm/alert_host.dart';
 import 'features/home/access_control.dart';
@@ -134,13 +135,17 @@ class AutismApp extends ConsumerWidget {
                       // Messages en images du parent, par-dessus l'écran.
                       child: MessageHost(
                         router: ref.read(routerProvider),
-                        // Contrôle parental : temps passé, « Encore 2
-                        // minutes », puis « C'est fini pour aujourd'hui ».
-                        child: AccessHost(
+                        // Badges tout juste gagnés (« Mon album »).
+                        child: BadgeHost(
                           router: ref.read(routerProvider),
-                          child: CalmButtonOverlay(
+                          // Contrôle parental : temps passé, « Encore 2
+                          // minutes », puis « C'est fini pour aujourd'hui ».
+                          child: AccessHost(
                             router: ref.read(routerProvider),
-                            child: child ?? const SizedBox.shrink(),
+                            child: CalmButtonOverlay(
+                              router: ref.read(routerProvider),
+                              child: child ?? const SizedBox.shrink(),
+                            ),
                           ),
                         ),
                       ),

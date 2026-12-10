@@ -1,30 +1,21 @@
 import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show FontWeight;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../core/pdf_kit.dart';
+import '../../core/widgets/pdf_preview_page.dart';
 import '../communication/sentence_bar.dart' show sentenceRoleColor;
 import 'card_sheet.dart';
-
-/// Le PDF des cartes, et le nombre d'images introuvables (images en ligne
-/// jamais vues, sans Internet).
-class CardsPdf {
-  const CardsPdf(this.bytes, {this.missingImages = 0});
-
-  final Uint8List bytes;
-  final int missingImages;
-}
 
 const double _cm = PdfPageFormat.cm;
 const _cutColor = PdfColors.grey600;
 const _frameColor = PdfColor.fromInt(0xFF7FA7C9);
 
 /// Dessine la feuille [sheet] sur des pages A4, à la taille réelle.
-Future<CardsPdf> buildCardsPdf(CardSheet sheet) async {
+Future<PdfFile> buildCardsPdf(CardSheet sheet) async {
   final art = await _prepare(sheet);
   final document = pw.Document(title: 'cards.title'.tr(), author: 'Sawti');
   final footer = await pdfLabel(
@@ -66,7 +57,13 @@ Future<CardsPdf> buildCardsPdf(CardSheet sheet) async {
       ),
     );
   }
-  return CardsPdf(await document.save(), missingImages: art.missing);
+  return PdfFile(
+    await document.save(),
+    // Images en ligne jamais vues, sans Internet.
+    warnings: [
+      if (art.missing > 0) 'cards.missing'.tr(args: ['${art.missing}']),
+    ],
+  );
 }
 
 // -------------------------------------------------------------- préparation

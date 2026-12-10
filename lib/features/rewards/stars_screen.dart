@@ -1,11 +1,14 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/router.dart';
 import '../../core/pictogram_image.dart';
 import '../../core/tts_service.dart';
 import '../../core/widgets/app_card.dart';
 import '../../data/models/sticker.dart';
+import '../../data/repositories/badge_repository.dart';
 import '../../data/repositories/progress_repository.dart';
 import '../../data/seed/stickers.dart';
 import '../settings/settings_provider.dart';
@@ -22,6 +25,8 @@ class StarsScreen extends ConsumerWidget {
     final service = ref.watch(rewardsServiceProvider);
     final language = context.locale.languageCode;
     final next = service.next(total);
+    final badges = ref.watch(badgeProgressProvider);
+    final earned = badges.where((badge) => badge.earned).length;
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -58,6 +63,20 @@ class StarsScreen extends ConsumerWidget {
                       ),
                     ),
                   ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: FilledButton.tonalIcon(
+                onPressed: () => context.go(AppRoutes.album),
+                icon: const Icon(Icons.photo_album_outlined, size: 28),
+                label: Text(
+                  badges.isEmpty
+                      ? 'album.title'.tr()
+                      : 'album.button'.tr(
+                          args: ['$earned', '${badges.length}'],
+                        ),
                 ),
               ),
             ),

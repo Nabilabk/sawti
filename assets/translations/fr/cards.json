@@ -39,6 +39,6 @@
   "preview_count": "Aperçu (cartes : {}, pages : {})",
   "scale": "Dans la fenêtre d'impression, choisissez « Taille réelle » (100 %).",
   "missing": "Images absentes : {}. Connectez-vous à Internet, puis recommencez.",
-  "error": "La feuille n'a pas pu être préparée.",
+  "error": "Le PDF n'a pas pu être préparé.",
   "pdf_footer": "Sawti · Découpez en suivant les pointillés"
 }

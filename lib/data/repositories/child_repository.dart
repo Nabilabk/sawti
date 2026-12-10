@@ -314,6 +314,7 @@ class ChildRepository {
         Collections.drawings,
         Collections.settings,
         Collections.messages,
+        Collections.badges,
       ])
         name: const <String>[],
     };

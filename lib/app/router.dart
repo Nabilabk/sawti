@@ -46,6 +46,7 @@ import '../features/calm/calm_home_screen.dart';
 import '../features/calm/counting_screen.dart';
 import '../features/calm/sounds_screen.dart';
 import '../features/agenda/agenda_parent_screen.dart';
+import '../features/album/album_screen.dart';
 import '../features/agenda/my_week_screen.dart';
 import '../features/counting/counting_parent_screen.dart';
 import '../features/parent/co_parents_screen.dart';
@@ -228,6 +229,11 @@ class AppRoutes {
 
   /// Galerie des dessins de l'enfant actif, cÃ´tÃ© parent.
   static const String parentDrawings = '/parent/drawings';
+
+  /// « Mon album » : sous « Mes étoiles », pour suivre le même réglage du
+  /// contrôle parental ; et le même album côté parent.
+  static const String album = '/stars/album';
+  static const String parentAlbum = '/parent/album';
 
   /// Cartes, routines et tableaux à imprimer.
   static const String printCards = '/parent/cards';
@@ -460,6 +466,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'stars',
             builder: (context, state) => const StarsScreen(),
+            routes: [
+              GoRoute(
+                path: 'album',
+                builder: (context, state) => const AlbumScreen(),
+              ),
+            ],
           ),
           GoRoute(
             path: 'calm',
@@ -617,6 +629,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: 'sentences',
                 builder: (context, state) =>
                     const ParentSpace(child: ParentSentencesScreen()),
+              ),
+              GoRoute(
+                path: 'album',
+                builder: (context, state) =>
+                    const ParentSpace(child: AlbumScreen(parent: true)),
               ),
               GoRoute(
                 path: 'cards',

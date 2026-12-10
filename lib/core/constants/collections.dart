@@ -37,6 +37,9 @@ abstract final class Collections {
   /// Messages en images du parent vers l'enfant.
   static const String messages = 'messages';
 
+  /// Badges gagnés (« Mon album »).
+  static const String badges = 'badges';
+
   /// Petits réglages partagés de l'enfant (`settings/dessin` : idée du
   /// jour choisie par le parent).
   static const String settings = 'settings';

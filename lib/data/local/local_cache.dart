@@ -45,6 +45,9 @@ class LocalCache {
   /// millisecondes), pour l'historique du parent.
   static const String messagesBox = 'messages';
 
+  /// Badges gagnés (des `Map`, dates en millisecondes).
+  static const String badgesBox = 'badges';
+
   /// Écritures pas encore envoyées à Firestore (voir `SyncService`).
   static const String pendingBox = 'pending';
 
@@ -64,6 +67,7 @@ class LocalCache {
     sentencesBox,
     choiceBoardsBox,
     categoriesBox,
+    badgesBox,
     pendingBox,
   ];
 
@@ -162,6 +166,7 @@ class LocalCache {
       eventsBox,
       drawingsBox,
       messagesBox,
+      badgesBox,
     ]) {
       if (Hive.isBoxOpen(box)) await Hive.box<dynamic>(box).delete(childId);
     }

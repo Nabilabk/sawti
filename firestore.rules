@@ -108,7 +108,7 @@ service cloud.firestore {
     match /parents/{parentId}/children/{childId}/{collection}/{docId} {
       allow read: if collection in ['progress', 'routines', 'pictograms',
           'moods', 'stories', 'notes', 'goals', 'stats', 'events', 'drawings',
-          'messages']
+          'messages', 'badges']
         && isTherapistOf(parentId, childId);
     }
 
