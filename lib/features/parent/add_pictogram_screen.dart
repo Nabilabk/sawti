@@ -14,9 +14,11 @@ import '../help/help_button.dart';
 import '../help/help_topics.dart';
 import 'arasaac_search_tab.dart';
 import 'category_widgets.dart';
+import 'voice_add_tab.dart';
 
 /// Ajout d'un pictogramme pour l'enfant actif : une photo (appareil ou
-/// galerie) ou une recherche dans la banque ARASAAC.
+/// galerie), une recherche dans la banque ARASAAC, ou des mots dits au
+/// micro.
 class AddPictogramScreen extends ConsumerStatefulWidget {
   const AddPictogramScreen({super.key, this.category});
 
@@ -226,7 +228,7 @@ class _AddPictogramScreenState extends ConsumerState<AddPictogramScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           title: Text('parent.addPictogramTitle'.tr()),
@@ -237,6 +239,7 @@ class _AddPictogramScreenState extends ConsumerState<AddPictogramScreen> {
             tabs: [
               Tab(text: 'parent.tabPhoto'.tr()),
               Tab(text: 'parent.tabSearch'.tr()),
+              Tab(text: 'parent.tabVoice'.tr()),
             ],
           ),
         ),
@@ -244,6 +247,7 @@ class _AddPictogramScreenState extends ConsumerState<AddPictogramScreen> {
           children: [
             _photoTab(),
             ArasaacSearchTab(category: widget.category),
+            VoiceAddTab(category: widget.category),
           ],
         ),
       ),

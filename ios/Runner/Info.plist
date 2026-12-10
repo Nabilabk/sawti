@@ -4,6 +4,8 @@
 <dict>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Sawti utilise le micro pour enregistrer votre voix sur les pictogrammes de votre enfant.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Sawti reconnaît les mots que vous dites pour ajouter des pictogrammes, et les nombres que votre enfant répète.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
