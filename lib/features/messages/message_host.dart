@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/router.dart';
 import '../../core/pictogram_image.dart';
 import '../../core/time_of_day.dart';
 import '../../core/tts_service.dart';
@@ -70,7 +71,7 @@ class _MessageHostState extends ConsumerState<MessageHost> {
     super.dispose();
   }
 
-  bool get _quiet => !MessageHost.canShowAt(widget.router.state.uri.path);
+  bool get _quiet => !MessageHost.canShowAt(widget.router.currentPath);
 
   bool get _awake {
     final state = WidgetsBinding.instance.lifecycleState;

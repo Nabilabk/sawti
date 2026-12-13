@@ -46,7 +46,7 @@ class _MoodCheckInHostState extends ConsumerState<MoodCheckInHost> {
     // (sinon la question partirait pour l'enfant d'avant).
     if (settings.appareilPartage && !ref.read(childChosenProvider)) return;
 
-    final path = widget.router.state.uri.path;
+    final path = widget.router.currentPath;
     if (path != AppRoutes.home) return;
 
     if (!MoodCheckIn.isDue(ref.read(sharedPreferencesProvider), child.id)) {

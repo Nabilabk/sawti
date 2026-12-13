@@ -344,7 +344,7 @@ class _AccessHostState extends ConsumerState<AccessHost> {
 
   void _tick() {
     if (!mounted) return;
-    final path = widget.router.state.uri.path;
+    final path = widget.router.currentPath;
     // Onglet caché, autre fenêtre active, téléphone en veille : on ne
     // compte pas ce temps.
     if (!_foreground) return;

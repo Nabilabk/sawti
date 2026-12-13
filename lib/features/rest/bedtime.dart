@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/router.dart';
 import '../../core/time_of_day.dart';
 import '../settings/settings_provider.dart';
 
@@ -91,7 +92,7 @@ class BedtimeHost extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.listen(bedtimeProvider, (previous, night) {
       if (!night || previous == true) return;
-      final path = router.state.uri.path;
+      final path = router.currentPath;
       if (path == '/' || closedAtBedtime(path)) {
         WidgetsBinding.instance.addPostFrameCallback(
           (_) => router.go(goodNightPath),

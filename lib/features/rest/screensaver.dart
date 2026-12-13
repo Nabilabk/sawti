@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/router.dart';
 import '../settings/settings_provider.dart';
 
 /// Chemins où l'écran de veille ne vient jamais : espace parent, accueil
@@ -83,7 +84,7 @@ class _ScreensaverHostState extends ConsumerState<ScreensaverHost> {
   void _sleep() {
     if (!mounted) return;
     final enabled = ref.read(settingsProvider).ecranVeille;
-    final path = widget.router.state.uri.path;
+    final path = widget.router.currentPath;
     if (!enabled || !screensaverAllowedOn(path)) return _activity();
     setState(() => _showing = true);
   }

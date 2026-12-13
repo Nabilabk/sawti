@@ -753,3 +753,10 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
+
+/// Le chemin de l'écran affiché, sans risque : vide tant que le routeur
+/// n'a encore ouvert aucun écran (tout premier affichage de l'app, où
+/// `router.state` lance « Bad state: No element »).
+extension SafeRouterPath on GoRouter {
+  String get currentPath => routerDelegate.currentConfiguration.uri.path;
+}

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/router.dart';
 import '../settings/settings_provider.dart';
 
 /// Mode verrouillé : plein écran immersif sur les écrans enfant (les barres
@@ -46,10 +47,10 @@ class _ChildLockHostState extends ConsumerState<ChildLockHost> {
     super.dispose();
   }
 
-    void _apply() {
+  void _apply() {
     if (!mounted || kIsWeb) return;
     final locked = ref.read(settingsProvider).modeVerrouille;
-    final path = widget.router.state.uri.path;
+    final path = widget.router.currentPath;
     final immersive = locked && ChildLockHost.isChildSpace(path);
     if (immersive == _immersive) return;
     _immersive = immersive;

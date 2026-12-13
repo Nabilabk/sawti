@@ -47,7 +47,7 @@ class CalmButtonOverlay extends ConsumerWidget {
         ListenableBuilder(
           listenable: router.routerDelegate,
           builder: (context, _) {
-            final path = router.state.uri.path;
+            final path = router.currentPath;
             final visible = _isChildSpace(path);
 
             return PositionedDirectional(

@@ -43,7 +43,7 @@ class _AlertHostState extends ConsumerState<AlertHost> {
   void _check() {
     if (!mounted || _open) return;
     // Seulement dans l'espace parent (jamais devant l'enfant).
-    if (!widget.router.state.uri.path.startsWith(AppRoutes.parent)) return;
+    if (!widget.router.currentPath.startsWith(AppRoutes.parent)) return;
     final alerts = ref.read(unseenAlertsProvider).value ?? const [];
     final fresh = [
       for (final alert in alerts)

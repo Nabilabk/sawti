@@ -70,7 +70,7 @@ class _BadgeHostState extends ConsumerState<BadgeHost> {
 
   void _check() {
     if (!mounted || _current.isNotEmpty) return;
-    if (!BadgeHost.canShowAt(widget.router.state.uri.path)) return;
+    if (!BadgeHost.canShowAt(widget.router.currentPath)) return;
     final child = ref.read(selectedChildProvider);
     final repository = ref.read(badgeRepositoryProvider);
     if (child == null || repository == null) return;
