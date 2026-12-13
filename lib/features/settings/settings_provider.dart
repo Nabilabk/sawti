@@ -178,6 +178,16 @@ class SettingsNotifier extends Notifier<SensorySettings> {
     state = value;
     _save();
   }
+
+  void setCameraMiroir(bool value) {
+    state = state.copyWith(cameraMiroir: value);
+    _save();
+  }
+
+  void setMascotte(Mascotte value) {
+    state = state.copyWith(mascotte: value);
+    _save();
+  }
 }
 
 /// Le provider que tout le reste de l'app va lire.

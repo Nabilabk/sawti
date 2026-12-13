@@ -1,0 +1,32 @@
+{
+  "title": "Mon album",
+  "title_of": "L'album de {}",
+  "open": "Album et badges",
+  "button": "Mon album ({}/{} badges)",
+  "badges": "Mes badges ({} sur {})",
+  "memories": "Mes souvenirs",
+  "new_badge": "Un nouveau badge !",
+  "new_badges": "De nouveaux badges !",
+  "continue": "Continuer",
+  "drawing": "Dessin",
+  "number": "Je connais le nombre {}",
+  "letter": "Je connais la lettre {}",
+  "routine": "Routine finie : {}",
+  "empty": "L'album se remplit tout seul : dessins, phrases, routines…",
+  "no_child": "Pas encore d'album, demande à papa ou maman.",
+  "export": "Album en PDF",
+  "export_period": "Quelle période ?",
+  "period": {
+    "month": "Le dernier mois",
+    "quarter": "Les 3 derniers mois",
+    "all": "Depuis le début"
+  },
+  "export_empty": "Aucun souvenir pendant cette période.",
+  "pdf_period": "Du {} au {}",
+  "pdf_badges": "Badges gagnés : {}",
+  "pdf_shortened": "L'album est très rempli : seuls les souvenirs les plus récents sont dans le PDF.",
+  "parent_new": "{} a gagné un badge !",
+  "parent_see": "Voir l'album",
+  "channel": "Badges",
+  "channel_description": "Quand votre enfant gagne un badge."
+}

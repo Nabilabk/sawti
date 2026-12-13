@@ -7,10 +7,15 @@ import '../../data/models/child.dart';
 import '../../data/models/goal.dart';
 import '../../data/models/mood.dart';
 import '../../data/models/week_summary.dart';
+import '../../data/models/week_stats.dart';
+import '../../data/repositories/badge_repository.dart';
 import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/goals_repository.dart';
+import '../../data/repositories/message_repository.dart';
 import '../../data/repositories/mood_repository.dart';
 import '../../data/repositories/progress_repository.dart';
+import '../../data/repositories/stats_repository.dart';
+import '../../data/seed/badges.dart';
 import '../settings/settings_provider.dart';
 
 /// Les nombres maîtrisés à la fin de chaque semaine, gardés sur l'appareil
@@ -26,7 +31,7 @@ final weekSummaryProvider = Provider<WeekSummary?>((ref) {
   if (child == null || progress == null) return null;
   final moods = ref.watch(moodsProvider).value ?? const <Mood>[];
   final week = WeekSummary.summarizedWeek(DateTime.now());
-  final previous = week.subtract(const Duration(days: 7));
+  final previous = WeekSummary.previousWeek(week);
   final ChildKey key = (parentId: child.parentId, childId: child.id);
   List<Goal> goalsOf(DateTime w) =>
       ref.watch(weekGoalsProvider((child: key, week: w))).value ??
@@ -41,6 +46,12 @@ final weekSummaryProvider = Provider<WeekSummary?>((ref) {
     prefs.setInt(_masteredKey(child.id, week), masteredNow);
   }
 
+  final cards =
+      ref.watch(
+        printedCardsProvider((child: key, period: StatsPeriod.month)),
+      ) ??
+      const <DateTime, int>{};
+
   return WeekSummary.compute(
     week: week,
     progress: progress,
@@ -49,6 +60,10 @@ final weekSummaryProvider = Provider<WeekSummary?>((ref) {
     previousGoals: goalsOf(previous),
     mastered: stored ?? masteredNow,
     previousMastered: prefs.getInt(_masteredKey(child.id, previous)),
+    messages: ref.watch(childMessagesProvider(key)).value ?? const [],
+    badges: ref.watch(childBadgesProvider).value ?? const [],
+    cards: cards[week] ?? 0,
+    previousCards: cards[previous] ?? 0,
   );
 });
 
@@ -101,7 +116,11 @@ class WeekSummaryCard extends ConsumerWidget {
           if (summary.isEmpty)
             Text('summary.empty'.tr(args: [child.firstName]), style: muted)
           else ...[
-            for (final sentence in summarySentences(summary, child.firstName))
+            for (final sentence in summarySentences(
+              summary,
+              child.firstName,
+              context.locale.languageCode,
+            ))
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(sentence, style: ParentTheme.body(15)),
@@ -130,6 +149,18 @@ class WeekSummaryCard extends ConsumerWidget {
                             ? 'summary.no_goals'.tr()
                             : '${summary.goalsReached.value}/${summary.goalsTotal}',
                       ),
+                      // Montrés seulement quand ils servent : tous les
+                      // parents n'envoient pas de messages chaque semaine.
+                      if (_used(summary.messages))
+                        (
+                          'summary.messages',
+                          summary.messages,
+                          summary.messageCount.label,
+                        ),
+                      if (_used(summary.badges))
+                        ('summary.badges', summary.badges, null),
+                      if (_used(summary.cards))
+                        ('summary.cards', summary.cards, null),
                     ])
                       SizedBox(
                         width: width,
@@ -171,9 +202,21 @@ class WeekSummaryCard extends ConsumerWidget {
   }
 }
 
+/// Quelque chose cette semaine-là ou la semaine d'avant.
+bool _used(SummaryIndicator indicator) =>
+    indicator.value > 0 || (indicator.previous ?? 0) > 0;
+
 /// Les phrases du résumé, dans la langue de l'app (« La semaine dernière,
 /// Mango a terminé 12 routines, 3 de plus que la semaine d'avant. »).
-List<String> summarySentences(WeekSummary summary, String name) {
+List<String> summarySentences(
+  WeekSummary summary,
+  String name,
+  String language,
+) {
+  final badgeNames = [
+    for (final id in summary.badgeIds)
+      if (badgeById(id) case final badge?) badge.name(language),
+  ];
   return [
     'summary.sentence.routines'.tr(
       namedArgs: {
@@ -189,6 +232,18 @@ List<String> summarySentences(WeekSummary summary, String name) {
         'games': '${summary.games.value}',
       },
     ),
+    if (summary.messages.value > 0)
+      'summary.sentence.messages'.tr(
+        namedArgs: {
+          'name': name,
+          'messages': summary.messageCount.label,
+          'replies': '${summary.messageCount.replied}',
+        },
+      ),
+    if (badgeNames.isNotEmpty)
+      'summary.sentence.badges'.tr(
+        args: [badgeNames.join(language == 'ar' ? '، ' : ', ')],
+      ),
   ];
 }
 

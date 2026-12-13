@@ -170,7 +170,10 @@
     "idea_question": "Que dessiner aujourd'hui ?",
     "idea_auto": "Laisser l'app choisir chaque jour",
     "idea_saved": "Idée du jour enregistrée.",
-    "therapist_hint": "Les dessins de l'enfant"
+    "therapist_hint": "Les dessins de l'enfant",
+    "off_fridge": "Enlevé du frigo par {}",
+    "put_back": "Remettre sur le frigo",
+    "put_back_done": "Le dessin est de nouveau sur le frigo."
   },
   "free_hint": "Une feuille, tes crayons et tes tampons.",
   "coloring_hint": "10 images à colorier, avec ou sans numéros.",
@@ -203,5 +206,6 @@
     "animals": "Animaux",
     "home": "Maison",
     "nature": "Nature"
-  }
+  },
+  "take_off": "Enlever du frigo"
 }

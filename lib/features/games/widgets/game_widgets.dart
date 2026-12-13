@@ -6,6 +6,9 @@ import '../../boards/train_page.dart';
 import '../../counting/train_widgets.dart';
 import '../../settings/settings_provider.dart';
 import '../game_finish.dart';
+import '../guide/game_guide.dart';
+
+export '../guide/game_guide.dart' show GuideDemo, globalRectOf;
 
 /// Barre du haut d'une partie : bouton pause, rail où avance une locomotive
 /// et, si [onListen] est donné, bouton haut-parleur pour réécouter la
@@ -64,12 +67,21 @@ class GameStage extends StatelessWidget {
     required this.language,
     required this.child,
     this.hint,
+    this.guide,
+    this.guideFirstDelay = const Duration(milliseconds: 900),
   });
+
+  /// Attente avant la première démonstration de la mascotte.
+  final Duration guideFirstDelay;
 
   final double progress;
   final VoidCallback onPause;
   final VoidCallback onListen;
   final String instruction;
+
+  /// Ce que la main de la mascotte montre (voir [GameGuide]) ; `null` :
+  /// pas de démonstration.
+  final GuideDemo? Function()? guide;
 
   /// Un petit message sous la consigne (« Essaie encore une fois ! »).
   final String? hint;
@@ -123,7 +135,7 @@ class GameStage extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            const CountingMascot(size: 64),
+                            GuideMascot(size: 64, onTap: onListen),
                             const SizedBox(width: 10),
                             Flexible(
                               child: SpeechBubble(
@@ -141,7 +153,19 @@ class GameStage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Expanded(child: SafeArea(top: false, child: child)),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: switch (guide) {
+                final demo? => GameGuide(
+                  demo: demo,
+                  firstDelay: guideFirstDelay,
+                  child: child,
+                ),
+                null => child,
+              },
+            ),
+          ),
         ],
       ),
     );
@@ -231,7 +255,7 @@ class GameEndView extends ConsumerWidget {
             // Écran bas : la place va au score et aux boutons.
             if (celebration == null &&
                 MediaQuery.sizeOf(context).height >= TrainPage.shortHeight) ...[
-              const CountingMascot(size: 110, hop: true),
+              const GuideMascot(size: 110, hop: true),
               const SizedBox(height: 16),
             ],
             Semantics(

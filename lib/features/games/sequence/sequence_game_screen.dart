@@ -88,6 +88,28 @@ class _SequenceGameScreenState extends ConsumerState<SequenceGameScreen> {
   SequenceRound get _current => widget.rounds[_round];
   String get _language => widget.strings.language;
 
+  /// Cases et images, pour que la mascotte montre le geste.
+  final Map<String, GlobalKey> _keys = {};
+  GlobalKey _keyOf(String id) => _keys.putIfAbsent(id, GlobalKey.new);
+
+  /// La main de la mascotte glisse la bonne image dans la première case
+  /// vide.
+  GuideDemo? _guide() {
+    if (_done || _result != null) return null;
+    final steps = _current.steps;
+    for (var slot = 0; slot < steps.length; slot++) {
+      if (_filled.contains(slot)) continue;
+      for (var step = 0; step < steps.length; step++) {
+        if (_used.contains(step) || steps[step].id != steps[slot].id) continue;
+        final from = globalRectOf(_keyOf('tray_${_round}_$step'));
+        final to = globalRectOf(_keyOf('slot_${_round}_$slot'));
+        if (from != null && to != null) return GuideDemo.drag(from, to);
+      }
+      return null;
+    }
+    return null;
+  }
+
   String get _instruction => _current.sentence != null
       ? widget.strings.get('words.instruction')
       : widget.strings.get(
@@ -277,6 +299,7 @@ class _SequenceGameScreenState extends ConsumerState<SequenceGameScreen> {
       onListen: _speakInstruction,
       instruction: _instruction,
       language: _language,
+      guide: _guide,
       // Arabe : la case 1 est à droite.
       child: Directionality(
         textDirection: _language == 'ar'
@@ -318,6 +341,7 @@ class _SequenceGameScreenState extends ConsumerState<SequenceGameScreen> {
             for (var slot = 0; slot < count; slot++)
               _Slot(
                 key: ValueKey('slot_${_round}_$slot'),
+                guideKey: _keyOf('slot_${_round}_$slot'),
                 number: slot + 1,
                 size: fit.size,
                 step: _filled.contains(slot) ? _current.steps[slot] : null,
@@ -346,6 +370,7 @@ class _SequenceGameScreenState extends ConsumerState<SequenceGameScreen> {
               else
                 _TrayPicture(
                   key: ValueKey('tray_${_round}_$step'),
+                  guideKey: _keyOf('tray_${_round}_$step'),
                   step: step,
                   pictogram: _current.steps[step],
                   word: _current.words?[step],
@@ -403,9 +428,13 @@ class _Slot extends ConsumerWidget {
     required this.reading,
     required this.onDrop,
     required this.onTap,
+    required this.guideKey,
     this.word,
     this.roleColor,
   });
+
+  /// Pour que la mascotte sache où est la case.
+  final GlobalKey guideKey;
 
   final int number;
   final double size;
@@ -445,6 +474,7 @@ class _Slot extends ConsumerWidget {
               scale: reading ? 1.06 : 1,
               duration: settings.duration(const Duration(milliseconds: 250)),
               child: AnimatedContainer(
+                key: guideKey,
                 duration: settings.duration(const Duration(milliseconds: 250)),
                 width: size,
                 height: size,
@@ -536,8 +566,12 @@ class _TrayPicture extends ConsumerStatefulWidget {
     required this.size,
     required this.selected,
     required this.onTap,
+    required this.guideKey,
     this.word,
   });
+
+  /// Pour que la mascotte sache où est l'image.
+  final GlobalKey guideKey;
 
   final int step;
   final Pictogram pictogram;
@@ -623,7 +657,7 @@ class _TrayPictureState extends ConsumerState<_TrayPicture>
             onDragEnd: _onDragEnd,
             feedback: Material(color: Colors.transparent, child: card),
             childWhenDragging: Opacity(opacity: 0.25, child: card),
-            child: card,
+            child: KeyedSubtree(key: widget.guideKey, child: card),
           ),
         ),
       ),

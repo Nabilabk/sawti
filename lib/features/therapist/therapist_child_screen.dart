@@ -17,6 +17,7 @@ import '../../data/repositories/progress_repository.dart';
 import '../../data/repositories/stats_repository.dart';
 import '../../data/repositories/therapist_repository.dart';
 import '../goals/goals_screen.dart';
+import '../messages/messages_screen.dart';
 import '../notes/notes_screen.dart';
 import '../drawing/drawing_gallery.dart';
 import '../progress/csv_export.dart';
@@ -145,6 +146,17 @@ class TherapistChildScreen extends ConsumerWidget {
                 highlight: unread > 0,
                 badge: unread,
                 onTap: () => openNotes(context, key, child.firstName),
+              ),
+              _ActionTile(
+                icon: Icons.mark_chat_unread_outlined,
+                title: 'messages.open'.tr(),
+                subtitle: 'messages.therapist_hint'.tr(),
+                onTap: () => openMessages(
+                  context,
+                  key,
+                  childName: child.firstName,
+                  language: child.language,
+                ),
               ),
               _ActionTile(
                 icon: Icons.flag_outlined,

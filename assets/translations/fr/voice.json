@@ -12,5 +12,28 @@
   "saved": "Voix enregistrée.",
   "permission": "Autorisez le micro dans les réglages du téléphone pour enregistrer votre voix.",
   "record_error": "Impossible d'enregistrer. Réessayez.",
-  "save_error": "La voix n'a pas pu être enregistrée. Réessayez."
+  "save_error": "La voix n'a pas pu être enregistrée. Réessayez.",
+  "add": {
+    "hint": "Dites un ou plusieurs mots : « pomme, banane, lait ».",
+    "hint_one": "Dites le mot du pictogramme.",
+    "french": "Français",
+    "arabic": "Arabe",
+    "tap": "Touchez le micro et parlez",
+    "listening": "Je vous écoute…",
+    "words": "Mots, séparés par des virgules",
+    "word": "Mot",
+    "several": "Plusieurs mots à la suite",
+    "several_hint": "Désactivez pour un nom composé, comme « petit déjeuner ».",
+    "unavailable": "Le micro ou la reconnaissance vocale n'est pas disponible. Vous pouvez écrire les mots.",
+    "nothing": "Je n'ai rien entendu. Réessayez ou écrivez les mots.",
+    "not_found": "Aucune image pour ce mot. Essayez un mot plus simple.",
+    "already": "Ce mot est déjà dans ses pictogrammes.",
+    "add_one": "Ajouter",
+    "add_all": "Tout ajouter ({})",
+    "done": "Ajouté",
+    "remove": "Enlever ce mot",
+    "added": "Pictogrammes ajoutés : {}",
+    "incomplete": "Complétez le mot en français et en arabe.",
+    "retry": "Réessayer"
+  }
 }

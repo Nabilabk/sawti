@@ -130,6 +130,16 @@ class DrawingRepository {
     ]);
   }
 
+  /// L'enfant enlève son dessin du frigo ([onFridge] faux), ou le parent
+  /// l'y remet. Le dessin n'est jamais supprimé ainsi.
+  Future<void> setOnFridge(String childId, String drawingId, bool onFridge) {
+    return _sync.write([
+      WriteOp.update(_drawings(childId).doc(drawingId).path, {
+        'horsFrigo': !onFridge,
+      }),
+    ]);
+  }
+
   /// Le parent réagit : [reaction] (une de [Drawing.reactions], ou vide
   /// pour retirer) et, s'il veut, un mot avec sa voix ([voice] :
   /// `data:audio/...`, vide pour garder celle d'avant).

@@ -19,12 +19,17 @@ import '../../core/widgets/empty_state.dart';
 /// pictogramme choisi, ou `null`.
 ///
 /// - [first] : catégories montrées en premier ;
-/// - [newCategory] : catégorie proposée pour une nouvelle image.
+/// - [newCategory] : catégorie proposée pour une nouvelle image ;
+/// - [pictograms] : la liste à proposer (par défaut, ceux de l'enfant actif
+///   et de l'app) ;
+/// - [allowNew] : montrer « Nouvelle image ».
 Future<Pictogram?> showPictogramPicker(
   BuildContext context, {
   String? title,
   List<String> first = const [],
   String? newCategory,
+  List<Pictogram>? pictograms,
+  bool allowNew = true,
 }) {
   return showModalBottomSheet<Pictogram>(
     context: context,
@@ -34,6 +39,8 @@ Future<Pictogram?> showPictogramPicker(
       title: title,
       first: first,
       newCategory: newCategory ?? first.firstOrNull ?? addableCategories.first,
+      pictograms: pictograms,
+      allowNew: allowNew,
     ),
   );
 }
@@ -44,11 +51,17 @@ class PictogramPicker extends ConsumerStatefulWidget {
     required this.newCategory,
     this.title,
     this.first = const [],
+    this.pictograms,
+    this.allowNew = true,
   });
 
   final String? title;
   final List<String> first;
   final String newCategory;
+
+  /// Pictogrammes proposés ; `null` : ceux de l'enfant actif et de l'app.
+  final List<Pictogram>? pictograms;
+  final bool allowNew;
 
   @override
   ConsumerState<PictogramPicker> createState() => _PictogramPickerState();
@@ -72,7 +85,7 @@ class _PictogramPickerState extends ConsumerState<PictogramPicker> {
     final arabic = context.locale.languageCode == 'ar';
     final custom = ref.watch(categoriesProvider).value ?? const [];
     final groups = groupByCategory(
-      ref.watch(allPictogramsProvider),
+      widget.pictograms ?? ref.watch(allPictogramsProvider),
       custom,
       first: widget.first,
     );
@@ -102,14 +115,15 @@ class _PictogramPickerState extends ConsumerState<PictogramPicker> {
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              child: FilledButton.icon(
-                onPressed: _new,
-                icon: const Icon(Icons.add_photo_alternate_outlined),
-                label: Text('categories.new_picture'.tr()),
+            if (widget.allowNew)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                child: FilledButton.icon(
+                  onPressed: _new,
+                  icon: const Icon(Icons.add_photo_alternate_outlined),
+                  label: Text('categories.new_picture'.tr()),
+                ),
               ),
-            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
               child: TextField(

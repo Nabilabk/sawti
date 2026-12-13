@@ -1,7 +1,9 @@
 import '../repositories/progress_repository.dart';
+import 'badge.dart';
 import 'goal.dart';
 import 'mood.dart';
 import 'progress.dart';
+import 'visual_message.dart';
 
 /// Un chiffre du résumé et celui de la semaine d'avant (`null` : pas de
 /// comparaison possible, par exemple les nombres maîtrisés la première
@@ -32,6 +34,11 @@ class WeekSummary {
     required this.goalsReached,
     required this.goalsTotal,
     required this.topMood,
+    this.messages = const SummaryIndicator(0),
+    this.messageCount = const MessageCount(),
+    this.badges = const SummaryIndicator(0),
+    this.badgeIds = const [],
+    this.cards = const SummaryIndicator(0),
   });
 
   /// Le lundi de la semaine résumée.
@@ -50,24 +57,49 @@ class WeekSummary {
   /// sans humeur dans la semaine.
   final String? topMood;
 
+  /// Messages en images envoyés à l'enfant, et le détail de la semaine
+  /// (réponses, compte complet ou non).
+  final SummaryIndicator messages;
+  final MessageCount messageCount;
+
+  /// Badges de « Mon album » gagnés, et leurs ids du premier au dernier.
+  final SummaryIndicator badges;
+  final List<String> badgeIds;
+
+  /// Cartes imprimées par le parent.
+  final SummaryIndicator cards;
+
   /// Rien de fait dans la semaine : la carte invite à revenir plus tard.
   bool get isEmpty =>
       routines.value == 0 &&
       sentences.value == 0 &&
       games.value == 0 &&
       stars.value == 0 &&
+      messages.value == 0 &&
+      badges.value == 0 &&
+      cards.value == 0 &&
       topMood == null;
 
   /// La semaine résumée le [today] : la dernière semaine terminée (celle
   /// qui finit le dimanche d'avant). Change chaque lundi.
   static DateTime summarizedWeek(DateTime today) =>
-      weekStart(today).subtract(const Duration(days: 7));
+      _addDays(weekStart(today), -7);
+
+  /// Au jour près, même quand l'heure change pendant la semaine (une durée
+  /// de 7 x 24 h tomberait alors à 23 h la veille).
+  static DateTime _addDays(DateTime day, int days) =>
+      DateTime(day.year, day.month, day.day + days);
+
+  /// Le lundi d'avant [week].
+  static DateTime previousWeek(DateTime week) => _addDays(week, -7);
 
   /// Le résumé de la semaine qui commence le lundi [week].
   ///
   /// [goals] et [previousGoals] : les objectifs des deux semaines ;
   /// [mastered] et [previousMastered] : les nombres maîtrisés gardés à la
-  /// fin de chaque semaine.
+  /// fin de chaque semaine ; [messages] : du plus récent au plus ancien,
+  /// [messageLimit] au plus ; [cards] et [previousCards] : les cartes
+  /// imprimées pendant chaque semaine.
   factory WeekSummary.compute({
     required DateTime week,
     required List<Progress> progress,
@@ -76,10 +108,15 @@ class WeekSummary {
     required List<Goal> previousGoals,
     required int mastered,
     int? previousMastered,
+    List<VisualMessage> messages = const [],
+    int messageLimit = VisualMessage.historyLimit,
+    List<ChildBadge> badges = const [],
+    int cards = 0,
+    int previousCards = 0,
   }) {
-    final previous = week.subtract(const Duration(days: 7));
+    final previous = previousWeek(week);
     List<Progress> during(DateTime start) {
-      final end = start.add(const Duration(days: 7));
+      final end = _addDays(start, 7);
       return [
         for (final p in progress)
           if (!p.date.isBefore(start) && p.date.isBefore(end)) p,
@@ -90,6 +127,22 @@ class WeekSummary {
     final before = during(previous);
     SummaryIndicator count(bool Function(Progress) test) =>
         SummaryIndicator(now.where(test).length, before.where(test).length);
+
+    MessageCount sentDuring(DateTime start) => MessageCount.between(
+      messages,
+      start,
+      _addDays(start, 7),
+      limit: messageLimit,
+    );
+    final sent = sentDuring(week);
+    final sentBefore = sentDuring(previous);
+    List<ChildBadge> earnedDuring(DateTime start) => [
+      for (final badge in badges)
+        if (!badge.earnedAt.isBefore(start) &&
+            badge.earnedAt.isBefore(_addDays(start, 7)))
+          badge,
+    ]..sort((a, b) => a.earnedAt.compareTo(b.earnedAt));
+    final earned = earnedDuring(week);
 
     return WeekSummary(
       week: week,
@@ -107,6 +160,15 @@ class WeekSummary {
       ),
       goalsTotal: goals.length,
       topMood: mostFrequentMood(moods, week),
+      // Un compte coupé ne se compare pas.
+      messages: SummaryIndicator(
+        sent.sent,
+        sentBefore.complete ? sentBefore.sent : null,
+      ),
+      messageCount: sent,
+      badges: SummaryIndicator(earned.length, earnedDuring(previous).length),
+      badgeIds: [for (final badge in earned) badge.id],
+      cards: SummaryIndicator(cards, previousCards),
     );
   }
 
@@ -114,7 +176,7 @@ class WeekSummary {
   /// récente l'emporte.
   static String? mostFrequentMood(List<Mood> moods, DateTime week) {
     final first = Mood.dateKey(week);
-    final last = Mood.dateKey(week.add(const Duration(days: 6)));
+    final last = Mood.dateKey(_addDays(week, 6));
     final counts = <String, int>{};
     final lastSeen = <String, String>{};
     for (final mood in moods) {

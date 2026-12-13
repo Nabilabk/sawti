@@ -125,5 +125,6 @@
     "joinHelp": "Saisissez le code à 6 chiffres créé par l'autre parent (« Parents » → « Inviter l'autre parent »). Il est valable 48 h.",
     "joinButton": "Rejoindre",
     "joined": "{} est maintenant dans votre espace parent."
-  }
+  },
+  "tabVoice": "Voix"
 }

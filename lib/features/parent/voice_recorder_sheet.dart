@@ -116,7 +116,10 @@ class _VoiceRecorderSheetState extends ConsumerState<VoiceRecorderSheet> {
 
   Future<void> _start() async {
     setState(() => _error = null);
-    if (!await _recorder.hasPermission()) {
+    final allowed = await _recorder.hasPermission();
+    // La feuille a pu être fermée pendant chaque attente : on s'arrête.
+    if (!mounted) return;
+    if (!allowed) {
       setState(() => _error = 'voice.permission'.tr());
       return;
     }
@@ -125,6 +128,7 @@ class _VoiceRecorderSheetState extends ConsumerState<VoiceRecorderSheet> {
         ? ''
         : '${(await getTemporaryDirectory()).path}/'
               'sawti_record_${DateTime.now().millisecondsSinceEpoch}.m4a';
+    if (!mounted) return;
     try {
       await _recorder.start(
         RecordConfig(
@@ -137,14 +141,20 @@ class _VoiceRecorderSheetState extends ConsumerState<VoiceRecorderSheet> {
       );
     } catch (error) {
       debugPrint('Enregistrement impossible : $error');
-      setState(() => _error = 'voice.record_error'.tr());
+      if (mounted) setState(() => _error = 'voice.record_error'.tr());
       return;
     }
+    if (!mounted) return;
     setState(() {
       _step = _Step.recording;
       _elapsed = Duration.zero;
     });
+    _ticker?.cancel();
     _ticker = Timer.periodic(const Duration(milliseconds: 100), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
       setState(() => _elapsed += const Duration(milliseconds: 100));
       if (_elapsed >= widget.maxDuration) _stop();
     });
@@ -152,6 +162,7 @@ class _VoiceRecorderSheetState extends ConsumerState<VoiceRecorderSheet> {
 
   Future<void> _stop() async {
     _ticker?.cancel();
+    _ticker = null;
     final path = await _recorder.stop();
     if (!mounted) return;
     setState(() {

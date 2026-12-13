@@ -15,6 +15,7 @@
   "greeting": "Salutations",
   "no_pictograms": "Pas encore de pictogramme, demande à papa ou maman.",
   "categories": {
+    "messages": "Messages",
     "routine": "Routine",
     "émotions": "Émotions",
     "lieux": "Lieux",

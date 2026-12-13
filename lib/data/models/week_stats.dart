@@ -41,6 +41,7 @@ class EmotionStats {
 /// jours:    { "0": { etoiles, routines, parties, histoires }, ... "6" }
 /// niveaux:  { "emotions": { "1": { parties, score } } }
 /// emotions: { "content": { trouves, rates } }
+/// cartes:   cartes imprimées par le parent
 /// ```
 class WeekStats {
   WeekStats({
@@ -51,6 +52,7 @@ class WeekStats {
     List<int>? storiesPerDay,
     this.levels = const {},
     this.emotions = const {},
+    this.printedCards = 0,
   }) : starsPerDay = starsPerDay ?? List.filled(7, 0),
        routinesPerDay = routinesPerDay ?? List.filled(7, 0),
        gamesPerDay = gamesPerDay ?? List.filled(7, 0),
@@ -68,6 +70,9 @@ class WeekStats {
 
   /// Émotion → trouvée / ratée (jeu des émotions).
   final Map<String, EmotionStats> emotions;
+
+  /// Cartes imprimées par le parent (« Imprimer mes pictogrammes »).
+  final int printedCards;
 
   int get stars => _sum(starsPerDay);
   int get routines => _sum(routinesPerDay);
@@ -177,6 +182,7 @@ class WeekStats {
                 missed: _int(value['rates']),
               ),
       },
+      printedCards: _int(map['cartes']),
     );
   }
 
@@ -202,6 +208,7 @@ class WeekStats {
         for (final MapEntry(:key, :value) in emotions.entries)
           key: {'trouves': value.found, 'rates': value.missed},
       },
+      if (printedCards > 0) 'cartes': printedCards,
     };
   }
 

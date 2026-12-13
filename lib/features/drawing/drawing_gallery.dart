@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
@@ -19,6 +21,7 @@ import '../../data/repositories/progress_repository.dart';
 import '../parent/space/parent_space_widgets.dart';
 import '../parent/voice_recorder_sheet.dart';
 import 'drawing_print.dart' deferred as drawing_print;
+import '../settings/settings_provider.dart';
 import 'coloring_pages.dart';
 import 'drawing_tools.dart';
 import '../../core/widgets/empty_state.dart';
@@ -47,7 +50,10 @@ enum _Filter { all, drawings, coloring, favorites }
 
 /// « Mon frigo », côté enfant : ses dessins aimantés comme sur un frigo,
 /// avec leur cadre, son étoile et la réaction de ses parents. Un appui
-/// montre le dessin en grand. L'enfant ne peut rien supprimer.
+/// montre le dessin en grand. L'enfant peut enlever un dessin du frigo :
+/// l'aimant saute, le dessin bascule et tombe (sans animation si le
+/// parent les a coupées). Rien n'est supprimé : le parent le voit
+/// toujours et peut le remettre.
 class ChildGalleryScreen extends ConsumerStatefulWidget {
   const ChildGalleryScreen({super.key});
 
@@ -55,8 +61,57 @@ class ChildGalleryScreen extends ConsumerStatefulWidget {
   ConsumerState<ChildGalleryScreen> createState() => _ChildGalleryState();
 }
 
-class _ChildGalleryState extends ConsumerState<ChildGalleryScreen> {
+class _ChildGalleryState extends ConsumerState<ChildGalleryScreen>
+    with SingleTickerProviderStateMixin {
   _Filter _filter = _Filter.all;
+
+  /// Le dessin qui tombe du frigo, et ceux déjà tombés (cachés tout de
+  /// suite, sans attendre la base).
+  late final AnimationController _fall = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1300),
+  );
+  String? _leaving;
+  final Set<String> _gone = {};
+
+  @override
+  void dispose() {
+    _fall.dispose();
+    super.dispose();
+  }
+
+  void _open(Drawing drawing) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => _ChildViewer(id: drawing.id)),
+    );
+  }
+
+  /// L'enfant touche l'aimant : le dessin tombe du frigo. Le parent le
+  /// voit toujours et peut le remettre.
+  Future<void> _takeOff(Drawing drawing) async {
+    final child = ref.read(selectedChildProvider);
+    if (child == null || _leaving != null) return;
+    // Enregistré d'abord : même si l'enfant quitte pendant la chute.
+    unawaited(
+      ref
+          .read(drawingRepositoryProvider)
+          ?.setOnFridge(child.id, drawing.id, false),
+    );
+    final animate =
+        ref.read(settingsProvider).animationsActives &&
+        !MediaQuery.disableAnimationsOf(context);
+    if (!animate) {
+      setState(() => _gone.add(drawing.id));
+      return;
+    }
+    setState(() => _leaving = drawing.id);
+    await _fall.forward(from: 0).orCancel.catchError((_) {});
+    if (!mounted) return;
+    setState(() {
+      _gone.add(drawing.id);
+      _leaving = null;
+    });
+  }
 
   static const _magnets = [
     Color(0xFFE57373),
@@ -68,7 +123,10 @@ class _ChildGalleryState extends ConsumerState<ChildGalleryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final all = ref.watch(drawingsProvider).value ?? const <Drawing>[];
+    final all = [
+      for (final d in ref.watch(drawingsProvider).value ?? const <Drawing>[])
+        if (!_gone.contains(d.id) && (!d.offFridge || d.id == _leaving)) d,
+    ];
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final shown = [
@@ -171,90 +229,149 @@ class _ChildGalleryState extends ConsumerState<ChildGalleryScreen> {
                       itemBuilder: (context, i) {
                         final drawing = shown[i];
                         final words = drawing.text(context.locale.languageCode);
+                        final leaving = drawing.id == _leaving;
+                        Widget paper(double t) {
+                          // t : 0 = sur le frigo, 1 = tombé. L'aimant
+                          // saute d'abord, puis le dessin bascule et tombe.
+                          final lift = Curves.easeOut.transform(
+                            (t / 0.3).clamp(0.0, 1.0),
+                          );
+                          final drop = Curves.easeIn.transform(
+                            ((t - 0.2) / 0.8).clamp(0.0, 1.0),
+                          );
+                          final fade = 1 - ((drop - 0.6) / 0.4).clamp(0.0, 1.0);
+                          return Opacity(
+                            opacity: fade,
+                            child: Transform.translate(
+                              offset: Offset(0, 640 * drop * drop),
+                              child: Transform.rotate(
+                                // Le dessin pivote autour d'un coin en
+                                // tombant ; sur le frigo, il garde sa
+                                // petite inclinaison.
+                                alignment: Alignment.topLeft,
+                                angle: 0.7 * drop,
+                                child: Transform.rotate(
+                                  angle: _tilts[i % _tilts.length],
+                                  child: Stack(
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      // Le dessin commence un peu plus bas :
+                                      // l'aimant reste dans la case, donc on
+                                      // peut le toucher en entier.
+                                      Positioned.fill(
+                                        top: 18,
+                                        child: FramedDrawing(
+                                          image: drawing.image,
+                                          frame: drawing.frame,
+                                        ),
+                                      ),
+                                      Positioned(
+                                        top: -46 * lift,
+                                        left: 0,
+                                        right: 0,
+                                        height: 40,
+                                        child: Center(
+                                          child: GestureDetector(
+                                            behavior: HitTestBehavior.opaque,
+                                            onTap: leaving
+                                                ? null
+                                                : () => _takeOff(drawing),
+                                            child: SizedBox(
+                                              width: 64,
+                                              height: 40,
+                                              child: Opacity(
+                                                opacity: 1 - lift,
+                                                child: Center(
+                                                  child: Container(
+                                                    width: 24,
+                                                    height: 24,
+                                                    decoration: BoxDecoration(
+                                                      color:
+                                                          _magnets[i %
+                                                              _magnets.length],
+                                                      shape: BoxShape.circle,
+                                                      boxShadow: const [
+                                                        BoxShadow(
+                                                          color: Color(
+                                                            0x40000000,
+                                                          ),
+                                                          blurRadius: 4,
+                                                          offset: Offset(0, 2),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      if (drawing.favorite)
+                                        const PositionedDirectional(
+                                          start: -6,
+                                          top: 30,
+                                          child: _RoundBadge(
+                                            child: Icon(
+                                              Icons.star_rounded,
+                                              size: 20,
+                                              color: DrawingColors.star,
+                                            ),
+                                          ),
+                                        ),
+                                      if (drawing.hasReaction)
+                                        PositionedDirectional(
+                                          end: -6,
+                                          bottom: -8,
+                                          child: _RoundBadge(
+                                            child: Icon(
+                                              drawing.reaction.isEmpty
+                                                  ? Icons
+                                                        .record_voice_over_rounded
+                                                  : reactionIcon(
+                                                      drawing.reaction,
+                                                    ),
+                                              size: 22,
+                                              color: drawing.reaction.isEmpty
+                                                  ? DrawingColors.violet
+                                                  : reactionColor(
+                                                      drawing.reaction,
+                                                    ),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+
                         return Semantics(
                           button: true,
+                          customSemanticsActions: leaving
+                              ? null
+                              : {
+                                  CustomSemanticsAction(
+                                    label: 'drawing.take_off'.tr(),
+                                  ): () => _takeOff(drawing),
+                                },
                           label: [
                             words.isEmpty ? drawingTitle(drawing) : words,
                             if (drawing.hasReaction)
                               'drawing.reaction_from_parents'.tr(),
                           ].join(', '),
                           child: GestureDetector(
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => _ChildViewer(id: drawing.id),
-                              ),
-                            ),
+                            onTap: leaving ? null : () => _open(drawing),
                             child: ExcludeSemantics(
-                              child: Transform.rotate(
-                                angle: _tilts[i % _tilts.length],
-                                child: Stack(
-                                  clipBehavior: Clip.none,
-                                  children: [
-                                    Positioned.fill(
-                                      child: FramedDrawing(
-                                        image: drawing.image,
-                                        frame: drawing.frame,
-                                      ),
-                                    ),
-                                    Positioned(
-                                      top: -10,
-                                      left: 0,
-                                      right: 0,
-                                      child: Center(
-                                        child: Container(
-                                          width: 24,
-                                          height: 24,
-                                          decoration: BoxDecoration(
-                                            color:
-                                                _magnets[i % _magnets.length],
-                                            shape: BoxShape.circle,
-                                            boxShadow: const [
-                                              BoxShadow(
-                                                color: Color(0x40000000),
-                                                blurRadius: 4,
-                                                offset: Offset(0, 2),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    if (drawing.favorite)
-                                      const PositionedDirectional(
-                                        start: -6,
-                                        top: 12,
-                                        child: _RoundBadge(
-                                          child: Icon(
-                                            Icons.star_rounded,
-                                            size: 20,
-                                            color: DrawingColors.star,
-                                          ),
-                                        ),
-                                      ),
-                                    if (drawing.hasReaction)
-                                      PositionedDirectional(
-                                        end: -6,
-                                        bottom: -8,
-                                        child: _RoundBadge(
-                                          child: Icon(
-                                            drawing.reaction.isEmpty
-                                                ? Icons
-                                                      .record_voice_over_rounded
-                                                : reactionIcon(
-                                                    drawing.reaction,
-                                                  ),
-                                            size: 22,
-                                            color: drawing.reaction.isEmpty
-                                                ? DrawingColors.violet
-                                                : reactionColor(
-                                                    drawing.reaction,
-                                                  ),
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ),
+                              child: leaving
+                                  ? AnimatedBuilder(
+                                      animation: _fall,
+                                      builder: (context, _) =>
+                                          paper(_fall.value),
+                                    )
+                                  : paper(0),
                             ),
                           ),
                         );
@@ -508,6 +625,15 @@ class _ParentGalleryState extends ConsumerState<ParentGalleryScreen> {
     }
   }
 
+  /// Remet sur le frigo de l'enfant un dessin qu'il avait enlevé.
+  Future<void> _putBack(Drawing drawing) async {
+    final repository = ref.read(drawingRepositoryProvider);
+    final child = ref.read(selectedChildProvider);
+    if (repository == null || child == null) return;
+    await repository.setOnFridge(child.id, drawing.id, true);
+    if (mounted) _message('drawing.parent.put_back_done'.tr());
+  }
+
   Future<void> _delete(Drawing drawing) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -612,6 +738,17 @@ class _ParentGalleryState extends ConsumerState<ParentGalleryScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            if (featured.offFridge) ...[
+                              ParentChip(
+                                icon: Icons.hide_image_outlined,
+                                label: 'drawing.parent.off_fridge'.tr(
+                                  args: [name],
+                                ),
+                                background: ParentColors.amberSoft,
+                                foreground: ParentColors.amber,
+                              ),
+                              const SizedBox(height: 4),
+                            ],
                             if (featured.shown && !featured.hasReaction)
                               ParentChip(
                                 icon: Icons.favorite_outline,
@@ -658,6 +795,17 @@ class _ParentGalleryState extends ConsumerState<ParentGalleryScreen> {
                       ),
                     ],
                   ),
+                  if (!_readOnly && featured.offFridge) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: () => _putBack(featured),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                      ),
+                      icon: const Icon(Icons.image_outlined),
+                      label: Text('drawing.parent.put_back'.tr()),
+                    ),
+                  ],
                   if (!_readOnly) ...[
                     const SizedBox(height: 12),
                     Text('drawing.parent.react'.tr(args: [name]), style: muted),
@@ -785,6 +933,25 @@ class _ParentGalleryState extends ConsumerState<ParentGalleryScreen> {
                                   ),
                                 ),
                               ),
+                              if (d.offFridge)
+                                PositionedDirectional(
+                                  start: 2,
+                                  top: 2,
+                                  child: Tooltip(
+                                    message: 'drawing.parent.off_fridge'.tr(
+                                      args: [name],
+                                    ),
+                                    child: const CircleAvatar(
+                                      radius: 12,
+                                      backgroundColor: ParentColors.amberSoft,
+                                      child: Icon(
+                                        Icons.hide_image_outlined,
+                                        size: 15,
+                                        color: ParentColors.amber,
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               if (d.hasReaction)
                                 PositionedDirectional(
                                   end: 2,

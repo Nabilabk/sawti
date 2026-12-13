@@ -43,6 +43,9 @@ class ModuleAssetLoader extends AssetLoader {
     'setup',
     'emergency',
     'sleep',
+    'messages',
+    'cards',
+    'album',
   ];
 
   @override

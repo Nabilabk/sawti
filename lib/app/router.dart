@@ -10,6 +10,7 @@ import '../data/models/routine.dart';
 import '../data/models/story.dart';
 import '../features/communication/communication_screen.dart';
 import '../features/games/game_play_screen.dart';
+import '../features/games/game_rules.dart';
 import '../features/games/game_type.dart';
 import '../features/games/games_menu_screen.dart';
 import '../features/home/home_screen.dart';
@@ -42,10 +43,12 @@ import '../features/about/privacy_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/settings/settings_provider.dart';
 import '../features/calm/breathing_screen.dart';
+import '../features/cards/print_cards_screen.dart';
 import '../features/calm/calm_home_screen.dart';
 import '../features/calm/counting_screen.dart';
 import '../features/calm/sounds_screen.dart';
 import '../features/agenda/agenda_parent_screen.dart';
+import '../features/album/album_screen.dart';
 import '../features/agenda/my_week_screen.dart';
 import '../features/counting/counting_parent_screen.dart';
 import '../features/parent/co_parents_screen.dart';
@@ -98,6 +101,9 @@ class AppRoutes {
   /// Une partie de [game] au [level] donnÃ©.
   static String playGame(GameType game, int level) =>
       '/games/${game.id}?level=$level';
+
+  /// Espace « Musique » (le coin musique, à part des jeux).
+  static const String music = '/music';
 
   /// Espace Â« J'apprends Ã  compter Â».
   static const String counting = '/counting';
@@ -234,6 +240,14 @@ class AppRoutes {
   /// Galerie des dessins de l'enfant actif, cÃ´tÃ© parent.
   static const String parentDrawings = '/parent/drawings';
 
+  /// « Mon album » : sous « Mes étoiles », pour suivre le même réglage du
+  /// contrôle parental ; et le même album côté parent.
+  static const String album = '/stars/album';
+  static const String parentAlbum = '/parent/album';
+
+  /// Cartes, routines et tableaux à imprimer.
+  static const String printCards = '/parent/cards';
+
   /// Ã‰cran parent Â« Accueil de l'enfant Â».
   static const String homeLayout = '/parent/home-layout';
 
@@ -335,10 +349,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: ':game',
-                redirect: (context, state) =>
-                    GameType.fromId(state.pathParameters['game'] ?? '') == null
-                    ? AppRoutes.games
-                    : null,
+                redirect: (context, state) => switch (GameType.fromId(
+                  state.pathParameters['game'] ?? '',
+                )) {
+                  null => AppRoutes.games,
+                  // Le coin musique a son propre espace.
+                  GameType.music => AppRoutes.music,
+                  _ => null,
+                },
                 builder: (context, state) => GamePlayScreen(
                   game: GameType.fromId(state.pathParameters['game']!)!,
                   level:
@@ -347,6 +365,15 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ),
               ),
             ],
+          ),
+          GoRoute(
+            path: 'music',
+            // Le niveau de « Répète après moi » est ramené au niveau
+            // débloqué par GamePlayScreen.
+            builder: (context, state) => const GamePlayScreen(
+              game: GameType.music,
+              level: GameRules.maxLevel,
+            ),
           ),
           GoRoute(
             path: 'counting',
@@ -491,6 +518,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'stars',
             builder: (context, state) => const StarsScreen(),
+            routes: [
+              GoRoute(
+                path: 'album',
+                builder: (context, state) => const AlbumScreen(),
+              ),
+            ],
           ),
           GoRoute(
             path: 'calm',
@@ -656,6 +689,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: 'sentences',
                 builder: (context, state) =>
                     const ParentSpace(child: ParentSentencesScreen()),
+              ),
+              GoRoute(
+                path: 'album',
+                builder: (context, state) =>
+                    const ParentSpace(child: AlbumScreen(parent: true)),
+              ),
+              GoRoute(
+                path: 'cards',
+                builder: (context, state) =>
+                    const ParentSpace(child: PrintCardsScreen()),
               ),
               GoRoute(
                 path: 'drawings',

@@ -107,5 +107,15 @@
   "scanning_custom_hint": "Temps pendant lequel chaque carte reste allumée, de 0,5 à 10 secondes.",
   "scanning_faster": "Plus rapide",
   "scanning_slower": "Plus lent",
-  "scanning_apply": "Choisir"
+  "scanning_apply": "Choisir",
+  "mirror_camera": "Caméra du « Miroir des émotions »",
+  "mirror_camera_hint": "Le visage est analysé sur l'appareil : aucune image n'est enregistrée ni envoyée. Coupée : l'enfant valide chaque défi par un appui.",
+  "mascot": "Mascotte des jeux",
+  "mascot_hint": "Elle montre à l'enfant quoi faire dans chaque jeu, et refait la démonstration après 10 s sans action.",
+  "mascots": {
+    "chat": "Chat",
+    "ours": "Ours",
+    "lapin": "Lapin",
+    "aucune": "Aucune"
+  }
 }

@@ -26,5 +26,10 @@
   "bestEmotions": "Émotions les mieux reconnues",
   "worstEmotions": "Émotions à travailler",
   "countingTitle": "Compter",
-  "lettersTitle": "Lettres"
+  "lettersTitle": "Lettres",
+  "extrasTitle": "Messages, badges et cartes",
+  "messages": "Messages en images envoyés",
+  "replies": "Réponses de l'enfant",
+  "badges": "Badges gagnés",
+  "cards": "Cartes imprimées"
 }

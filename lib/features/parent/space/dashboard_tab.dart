@@ -11,12 +11,16 @@ import '../../../data/models/child.dart';
 import '../../../data/models/pictogram.dart';
 import '../../../data/models/progress.dart';
 import '../../../data/models/routine.dart';
+import '../../../data/repositories/badge_repository.dart';
 import '../../../data/repositories/child_repository.dart';
+import '../../../data/repositories/message_repository.dart';
 import '../../../data/repositories/notes_repository.dart';
 import '../../../data/repositories/pictogram_repository.dart';
 import '../../../data/repositories/progress_repository.dart';
 import '../../../data/repositories/routine_repository.dart';
+import '../../album/new_badges_card.dart';
 import '../../goals/goals_screen.dart';
+import '../../messages/messages_screen.dart';
 import '../../notes/notes_screen.dart';
 import '../../progress/activity_tile.dart';
 import '../../progress/csv_export.dart';
@@ -150,6 +154,9 @@ class _ChildDashboard extends ConsumerWidget {
     final stats = ProgressStats.forWeek(all, week);
     final ChildKey key = (parentId: child.parentId, childId: child.id);
     final unread = ref.watch(unreadNotesCountProvider(key));
+    final dataKey = ref.watch(selectedChildKeyProvider) ?? key;
+    final replies = ref.watch(newRepliesCountProvider(dataKey));
+    final newBadges = ref.watch(unseenBadgesProvider).length;
 
     void openTab(ParentTab tab) =>
         ref.read(parentTabProvider.notifier).show(tab);
@@ -158,6 +165,7 @@ class _ChildDashboard extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (child.setup == null) SetupSuggestionCard(child: child),
+        NewBadgesCard(childName: child.firstName),
         WeekSummaryCard(child: child),
         const SizedBox(height: 12),
         _TodayCard(all: all, onOpenRoutines: () => openTab(ParentTab.routines)),
@@ -223,9 +231,25 @@ class _ChildDashboard extends ConsumerWidget {
           ),
           children: [
             _QuickAction(
+              icon: Icons.mark_chat_unread_outlined,
+              label: 'messages.open'.tr(),
+              badge: replies,
+              onTap: () => openMessages(
+                context,
+                dataKey,
+                childName: child.firstName,
+                language: child.language,
+              ),
+            ),
+            _QuickAction(
               icon: Icons.add_photo_alternate_outlined,
               label: 'space.addPictogram'.tr(),
               onTap: () => context.push(AppRoutes.addPictogram),
+            ),
+            _QuickAction(
+              icon: Icons.print_outlined,
+              label: 'cards.open'.tr(),
+              onTap: () => context.push(AppRoutes.printCards),
             ),
             _QuickAction(
               icon: Icons.edit_calendar_outlined,
@@ -241,6 +265,12 @@ class _ChildDashboard extends ConsumerWidget {
               icon: Icons.brush_outlined,
               label: 'drawing.parent.title'.tr(),
               onTap: () => context.push(AppRoutes.parentDrawings),
+            ),
+            _QuickAction(
+              icon: Icons.photo_album_outlined,
+              label: 'album.open'.tr(),
+              badge: newBadges,
+              onTap: () => context.push(AppRoutes.parentAlbum),
             ),
             _QuickAction(
               icon: Icons.local_library_outlined,

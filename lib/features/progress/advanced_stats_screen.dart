@@ -15,7 +15,10 @@ import '../../app/parent_theme.dart';
 import '../../core/pictogram_image.dart';
 import '../../core/widgets/offline_banner.dart';
 import '../../data/models/mood.dart';
+import '../../data/models/visual_message.dart';
 import '../../data/models/week_stats.dart';
+import '../../data/repositories/badge_repository.dart';
+import '../../data/repositories/message_repository.dart';
 import '../../data/repositories/progress_repository.dart';
 import '../../data/repositories/stats_repository.dart';
 import '../games/game_type.dart';
@@ -134,6 +137,8 @@ class _AdvancedStatsScreenState extends ConsumerState<AdvancedStatsScreen> {
                 moods: moodsOfWeek(moods, currentWeek),
                 week: currentWeek,
               ),
+              const SizedBox(height: 12),
+              ExtrasCard(childKey: widget.childKey, period: _period),
               const SizedBox(height: 12),
               ..._gameCards(context, PeriodTotals(list)),
               const SizedBox(height: 12),
@@ -520,6 +525,88 @@ class MoodWeekCard extends StatelessWidget {
               style: ParentTheme.body(13, color: ParentColors.textMuted),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Messages en images, badges gagnés et cartes imprimées pendant la
+/// période. Un tiret tant qu'un chiffre n'est pas connu (hors ligne) :
+/// jamais un faux zéro.
+class ExtrasCard extends ConsumerWidget {
+  const ExtrasCard({super.key, required this.childKey, required this.period});
+
+  final ChildKey childKey;
+  final StatsPeriod period;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final from = period.mondays(weekStart(DateTime.now())).first;
+    // Les dates à venir n'existent pas : la fin est large.
+    final to = DateTime.now().add(const Duration(days: 1));
+    final messages = ref.watch(childMessagesProvider(childKey)).value;
+    final badges = ref.watch(badgesOfChildProvider(childKey)).value;
+    final cards = ref.watch(
+      printedCardsProvider((child: childKey, period: period)),
+    );
+    final count = messages == null
+        ? null
+        : MessageCount.between(
+            messages,
+            from,
+            to,
+            limit: VisualMessage.historyLimit,
+          );
+    final earned = badges?.where((b) => !b.earnedAt.isBefore(from)).length;
+    final printed = cards?.values.fold(0, (a, b) => a + b);
+
+    return ParentCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'stats.extrasTitle'.tr(),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          for (final (icon, label, value) in [
+            (Icons.sms_outlined, 'stats.messages', count?.label),
+            (
+              Icons.reply_rounded,
+              'stats.replies',
+              count == null ? null : '${count.replied}',
+            ),
+            (
+              Icons.workspace_premium_outlined,
+              'stats.badges',
+              earned == null ? null : '$earned',
+            ),
+            (
+              Icons.print_outlined,
+              'stats.cards',
+              printed == null ? null : '$printed',
+            ),
+          ])
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: MergeSemantics(
+                child: Row(
+                  children: [
+                    Icon(icon, size: 20, color: ParentColors.textMuted),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(label.tr(), style: ParentTheme.body(14)),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      value ?? '–',
+                      style: ParentTheme.body(16, weight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );
