@@ -12,6 +12,8 @@ import '../../data/repositories/pictogram_repository.dart';
 import '../../data/repositories/template_repository.dart';
 import '../parent/space/parent_space_widgets.dart';
 import 'share_template_dialog.dart';
+import '../../core/widgets/skeleton.dart';
+import '../../core/widgets/empty_state.dart';
 
 /// Espace parent, « Bibliothèque » : les modèles partagés par les autres
 /// familles, un onglet par sorte, triés par popularité ou par date, 20 par
@@ -278,7 +280,7 @@ class _TemplateListState extends ConsumerState<_TemplateList>
     if (_loading && _items.isEmpty) {
       status = const Padding(
         padding: EdgeInsets.all(32),
-        child: Center(child: CircularProgressIndicator()),
+        child: SkeletonList(),
       );
     } else if (_failed) {
       status = Padding(
@@ -300,13 +302,9 @@ class _TemplateListState extends ConsumerState<_TemplateList>
         ),
       );
     } else if (_items.isEmpty) {
-      status = Padding(
-        padding: const EdgeInsets.all(32),
-        child: Text(
-          'library.empty'.tr(),
-          textAlign: TextAlign.center,
-          style: muted,
-        ),
+      status = EmptyState(
+        message: 'library.empty'.tr(),
+        icon: Icons.local_library_rounded,
       );
     } else if (_hasMore) {
       status = Padding(

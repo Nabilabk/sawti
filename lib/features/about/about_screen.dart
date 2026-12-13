@@ -5,6 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../app/router.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_logo.dart';
 
 /// « À propos » : version, équipe, attribution ARASAAC, confidentialité.
 class AboutScreen extends StatelessWidget {
@@ -24,14 +25,15 @@ class AboutScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Sawti', style: textTheme.titleLarge),
+                  const AppLogo(size: 56, withName: true),
                   const SizedBox(height: 8),
                   FutureBuilder<PackageInfo>(
                     future: PackageInfo.fromPlatform(),
                     builder: (context, snapshot) {
                       final info = snapshot.data;
-                      final version =
-                          info == null ? '' : '${info.version} (${info.buildNumber})';
+                      final version = info == null
+                          ? ''
+                          : '${info.version} (${info.buildNumber})';
                       return Text('${'about.version'.tr()} : $version');
                     },
                   ),
@@ -54,8 +56,10 @@ class AboutScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('about.arasaac_title'.tr(),
-                      style: textTheme.titleMedium),
+                  Text(
+                    'about.arasaac_title'.tr(),
+                    style: textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 8),
                   Text('about.arasaac_text'.tr()),
                 ],

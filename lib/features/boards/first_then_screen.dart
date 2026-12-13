@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/scanning.dart';
 import '../../core/pictogram_image.dart';
 import '../../core/tts_service.dart';
 import '../../core/voice_player.dart';
@@ -207,33 +208,37 @@ class _FirstThenScreenState extends ConsumerState<FirstThenScreen> {
                 padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 96, 12),
                 children: [
                   for (final b in boards) ...[
-                    Material(
-                      color: b.id == board.id
-                          ? TrainColors.violetPale
-                          : Colors.white,
-                      shape: const StadiumBorder(),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: () => _reset(b.id),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          child: Row(
-                            children: [
-                              SizedBox.square(
-                                dimension: 38,
-                                child: PictogramImage(byId[b.firstId]!.image),
-                              ),
-                              const Icon(
-                                Icons.arrow_forward_rounded,
-                                size: 18,
-                                color: TrainColors.violet,
-                              ),
-                              for (final p in rewardsOf(b))
+                    ScanTarget(
+                      onSelect: () => _reset(b.id),
+                      radius: 999,
+                      child: Material(
+                        color: b.id == board.id
+                            ? TrainColors.violetPale
+                            : Colors.white,
+                        shape: const StadiumBorder(),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () => _reset(b.id),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            child: Row(
+                              children: [
                                 SizedBox.square(
                                   dimension: 38,
-                                  child: PictogramImage(p.image),
+                                  child: PictogramImage(byId[b.firstId]!.image),
                                 ),
-                            ],
+                                const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 18,
+                                  color: TrainColors.violet,
+                                ),
+                                for (final p in rewardsOf(b))
+                                  SizedBox.square(
+                                    dimension: 38,
+                                    child: PictogramImage(p.image),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                       ),

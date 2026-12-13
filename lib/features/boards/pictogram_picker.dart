@@ -11,6 +11,7 @@ import '../../data/repositories/category_repository.dart';
 import '../../data/sentence_words.dart';
 import '../communication/sentence_state.dart';
 import '../parent/category_widgets.dart';
+import '../../core/widgets/empty_state.dart';
 
 /// Choisir un pictogramme (côté parent) : ceux de l'enfant et de l'app,
 /// rangés par catégorie, ou une **nouvelle image** (photo ou recherche
@@ -139,7 +140,10 @@ class _PictogramPickerState extends ConsumerState<PictogramPicker> {
               ),
             Expanded(
               child: shown.isEmpty
-                  ? Center(child: Text('categories.no_result'.tr()))
+                  ? EmptyState(
+                      message: 'categories.no_result'.tr(),
+                      icon: Icons.search_off_rounded,
+                    )
                   : GridView.builder(
                       padding: const EdgeInsets.all(16),
                       gridDelegate:

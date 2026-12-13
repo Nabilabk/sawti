@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/pictogram_image.dart';
+import '../../core/scanning.dart';
 import '../../core/tts_service.dart';
 import '../../core/voice_player.dart';
 import '../../data/models/pictogram.dart';
@@ -320,12 +321,16 @@ class _Tool extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: tooltip,
-    onPressed: onPressed,
-    iconSize: 28,
-    color: color,
-    icon: Icon(icon),
+  Widget build(BuildContext context) => ScanTarget(
+    onSelect: onPressed,
+    radius: 999,
+    child: IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      iconSize: 28,
+      color: color,
+      icon: Icon(icon),
+    ),
   );
 }
 
@@ -475,6 +480,10 @@ class SentenceChip extends StatelessWidget {
     // Le texte suit la grammaire actuelle ; celui enregistré sert quand un
     // pictogramme a été retiré.
     final complete = pictograms.length == sentence.pictogramIds.length;
+    return ScanTarget(onSelect: onTap, radius: 22, child: _chip(complete));
+  }
+
+  Widget _chip(bool complete) {
     return Container(
       decoration: trainCard(radius: 22),
       child: Material(

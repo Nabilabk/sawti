@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
+import '../../core/scanning.dart';
 import '../counting/train_widgets.dart';
 import '../../core/widgets/picto_label.dart';
 
@@ -45,15 +46,19 @@ class TrainRoundButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: tooltip,
-      onPressed: onPressed,
-      style: IconButton.styleFrom(
-        backgroundColor: filled ? TrainColors.violet : Colors.white,
-        foregroundColor: filled ? Colors.white : TrainColors.ink,
-        minimumSize: const Size(48, 48),
+    return ScanTarget(
+      onSelect: onPressed,
+      radius: 999,
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        style: IconButton.styleFrom(
+          backgroundColor: filled ? TrainColors.violet : Colors.white,
+          foregroundColor: filled ? Colors.white : TrainColors.ink,
+          minimumSize: const Size(48, 48),
+        ),
+        icon: Icon(icon),
       ),
-      icon: Icon(icon),
     );
   }
 }
@@ -75,6 +80,10 @@ class TrainButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ScanTarget(onSelect: onPressed, radius: 22, child: _button());
+  }
+
+  Widget _button() {
     return FilledButton.icon(
       onPressed: onPressed,
       style: FilledButton.styleFrom(
@@ -117,6 +126,10 @@ class TrainPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final foreground = selected ? Colors.white : TrainColors.violetDark;
+    return ScanTarget(onSelect: onTap, radius: 999, child: _pill(foreground));
+  }
+
+  Widget _pill(Color foreground) {
     return Semantics(
       button: true,
       selected: selected,

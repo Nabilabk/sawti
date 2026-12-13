@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
+import '../../core/scanning.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/loading_view.dart';
 import '../../core/widgets/pop_on_tap.dart';
@@ -81,6 +82,10 @@ class _BoardCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    return ScanTarget(onSelect: onTap, radius: 26, child: _card(theme));
+  }
+
+  Widget _card(ThemeData theme) {
     return PopOnTap(
       scale: 1.03,
       child: Container(

@@ -144,6 +144,40 @@ class SettingsNotifier extends Notifier<SensorySettings> {
     state = state.copyWith(vibration: value);
     _save();
   }
+
+  void setBalayage(bool value) {
+    state = state.copyWith(balayage: value);
+    _save();
+  }
+
+  void setVitesseBalayage(num seconds) {
+    state = state.copyWith(
+      vitesseBalayage: SensorySettings.vitesseValide(seconds),
+    );
+    _save();
+  }
+
+  void setEcranVeille(bool value) {
+    state = state.copyWith(ecranVeille: value);
+    _save();
+  }
+
+  void setBonneNuit(bool value) {
+    state = state.copyWith(bonneNuit: value);
+    _save();
+  }
+
+  /// [minutes] : heure du coucher, en minutes depuis minuit.
+  void setHeureCoucher(int minutes) {
+    state = state.copyWith(heureCoucher: minutes % (24 * 60));
+    _save();
+  }
+
+  /// Remplace toute la fiche d'un coup (configuration intelligente).
+  void replaceAll(SensorySettings value) {
+    state = value;
+    _save();
+  }
 }
 
 /// Le provider que tout le reste de l'app va lire.

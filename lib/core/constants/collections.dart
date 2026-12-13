@@ -34,6 +34,9 @@ abstract final class Collections {
   static const String alerts = 'alerts';
   static const String drawings = 'drawings';
 
+  /// Fiche d'urgence de l'enfant (`urgence/fiche`) : jamais partagée.
+  static const String emergency = 'urgence';
+
   /// Petits réglages partagés de l'enfant (`settings/dessin` : idée du
   /// jour choisie par le parent).
   static const String settings = 'settings';

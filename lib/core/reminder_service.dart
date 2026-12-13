@@ -26,6 +26,10 @@ class ReminderService {
       FlutterLocalNotificationsPlugin();
   bool _ready = false;
 
+  /// Vrai sur l'app Android ou iPhone. Dans un navigateur ou sur
+  /// ordinateur, aucune notification n'est envoyée.
+  static bool get isSupported => _supported;
+
   static bool get _supported =>
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
@@ -44,7 +48,8 @@ class ReminderService {
       }
       await _plugin.initialize(
         settings: const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+          // Petite icône blanche du logo (res/drawable-*/ic_stat_logo.png).
+          android: AndroidInitializationSettings('ic_stat_logo'),
           // La permission est demandée quand le parent choisit une heure.
           iOS: DarwinInitializationSettings(
             requestAlertPermission: false,

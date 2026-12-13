@@ -21,6 +21,8 @@ import '../notes/notes_screen.dart';
 import '../parent/auth_service.dart';
 import '../parent/space/parent_space_widgets.dart';
 import '../progress/progress_labels.dart';
+import '../../core/widgets/skeleton.dart';
+import '../../core/widgets/empty_state.dart';
 
 /// Les histoires d'un enfant précis (pour choisir la cible d'un objectif).
 final _childStoriesProvider = StreamProvider.family<List<Story>, ChildKey>((
@@ -171,7 +173,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
           ),
           const SizedBox(height: 16),
           ...goals.when(
-            loading: () => const [Center(child: CircularProgressIndicator())],
+            loading: () => const [SkeletonList()],
             error: (error, _) => [
               LoadErrorView(
                 error: error,
@@ -181,16 +183,9 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
             ],
             data: (list) => list.isEmpty
                 ? [
-                    Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        'goals.empty'.tr(),
-                        textAlign: TextAlign.center,
-                        style: ParentTheme.body(
-                          15,
-                          color: ParentColors.textMuted,
-                        ),
-                      ),
+                    EmptyState(
+                      message: 'goals.empty'.tr(),
+                      icon: Icons.flag_rounded,
                     ),
                   ]
                 : [

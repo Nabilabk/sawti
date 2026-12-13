@@ -126,6 +126,35 @@ class SensorySettings {
   /// Petite vibration à chaque réussite (téléphone, tablette).
   final bool vibration;
 
+  /// Accès par balayage (enfants avec des difficultés motrices) : les
+  /// éléments de l'écran s'allument l'un après l'autre, un appui n'importe
+  /// où (ou la barre d'espace, ou un contacteur) choisit l'élément allumé.
+  final bool balayage;
+
+  /// Temps pendant lequel chaque élément reste allumé, en secondes :
+  /// 1, 2 ou 3 s proposés, ou une durée choisie par le parent
+  /// ([vitesseBalayageMin] à [vitesseBalayageMax], par demi-seconde).
+  final double vitesseBalayage;
+
+  /// Écran de veille apaisant après 2 minutes sans toucher l'écran.
+  final bool ecranVeille;
+
+  /// Mode « Bonne nuit » à l'heure du coucher.
+  final bool bonneNuit;
+
+  /// Heure du coucher (minutes depuis minuit, 1230 = 20 h 30).
+  final int heureCoucher;
+
+  /// Vitesses de balayage proposées au parent, en secondes.
+  static const List<double> vitessesBalayage = [1, 2, 3];
+  static const double vitesseBalayageMin = 0.5;
+  static const double vitesseBalayageMax = 10;
+
+  /// [seconds] ramené entre le minimum et le maximum, à la demi-seconde.
+  static double vitesseValide(num seconds) =>
+      ((seconds.clamp(vitesseBalayageMin, vitesseBalayageMax) * 2).round() / 2)
+          .toDouble();
+
   const SensorySettings({
     this.sonActive = true,
     this.volume = 1.0,
@@ -148,6 +177,11 @@ class SensorySettings {
     this.sonReussite = SonReussite.applaudissements,
     this.phraseReussite = PhraseReussite.bravo,
     this.vibration = false,
+    this.balayage = false,
+    this.vitesseBalayage = 2.0,
+    this.ecranVeille = true,
+    this.bonneNuit = false,
+    this.heureCoucher = 20 * 60 + 30,
   });
 
   /// Copie la fiche en changeant seulement certaines valeurs.
@@ -173,6 +207,11 @@ class SensorySettings {
     SonReussite? sonReussite,
     PhraseReussite? phraseReussite,
     bool? vibration,
+    bool? balayage,
+    double? vitesseBalayage,
+    bool? ecranVeille,
+    bool? bonneNuit,
+    int? heureCoucher,
   }) {
     return SensorySettings(
       sonActive: sonActive ?? this.sonActive,
@@ -196,6 +235,11 @@ class SensorySettings {
       sonReussite: sonReussite ?? this.sonReussite,
       phraseReussite: phraseReussite ?? this.phraseReussite,
       vibration: vibration ?? this.vibration,
+      balayage: balayage ?? this.balayage,
+      vitesseBalayage: vitesseBalayage ?? this.vitesseBalayage,
+      ecranVeille: ecranVeille ?? this.ecranVeille,
+      bonneNuit: bonneNuit ?? this.bonneNuit,
+      heureCoucher: heureCoucher ?? this.heureCoucher,
     );
   }
 
@@ -225,6 +269,11 @@ class SensorySettings {
     'sonReussite': sonReussite.name,
     'phraseReussite': phraseReussite.name,
     'vibration': vibration,
+    'balayage': balayage,
+    'vitesseBalayage': vitesseBalayage,
+    'ecranVeille': ecranVeille,
+    'bonneNuit': bonneNuit,
+    'heureCoucher': heureCoucher,
   };
 
   factory SensorySettings.fromMap(Map<String, dynamic> map) {
@@ -274,6 +323,14 @@ class SensorySettings {
         orElse: () => PhraseReussite.bravo,
       ),
       vibration: map['vibration'] as bool? ?? false,
+      balayage: map['balayage'] as bool? ?? false,
+      vitesseBalayage: switch (map['vitesseBalayage']) {
+        final num v => vitesseValide(v),
+        _ => 2.0,
+      },
+      ecranVeille: map['ecranVeille'] as bool? ?? true,
+      bonneNuit: map['bonneNuit'] as bool? ?? false,
+      heureCoucher: (map['heureCoucher'] as num?)?.toInt() ?? 20 * 60 + 30,
     );
   }
 }

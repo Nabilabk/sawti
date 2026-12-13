@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
+import '../../core/scanning.dart';
 import '../settings/settings_provider.dart';
 
 /// Petit bouton nuage, posé par-dessus toute l'app : il ouvre le coin calme
@@ -61,22 +62,31 @@ class CalmButtonOverlay extends ConsumerWidget {
                     duration: animations
                         ? const Duration(milliseconds: 400)
                         : Duration.zero,
-                    child: Semantics(
-                      button: true,
-                      label: 'calm.title'.tr(),
-                      child: Material(
-                        color: Colors.white,
-                        shape: const CircleBorder(),
-                        elevation: 3,
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () => router.push(AppRoutes.calm),
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Icon(
-                              Icons.cloud_rounded,
-                              size: 40,
-                              color: Theme.of(context).colorScheme.primary,
+                    // Le balayage l'allume aussi, après les cartes de
+                    // l'écran (un appui n'importe où l'ouvre alors).
+                    child: ScanTarget(
+                      global: true,
+                      radius: 999,
+                      onSelect: visible
+                          ? () => router.push(AppRoutes.calm)
+                          : null,
+                      child: Semantics(
+                        button: true,
+                        label: 'calm.title'.tr(),
+                        child: Material(
+                          color: Colors.white,
+                          shape: const CircleBorder(),
+                          elevation: 3,
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => router.push(AppRoutes.calm),
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Icon(
+                                Icons.cloud_rounded,
+                                size: 40,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
                             ),
                           ),
                         ),

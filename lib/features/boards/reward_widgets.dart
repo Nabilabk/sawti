@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/pictogram_image.dart';
+import '../../core/scanning.dart';
 import '../../data/models/pictogram.dart';
 import '../../data/sentence_words.dart';
 import '../communication/sentence_state.dart';
@@ -72,12 +73,16 @@ class ChoiceGrid extends StatelessWidget {
                 duration: animation,
                 curve: Curves.easeOutBack,
                 scale: chosen == option.id ? 1.05 : 1,
-                child: _ChoiceCard(
-                  key: ValueKey('choix_${option.id}'),
-                  pictogram: option,
-                  label: label(option),
-                  tint: _tints[index % _tints.length],
-                  onTap: () => onChoose(option),
+                child: ScanTarget(
+                  onSelect: chosen == null ? () => onChoose(option) : null,
+                  radius: 26,
+                  child: _ChoiceCard(
+                    key: ValueKey('choix_${option.id}'),
+                    pictogram: option,
+                    label: label(option),
+                    tint: _tints[index % _tints.length],
+                    onTap: () => onChoose(option),
+                  ),
                 ),
               ),
             );

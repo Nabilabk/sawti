@@ -15,6 +15,7 @@ import '../communication/sentence_state.dart';
 import 'category_widgets.dart';
 import 'space/parent_space_widgets.dart';
 import 'voice_recorder_sheet.dart';
+import '../../core/widgets/skeleton.dart';
 
 /// Onglet « Pictos » : le tableau de pictogrammes de l'enfant actif, filtré
 /// par catégorie, avec « Ajouter » et « Retirer ».
@@ -194,7 +195,7 @@ class _ChildPictogramsScreenState extends ConsumerState<ChildPictogramsScreen> {
           if (pictograms.isLoading && list.isEmpty)
             const Padding(
               padding: EdgeInsets.all(32),
-              child: Center(child: CircularProgressIndicator()),
+              child: SkeletonList(),
             )
           else if (pictograms.hasError && list.isEmpty)
             Padding(

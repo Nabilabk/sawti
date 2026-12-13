@@ -11,6 +11,7 @@ import 'package:introduction_screen/introduction_screen.dart';
 
 import '../../app/router.dart';
 import '../../app/theme.dart';
+import '../../core/widgets/app_logo.dart';
 import '../../core/widgets/big_button.dart';
 import '../../data/repositories/child_repository.dart';
 import '../parent/auth_service.dart';
@@ -46,8 +47,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         age: result.age,
         language: result.language,
         photo: result.photo,
+        avatar: result.avatar,
+        favoriteColor: result.favoriteColor,
       );
       await ref.read(selectedChildIdProvider.notifier).select(id);
+      // Le questionnaire de réglages n'est pas imposé ici : le parent le
+      // trouve dans son espace (carte « Régler l'app pour … »).
       await _finish(AppRoutes.home);
     } catch (_) {
       if (!mounted) return;
@@ -122,7 +127,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ),
                 ],
               ),
-              image: _icon(Icons.record_voice_over_rounded),
+              image: const Center(child: AppLogo(size: 150)),
               decoration: decoration,
             ),
             PageViewModel(

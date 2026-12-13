@@ -1,6 +1,9 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/router.dart';
 
 import '../../data/models/child.dart';
 import '../../data/repositories/child_repository.dart';
@@ -31,9 +34,31 @@ Future<void> addChild(BuildContext context, WidgetRef ref) async {
       favoriteColor: result.favoriteColor,
     );
     await ref.read(selectedChildIdProvider.notifier).select(childId);
+    // Le questionnaire de réglages est proposé, jamais imposé.
+    if (context.mounted) {
+      final router = GoRouter.of(context);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 8),
+            content: Text('setup.child_added'.tr(args: [result.firstName])),
+            action: SnackBarAction(
+              label: 'setup.child_added_action'.tr(),
+              onPressed: () =>
+                  router.push(AppRoutes.smartSetup(childId: childId)),
+            ),
+          ),
+        );
+    }
   } catch (_) {
     if (context.mounted) _showMessage(context, 'parent.addChildError'.tr());
   }
+}
+
+/// Refaire le questionnaire de configuration intelligente de [child].
+Future<void> redoSmartSetup(BuildContext context, Child child) async {
+  await context.push(AppRoutes.smartSetup(childId: child.id));
 }
 
 /// Formulaire pré-rempli pour modifier le profil de [child].

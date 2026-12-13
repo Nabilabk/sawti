@@ -11,6 +11,7 @@ import '../models/counting_profile.dart';
 import '../models/pictogram.dart';
 import '../models/progress.dart';
 import '../models/routine.dart';
+import '../models/setup_answers.dart';
 import '../pictograms_data.dart';
 import '../routines_data.dart';
 import '../sync/sync_service.dart';
@@ -245,6 +246,21 @@ class ChildRepository {
     ]);
   }
 
+  /// Configuration intelligente : les réponses du questionnaire et les
+  /// cartes de l'accueil qui en découlent, en une seule écriture.
+  Future<void> saveSetup(
+    String childId,
+    SetupAnswers answers,
+    HomeLayout layout,
+  ) {
+    return _sync.write([
+      WriteOp.update(_childPath(childId), {
+        'profil.questionnaire': answers.toMap(),
+        'profil.accueil': layout.toMap(),
+      }),
+    ]);
+  }
+
   /// Temps passé aujourd'hui dans chaque espace (secondes), pour les
   /// statistiques (contrôle parental). Marche sans Internet.
   Future<void> saveUsage(
@@ -304,6 +320,7 @@ class ChildRepository {
       'goals': const <String>[],
       'stats': const <String>[],
       'usage': const <String>[],
+      Collections.emergency: const <String>[],
     };
     final ops = <WriteOp>[];
     for (final MapEntry(key: name, value: cachedIds)

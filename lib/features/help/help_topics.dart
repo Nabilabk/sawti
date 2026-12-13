@@ -24,6 +24,15 @@ enum HelpTopic {
   backup(steps: 5),
   coParent(steps: 5),
 
+  // Téléphone sans langue arabe.
+  arabicVoice(steps: 6),
+  arabicEngines(steps: 6),
+  arabicEspeak(steps: 6),
+  arabicKeyboard(steps: 5),
+  arabicApp(steps: 5),
+  arabicListen(steps: 4),
+  arabicComputer(steps: 5),
+
   // Écrans complexes (bouton « ? »).
   routine(steps: 6),
   story(steps: 6),
@@ -61,6 +70,15 @@ enum HelpSection {
     HelpTopic.sharedDevice,
   ]),
   family([HelpTopic.offline, HelpTopic.backup, HelpTopic.coParent]),
+  arabic([
+    HelpTopic.arabicVoice,
+    HelpTopic.arabicEngines,
+    HelpTopic.arabicEspeak,
+    HelpTopic.arabicKeyboard,
+    HelpTopic.arabicApp,
+    HelpTopic.arabicListen,
+    HelpTopic.arabicComputer,
+  ]),
   screens([HelpTopic.routine, HelpTopic.story, HelpTopic.goals]);
 
   const HelpSection(this.topics);

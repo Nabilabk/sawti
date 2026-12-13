@@ -134,6 +134,15 @@ class AccountTab extends ConsumerWidget {
                       switch (value) {
                         case 'edit':
                           await editChild(context, ref, child);
+                        case 'setup':
+                          await redoSmartSetup(context, child);
+                        case 'emergency':
+                          await ref
+                              .read(selectedChildIdProvider.notifier)
+                              .select(child.id);
+                          if (context.mounted) {
+                            await context.push(AppRoutes.emergencyCard);
+                          }
                         case 'parents':
                           await ref
                               .read(selectedChildIdProvider.notifier)
@@ -149,6 +158,14 @@ class AccountTab extends ConsumerWidget {
                       PopupMenuItem(
                         value: 'edit',
                         child: Text('common.edit'.tr()),
+                      ),
+                      PopupMenuItem(
+                        value: 'setup',
+                        child: Text('setup.redo'.tr()),
+                      ),
+                      PopupMenuItem(
+                        value: 'emergency',
+                        child: Text('emergency.title'.tr()),
                       ),
                       PopupMenuItem(
                         value: 'parents',
@@ -211,6 +228,34 @@ class AccountTab extends ConsumerWidget {
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push(AppRoutes.therapists),
+            ),
+          ),
+          const SizedBox(height: 8),
+          ParentCard(
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              leading: const IconBadge(
+                icon: Icons.emergency_outlined,
+                background: Color(0xFFFDECEA),
+                foreground: ParentColors.error,
+              ),
+              title: Text('emergency.title'.tr()),
+              subtitle: Text('emergency.tile_hint'.tr()),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(AppRoutes.emergencyCard),
+            ),
+          ),
+          const SizedBox(height: 8),
+          ParentCard(
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              leading: const IconBadge(icon: Icons.auto_fix_high_rounded),
+              title: Text('setup.redo'.tr()),
+              subtitle: Text('setup.redo_hint'.tr()),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => redoSmartSetup(context, selected),
             ),
           ),
         ],

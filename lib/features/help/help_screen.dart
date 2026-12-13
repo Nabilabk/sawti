@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/parent_theme.dart';
 import '../../app/router.dart';
+import '../../core/widgets/app_logo.dart';
 import '../parent/auth_service.dart';
 import '../parent/space/parent_space_widgets.dart';
 import '../settings/settings_provider.dart';
@@ -29,6 +30,8 @@ class HelpScreen extends ConsumerWidget {
       appBar: AppBar(title: Text('help.title'.tr())),
       body: ParentPage(
         children: [
+          const Center(child: AppLogo(size: 48, withName: true)),
+          const SizedBox(height: 16),
           Text(
             'help.intro'.tr(),
             style: ParentTheme.body(15, color: ParentColors.textMuted),

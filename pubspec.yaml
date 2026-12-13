@@ -77,6 +77,7 @@ dependencies:
   csv: ^8.0.0
   showcaseview: ^5.1.0
   home_widget: ^0.10.0
+  url_launcher: ^6.3.3
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -88,6 +89,8 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
   shared_preferences_platform_interface: ^2.4.2
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.8
 flutter:
 
   # The following line ensures that the Material Icons font is
@@ -105,6 +108,11 @@ flutter:
     - assets/avatars/
     - assets/avatar_parts/
     - assets/animations/
+    - assets/logo/
+    # Polices des PDF (arabe avec formes de présentation, voir
+    # tool/fonts/make_pdf_arabic_font.py).
+    - assets/fonts/SawtiPdfArabic-Regular.ttf
+    - assets/fonts/SawtiPdfArabic-Bold.ttf
 
   # Polices (licence OFL, voir assets/fonts/OFL-*.txt).
   fonts:
@@ -171,3 +179,34 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# Icône de l'app (logo Sawti) : dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/logo/icon_1024.png
+  # iPhone : fond crème obligatoire. Android : le motif seul, sans fond.
+  image_path_ios: assets/logo/icon_1024.png
+  image_path_android: assets/logo/icon_android.png
+  remove_alpha_ios: true
+  min_sdk_android: 21
+  # Pas d'icône adaptative : Android remplit son fond (blanc, crème ou
+  # noir s'il est transparent). L'icône classique garde le motif seul.
+  web:
+    generate: true
+    image_path: assets/logo/icon_512.png
+    background_color: "#F7F3EA"
+    theme_color: "#7FA7C9"
+
+# Écran de démarrage (clair et sombre) : dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#F7F3EA"
+  image: assets/logo/splash.png
+  color_dark: "#1B2430"
+  image_dark: assets/logo/splash_dark.png
+  android_12:
+    color: "#F7F3EA"
+    image: assets/logo/splash.png
+    color_dark: "#1B2430"
+    image_dark: assets/logo/splash_dark.png
+  web: false

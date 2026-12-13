@@ -21,6 +21,7 @@ import '../help/help_button.dart';
 import '../help/help_topics.dart';
 import '../parent/voice_recorder_sheet.dart';
 import '../profile/picture_code.dart';
+import 'scan_speed_picker.dart';
 import 'settings_provider.dart';
 
 /// Écran où le parent adapte l'app à la sensibilité de son enfant. Les
@@ -328,6 +329,63 @@ class SettingsScreen extends ConsumerWidget {
                       onChanged: notifier.setAppareilPartage,
                     ),
                     if (settings.appareilPartage) const _ChildSwitchSection(),
+                  ],
+                ),
+
+                // --- Accès par balayage ---
+                _Section(
+                  icon: Icons.highlight_alt_rounded,
+                  title: 'settings.section_access'.tr(),
+                  children: [
+                    _SwitchRow(
+                      title: 'settings.scanning'.tr(),
+                      subtitle: 'settings.scanning_hint'.tr(),
+                      value: settings.balayage,
+                      onChanged: notifier.setBalayage,
+                    ),
+                    if (settings.balayage) ...[
+                      _Label('settings.scanning_speed'.tr()),
+                      ScanSpeedPicker(
+                        value: settings.vitesseBalayage,
+                        onChanged: notifier.setVitesseBalayage,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'settings.scanning_where'.tr(),
+                        style: textTheme.bodyMedium?.copyWith(color: muted),
+                      ),
+                    ],
+                  ],
+                ),
+
+                // --- Repos : écran de veille et « Bonne nuit » ---
+                _Section(
+                  icon: Icons.bedtime_outlined,
+                  title: 'settings.section_rest'.tr(),
+                  children: [
+                    _SwitchRow(
+                      title: 'settings.screensaver'.tr(),
+                      subtitle: 'settings.screensaver_hint'.tr(),
+                      value: settings.ecranVeille,
+                      onChanged: notifier.setEcranVeille,
+                    ),
+                    _SwitchRow(
+                      title: 'settings.bedtime'.tr(),
+                      subtitle: 'settings.bedtime_hint'.tr(),
+                      value: settings.bonneNuit,
+                      onChanged: notifier.setBonneNuit,
+                    ),
+                    if (settings.bonneNuit)
+                      _TimeRow(
+                        icon: Icons.nightlight_round,
+                        title: 'settings.bedtime_time'.tr(),
+                        time: formatMinutes(settings.heureCoucher),
+                        onTap: () => _pickTime(
+                          context,
+                          settings.heureCoucher,
+                          notifier.setHeureCoucher,
+                        ),
+                      ),
                   ],
                 ),
 

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
 import '../../core/language_sync.dart';
+import '../../core/scanning.dart';
 import '../../core/time_of_day.dart';
 import '../../core/tts_service.dart';
 import '../../core/widgets/child_avatar.dart';
@@ -15,6 +16,7 @@ import '../../data/child_profile.dart';
 import '../../data/models/child.dart';
 import '../../data/models/home_layout.dart';
 import '../../data/repositories/child_repository.dart';
+import '../emergency/my_card_button.dart';
 import '../mood/mood_checkin_screen.dart';
 import '../parent/lock/parent_lock_button.dart';
 import '../profile/who_are_you_screen.dart';
@@ -31,9 +33,7 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final language = context.locale.languageCode;
     final locked = ref.watch(settingsProvider.select((s) => s.modeVerrouille));
-    final shared = ref.watch(
-      settingsProvider.select((s) => s.appareilPartage),
-    );
+    final shared = ref.watch(settingsProvider.select((s) => s.appareilPartage));
 
     // Les cartes choisies par le parent (« Accueil de l'enfant »), dans son
     // ordre. ref.watch : un changement du parent s'applique aussitôt.
@@ -94,11 +94,17 @@ class HomeScreen extends ConsumerWidget {
                           children: [
                             // Appareil partagé : appui long 3 s pour revenir
                             // à « Qui es-tu ? ».
-                            if (shared) const SwitchChildButton(),
+                            // Balayage : ces boutons restent touchables
+                            // (appui long d'un adulte).
+                            if (shared)
+                              const ScanExempt(child: SwitchChildButton()),
+                            const MyCardButton(),
                             const _StarButton(),
-                            ParentLockButton(
-                              color: Theme.of(context).colorScheme.onSurface,
-                              onUnlocked: () => context.go(AppRoutes.parent),
+                            ScanExempt(
+                              child: ParentLockButton(
+                                color: Theme.of(context).colorScheme.onSurface,
+                                onUnlocked: () => context.go(AppRoutes.parent),
+                              ),
                             ),
                           ],
                         );
@@ -231,6 +237,26 @@ class _HomeCard extends ConsumerWidget {
     final circle = dark ? colors.icon.withValues(alpha: 0.25) : Colors.white;
     final blocked = access.block != AccessBlock.none;
 
+    return ScanTarget(
+      onSelect: onTap,
+      radius: 24,
+      child: _card(
+        background: background,
+        iconColor: iconColor,
+        circle: circle,
+        blocked: blocked,
+        theme: theme,
+      ),
+    );
+  }
+
+  Widget _card({
+    required Color? background,
+    required Color iconColor,
+    required Color circle,
+    required bool blocked,
+    required ThemeData theme,
+  }) {
     return PopOnTap(
       scale: 1.04,
       child: Card(
@@ -494,8 +520,6 @@ class _SkyPainter extends CustomPainter {
   bool shouldRepaint(_SkyPainter old) => old.night != night;
 }
 
-/// Petit bouton étoile : apparition douce, sans son. Animations coupées :
-/// il est visible tout de suite.
 class _StarButton extends ConsumerWidget {
   const _StarButton();
 

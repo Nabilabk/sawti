@@ -43,9 +43,12 @@ HomeCard? cardForPath(String path) {
 /// Chemins qui ne comptent pas dans le temps d'écran de l'enfant et ne
 /// sont jamais bloqués : espace parent, choix de l'enfant, accueil guidé,
 /// « À propos », coin calme et humeur (toujours accessibles, même quand
-/// le temps est fini), et l'écran de fin lui-même.
+/// le temps est fini), « Ma carte » (fiche d'urgence, toujours lisible),
+/// et l'écran de fin lui-même.
 const List<String> _freePrefixes = [
   '/parent',
+  '/ma-carte',
+  '/bonne-nuit',
   '/who',
   '/onboarding',
   '/about',

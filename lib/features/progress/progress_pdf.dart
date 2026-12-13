@@ -8,6 +8,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import '../../core/monitoring.dart';
+import '../../core/pdf_logo.dart';
 import '../../data/models/goal.dart';
 import '../../data/models/mood.dart';
 import '../../data/models/progress.dart';
@@ -59,6 +60,7 @@ Future<Uint8List> buildProgressPdf({
     title: 'progress.pdfTitle'.tr(args: [childName]),
     author: 'Sawti',
   );
+  final logo = await loadPdfLogo();
 
   document.addPage(
     pw.MultiPage(
@@ -85,6 +87,7 @@ Future<Uint8List> buildProgressPdf({
             ],
           ),
           avatar: extras.avatar,
+          logo: logo,
         ),
         pw.SizedBox(height: 20),
         _sectionTitle('progress.starsPerDay'.tr()),
@@ -162,6 +165,7 @@ pw.Widget _header({
   required String title,
   required String period,
   Uint8List? avatar,
+  pw.ImageProvider? logo,
 }) {
   return pw.Row(
     children: [
@@ -196,6 +200,9 @@ pw.Widget _header({
           ],
         ),
       ),
+      // Le logo de Sawti (version monochrome pour l'impression).
+      if (logo != null)
+        pw.SizedBox(width: 44, height: 44, child: pw.Image(logo)),
     ],
   );
 }

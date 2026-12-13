@@ -23,6 +23,10 @@ import 'features/home/access_control.dart';
 import 'features/mood/mood_checkin_host.dart';
 import 'features/profile/child_theme.dart';
 import 'features/lock/child_lock_host.dart';
+import 'features/rest/bedtime.dart';
+import 'features/rest/screensaver.dart';
+import 'features/splash/startup_splash.dart';
+import 'app/transitions.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -92,12 +96,15 @@ class AutismApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'Sawti',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.forSettings(
-        sombre: sombre,
-        contraste: contraste,
-        accent: accent,
-        policeFacile: policeFacile,
-      ),
+      theme:
+          AppTheme.forSettings(
+            sombre: sombre,
+            contraste: contraste,
+            accent: accent,
+            policeFacile: policeFacile,
+          ).copyWith(
+            pageTransitionsTheme: AppTransitions.theme(animations: animations),
+          ),
       // Passage clair ↔ sombre en fondu doux (AnimatedTheme, utilisé par
       // MaterialApp). Animations coupées : changement instantané.
       themeAnimationDuration: animations
@@ -118,25 +125,37 @@ class AutismApp extends ConsumerWidget {
         );
         return MediaQuery(
           data: media.copyWith(textScaler: TextScaler.linear(scale)),
-          child: ReminderSyncHost(
-            // Widget Android « Ma journée » (rien sur le web).
-            child: RoutineWidgetHost(
-              router: ref.read(routerProvider),
-              child: LanguageSync(
+          // Écran de démarrage animé (logo qui fait coucou), par-dessus le
+          // premier écran qui se charge derrière.
+          child: StartupSplash(
+            child: ReminderSyncHost(
+              // Widget Android « Ma journée » (rien sur le web).
+              child: RoutineWidgetHost(
                 router: ref.read(routerProvider),
-                child: MoodCheckInHost(
+                child: LanguageSync(
                   router: ref.read(routerProvider),
-                  child: ChildLockHost(
+                  child: MoodCheckInHost(
                     router: ref.read(routerProvider),
-                    child: AlertHost(
+                    child: ChildLockHost(
                       router: ref.read(routerProvider),
-                      // Contrôle parental : temps passé, « Encore 2 minutes »,
-                      // puis « C'est fini pour aujourd'hui ».
-                      child: AccessHost(
+                      child: AlertHost(
                         router: ref.read(routerProvider),
-                        child: CalmButtonOverlay(
+                        // Contrôle parental : temps passé, « Encore 2 minutes »,
+                        // puis « C'est fini pour aujourd'hui ».
+                        child: AccessHost(
                           router: ref.read(routerProvider),
-                          child: child ?? const SizedBox.shrink(),
+                          child: CalmButtonOverlay(
+                            router: ref.read(routerProvider),
+                            // Écran de veille après 2 minutes sans toucher,
+                            // et « Bonne nuit » à l'heure du coucher.
+                            child: BedtimeHost(
+                              router: ref.read(routerProvider),
+                              child: ScreensaverHost(
+                                router: ref.read(routerProvider),
+                                child: child ?? const SizedBox.shrink(),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),

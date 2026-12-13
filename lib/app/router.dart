@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart' show ValueKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/scanning.dart';
 import '../core/widgets/deferred_screen.dart';
 import '../features/parent/home_layout_screen.dart';
 import '../core/widgets/offline_banner.dart';
@@ -69,6 +70,11 @@ import '../features/profile/who_are_you_screen.dart';
 import '../features/home/access_control.dart';
 import '../features/home/time_up_screen.dart';
 import '../features/help/help_screen.dart';
+import '../features/setup/smart_setup_screen.dart';
+import '../features/emergency/emergency_card_screen.dart';
+import '../features/emergency/my_card_screen.dart';
+import '../features/rest/bedtime.dart';
+import '../features/rest/good_night_screen.dart';
 
 /// Chemins de navigation de l'application.
 class AppRoutes {
@@ -239,6 +245,19 @@ class AppRoutes {
 
   /// Écran « Aide » de l'espace parent (FAQ et visite guidée).
   static const String help = '/parent/help';
+
+  /// Fiche d'urgence de l'enfant actif (côté parent).
+  static const String emergencyCard = '/parent/emergency';
+
+  /// « Ma carte » : la fiche d'urgence en grand, côté enfant.
+  static const String myCard = '/ma-carte';
+
+  /// Configuration intelligente (questionnaire) de l'enfant [childId].
+  /// [thenHome] : à la fin, aller à l'accueil de l'enfant.
+  static String smartSetup({String? childId, bool thenHome = false}) => Uri(
+    path: '/parent/setup',
+    queryParameters: {'enfant': ?childId, if (thenHome) 'fin': 'accueil'},
+  ).toString();
 }
 
 /// Les Ã©crans sont des sous-routes de l'accueil : le bouton retour
@@ -265,6 +284,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (countsAsChildTime(location) && ref.read(appTimeUpProvider)) {
         return AppRoutes.timeUp;
       }
+      // Heure du coucher : les jeux dorment jusqu'au matin.
+      if (ref.read(bedtimeProvider) && closedAtBedtime(location)) {
+        return goodNightPath;
+      }
+      // Entrée dans l'espace enfant après l'heure du coucher (l'heure a pu
+      // passer pendant que l'app était fermée, ou dans l'espace parent) :
+      // « Bonne nuit » s'affiche d'abord, une fois par nuit.
+      if (location == AppRoutes.home &&
+          ref.read(bedtimeProvider) &&
+          !ref.read(bedtimeSeenProvider)) {
+        return goodNightPath;
+      }
       final card = cardForPath(location);
       if (card != null &&
           ref.read(cardAccessProvider(card)).block != AccessBlock.none) {
@@ -280,15 +311,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.home,
-        builder: (context, state) => const HomeScreen(),
+        builder: (context, state) => const ScanScope(child: HomeScreen()),
         routes: [
           GoRoute(
             path: 'communication',
-            builder: (context, state) => const CommunicationScreen(),
+            builder: (context, state) =>
+                const ScanScope(child: CommunicationScreen()),
           ),
           GoRoute(
             path: 'schedule',
-            builder: (context, state) => const ScheduleScreen(),
+            builder: (context, state) =>
+                const ScanScope(child: ScheduleScreen()),
             routes: [
               GoRoute(
                 path: 'week',
@@ -389,15 +422,17 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: 'boards',
-            builder: (context, state) => const BoardsScreen(),
+            builder: (context, state) => const ScanScope(child: BoardsScreen()),
             routes: [
               GoRoute(
                 path: 'first-then',
-                builder: (context, state) => const FirstThenScreen(),
+                builder: (context, state) =>
+                    const ScanScope(child: FirstThenScreen()),
               ),
               GoRoute(
                 path: 'choice',
-                builder: (context, state) => const ChoiceScreen(),
+                builder: (context, state) =>
+                    const ScanScope(child: ChoiceScreen()),
               ),
             ],
           ),
@@ -482,6 +517,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const WaitScreen(),
               ),
             ],
+          ),
+          GoRoute(
+            path: 'bonne-nuit',
+            builder: (context, state) => const GoodNightScreen(),
+          ),
+          GoRoute(
+            path: 'ma-carte',
+            builder: (context, state) => const MyCardScreen(),
           ),
           GoRoute(
             path: 'who',
@@ -643,6 +686,20 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: 'help',
                 builder: (context, state) =>
                     const ParentSpace(child: HelpScreen()),
+              ),
+              GoRoute(
+                path: 'emergency',
+                builder: (context, state) =>
+                    const ParentSpace(child: EmergencyCardScreen()),
+              ),
+              GoRoute(
+                path: 'setup',
+                builder: (context, state) => ParentSpace(
+                  child: SmartSetupScreen(
+                    childId: state.uri.queryParameters['enfant'],
+                    thenHome: state.uri.queryParameters['fin'] == 'accueil',
+                  ),
+                ),
               ),
             ],
           ),

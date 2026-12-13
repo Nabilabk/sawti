@@ -26,6 +26,7 @@ import '../../core/widgets/deferred_screen.dart';
 import '../progress/advanced_stats_screen.dart' deferred as advanced_stats;
 import '../progress/mood_looks.dart';
 import '../progress/progress_screen.dart' deferred as progress;
+import '../../core/widgets/skeleton.dart';
 
 /// Fiche d'un enfant pour le thérapeute, dans le style de l'espace
 /// parent : profil et humeur du jour, chiffres de la semaine, accès au
@@ -490,7 +491,7 @@ class _Routines extends ConsumerWidget {
     return routines.when(
       loading: () => const Padding(
         padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator()),
+        child: SkeletonList(),
       ),
       error: (_, _) => Text('parent.loadRoutinesError'.tr()),
       data: (list) {

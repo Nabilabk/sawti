@@ -3,7 +3,7 @@
   "none": "Aucun rappel",
   "everyDayAt": "Tous les jours à {}",
   "clear": "Retirer le rappel",
-  "permissionDenied": "Notifications refusées : autorisez-les dans les réglages du téléphone pour recevoir le rappel.",
+  "permissionDenied": "Notifications refusées : autorisez les notifications de Sawti dans les réglages du téléphone (Applications → Sawti → Notifications).",
   "title": "Sawti · rappel de routine",
   "body": "C'est l'heure de la routine « {} » de {}.",
   "channelName": "Rappels de routine",
@@ -12,5 +12,7 @@
   "eventBody": "{} : {} demain.",
   "eventBodyTime": "{} : {} demain à {}.",
   "eventChannelName": "Rappels de l'agenda",
-  "eventChannelDescription": "Un rappel la veille de chaque événement de l'agenda."
+  "eventChannelDescription": "Un rappel la veille de chaque événement de l'agenda.",
+  "hint": "Une notification sur ce téléphone, chaque jour à cette heure, pour penser à lancer la routine avec l'enfant (à quelques minutes près).",
+  "unsupported": "Heure gardée. Les rappels arrivent sur le téléphone où l'app Sawti est installée (Android ou iPhone), pas dans le navigateur."
 }

@@ -17,6 +17,7 @@ import '../../data/seed/base_pictograms.dart';
 import '../../data/seed/routine_templates.dart';
 import '../library/share_template_dialog.dart';
 import 'space/parent_space_widgets.dart';
+import '../../core/widgets/skeleton.dart';
 
 /// Onglet « Routines » : les routines de l'enfant actif, rangées par
 /// moment de la journée, avec leurs étapes, leur rappel et combien de fois
@@ -167,7 +168,7 @@ class _RoutinesScreenState extends ConsumerState<RoutinesScreen> {
             loading: () => const [
               Padding(
                 padding: EdgeInsets.all(32),
-                child: Center(child: CircularProgressIndicator()),
+                child: SkeletonList(),
               ),
             ],
             error: (_, _) => [_Empty('parent.loadRoutinesError'.tr())],

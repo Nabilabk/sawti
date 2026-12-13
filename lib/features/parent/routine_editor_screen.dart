@@ -82,6 +82,12 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
     setState(() {
       _reminder = ReminderService.formatTime(picked.hour, picked.minute);
     });
+    if (!ReminderService.isSupported) {
+      // Navigateur, ordinateur : l'heure est gardée, la notification
+      // arrivera sur le téléphone où l'app est installée.
+      _showMessage('reminders.unsupported'.tr());
+      return;
+    }
     final allowed = await ReminderService.instance.requestPermission();
     if (!allowed && mounted) _showMessage('reminders.permissionDenied'.tr());
   }
@@ -274,10 +280,10 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
                   child: ListTile(
                     leading: const Icon(Icons.alarm),
                     title: Text('reminders.field'.tr()),
+                    isThreeLine: true,
                     subtitle: Text(
-                      _reminder == null
-                          ? 'reminders.none'.tr()
-                          : 'reminders.everyDayAt'.tr(args: [_reminder!]),
+                      '${_reminder == null ? 'reminders.none'.tr() : 'reminders.everyDayAt'.tr(args: [_reminder!])}\n'
+                      '${'reminders.hint'.tr()}',
                     ),
                     onTap: _pickReminder,
                     trailing: _reminder == null

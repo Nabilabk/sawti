@@ -19,5 +19,18 @@
   "widget_step": "Étape {n} sur {total}",
   "widget_done": "Routine finie, bravo !",
   "widget_empty": "Pas de routine pour le moment",
-  "widget_open": "Ouvrir Ma journée"
+  "widget_open": "Ouvrir Ma journée",
+  "widget_card_title": "Widget « Ma journée »",
+  "widget_card_text": "Ajoutez la prochaine étape de la routine sur l'écran d'accueil du téléphone : l'enfant la voit sans ouvrir l'app.",
+  "widget_card_add": "Ajouter à l'écran d'accueil",
+  "widget_card_how": "Comment faire ?",
+  "widget_card_hide": "Masquer",
+  "widget_pin_sent": "Confirmez dans la fenêtre du téléphone, puis placez le widget.",
+  "widget_pin_unsupported": "Ce téléphone ne permet pas à l'app d'ajouter le widget elle-même. Ajoutez-le à la main :",
+  "widget_how_title": "Ajouter le widget",
+  "widget_how_1": "Sur l'écran d'accueil du téléphone, rapprochez deux doigts (pincez) sur un espace vide, ou gardez le doigt appuyé sur un espace vide.",
+  "widget_how_2": "Touchez « Widgets » (ou « Cartes de service ») en bas de l'écran.",
+  "widget_how_3": "Cherchez « Sawti » → « Ma journée », puis faites-le glisser sur l'écran.",
+  "widget_how_huawei": "Huawei / Honor : c'est le pincement à deux doigts qui ouvre ce menu. Si « Sawti » n'apparaît pas : ouvrez l'app une fois, puis redémarrez le téléphone.",
+  "widget_how_ok": "J'ai compris"
 }

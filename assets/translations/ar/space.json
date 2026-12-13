@@ -95,7 +95,7 @@
     "ecole": "الذهاب إلى المدرسة",
     "bain": "الاستحمام"
   },
-    "homeLayout": {
+  "homeLayout": {
     "open": "واجهة الطفل",
     "title": "واجهة {}",
     "preview": "معاينة",
@@ -144,7 +144,7 @@
     "used_today": "اليوم: {} د",
     "rules": "القواعد",
     "rules_title": "القواعد: {}",
-    "hours": "الفترة الزمنية",
+    "hours": "{} س",
     "hours_hint": "خارجها، تظهر البطاقة باهتة مع ساعة الفتح.",
     "from": "من {}",
     "to": "إلى {}",
@@ -158,6 +158,13 @@
     "voice_second_one": "ثانية واحدة",
     "voice_seconds": "{} ثانية",
     "voice_and": "و",
-    "hours_minutes": "{} س {}"
-  }  
+    "hours_minutes": "{} س {} د",
+    "custom_limit": "مدة أخرى",
+    "custom_limit_title": "اختيار مدة",
+    "custom_limit_apply": "اختيار",
+    "unit_hours": "ساعات",
+    "unit_minutes": "دقائق",
+    "limit_more": "أكثر",
+    "limit_less": "أقل"
+  }
 }

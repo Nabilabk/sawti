@@ -95,7 +95,7 @@
     "ecole": "Départ à l'école",
     "bain": "Bain"
   },
-    "homeLayout": {
+  "homeLayout": {
     "open": "Accueil de l'enfant",
     "title": "Accueil de {}",
     "preview": "Aperçu",
@@ -124,7 +124,7 @@
       "choice": "Je choisis"
     }
   },
-    "access": {
+  "access": {
     "tomorrow": "Demain",
     "after_routine_short": "Après ma routine",
     "opens_at": "{} ouvre à {}",
@@ -144,7 +144,7 @@
     "used_today": "Aujourd'hui : {} min",
     "rules": "Règles",
     "rules_title": "Règles : {}",
-    "hours": "Plage horaire",
+    "hours": "{} h",
     "hours_hint": "En dehors, la carte est grisée avec l'heure d'ouverture.",
     "from": "De {}",
     "to": "À {}",
@@ -158,7 +158,13 @@
     "voice_second_one": "1 seconde",
     "voice_seconds": "{} secondes",
     "voice_and": "et",
-      "hours_minutes": "{} h {}"
+    "hours_minutes": "{} h {}",
+    "custom_limit": "Autre durée",
+    "custom_limit_title": "Choisir une durée",
+    "custom_limit_apply": "Choisir",
+    "unit_hours": "heures",
+    "unit_minutes": "minutes",
+    "limit_more": "Plus",
+    "limit_less": "Moins"
   }
-
 }

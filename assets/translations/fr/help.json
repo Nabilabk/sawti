@@ -181,12 +181,71 @@
       "s3": "Phrase d'encouragement : « Bravo ! », « Super ! » ou « Ma phrase » : enregistrez-la au micro ou importez un fichier audio.",
       "s4": "Activez « Vibration légère » si l'enfant l'aime (téléphone et tablette).",
       "s5": "Touchez « Essayer la réussite » pour tout entendre. Ces retours sont joués à la fin de la respiration, du thermomètre et de « Je compte »."
+    },
+    "arabicVoice": {
+      "question": "Mon téléphone ne parle pas arabe : comment ajouter la voix arabe ?",
+      "s1": "Si l'app affiche « Pas de voix arabe sur ce téléphone », il manque la voix arabe de la synthèse vocale.",
+      "s2": "Ouvrez les Paramètres du téléphone → « Langue et saisie » (ou « Gestion générale » / « Système ») → « Synthèse vocale ».",
+      "s3": "Choisissez « Services de reconnaissance vocale de Google » comme moteur. S'il manque, installez-le depuis le Play Store.",
+      "s4": "Touchez ⚙ à côté du moteur → « Installer les données vocales » → « Arabe », puis téléchargez la voix (en Wi-Fi).",
+      "s5": "Revenez dans l'app et touchez « Vérifier à nouveau » : la voix arabe est utilisée tout de suite.",
+      "s6": "Pas possible d'installer une voix ? Enregistrez votre voix en arabe sur les pictogrammes : l'enfant entendra votre voix à la place."
+    },
+    "arabicEngines": {
+      "question": "Quelles voix arabes peut-on installer sur un téléphone ?",
+      "s1": "Google (le plus naturel, gratuit) : « Services de reconnaissance et synthèse vocale de Google » sur le Play Store, puis ⚙ → « Installer les données vocales » → « Arabe ».",
+      "s2": "eSpeak NG (gratuit, léger, marche sans Internet) : sur le Play Store ou F-Droid. La voix est un peu « robot », mais elle lit l'arabe sur presque tous les téléphones.",
+      "s3": "Samsung : « Moteur de synthèse vocale Samsung » → ⚙ → « Installer les données vocales » → « العربية ».",
+      "s4": "Inutile de changer le moteur par défaut du téléphone : Sawti choisit tout seul un moteur installé qui sait lire l'arabe, et garde le moteur habituel pour le français.",
+      "s5": "Après une installation, fermez Sawti complètement (retirez-la des applications récentes), puis rouvrez-la.",
+      "s6": "Pour vérifier : mettez l'enfant en arabe (Compte → ⋮ → « Modifier » → « Langue »), puis ouvrez « Parler » et touchez un pictogramme."
+    },
+    "arabicEspeak": {
+      "question": "J'ai installé eSpeak NG : comment l'utiliser avec Sawti ?",
+      "s1": "Ouvrez l'app eSpeak NG une fois après l'installation : elle prépare ses voix (dont l'arabe).",
+      "s2": "Paramètres du téléphone → « Synthèse vocale » : vérifiez qu'eSpeak NG apparaît dans la liste des moteurs. Pas besoin de le mettre par défaut.",
+      "s3": "Fermez Sawti complètement, puis rouvrez-la : la voix arabe d'eSpeak NG est trouvée toute seule. Le message « Pas de voix arabe » disparaît après « Vérifier à nouveau ».",
+      "s4": "Voix plus douce : dans eSpeak NG → réglages → choisissez une variante (par ex. une voix féminine) et baissez un peu la vitesse.",
+      "s5": "eSpeak NG lit mieux les mots écrits avec les voyelles (الحركات). Vous pouvez les ajouter au mot arabe d'un pictogramme.",
+      "s6": "Si la voix gêne l'enfant, enregistrez votre propre voix sur les pictogrammes les plus utilisés : elle passe avant la voix du téléphone."
+    },
+    "arabicKeyboard": {
+      "question": "Comment écrire en arabe si mon clavier n'a pas l'arabe ?",
+      "s1": "Ouvrez les Paramètres du téléphone → « Langue et saisie » → « Clavier à l'écran ».",
+      "s2": "Choisissez votre clavier (par ex. Gboard ou Samsung) → « Langues » → « Ajouter une langue » → « Arabe » (العربية).",
+      "s3": "Dans l'app, quand le clavier est ouvert, touchez 🌐 ou gardez la barre d'espace appuyée pour passer au clavier arabe.",
+      "s4": "Le mot arabe d'un pictogramme ou d'une histoire est facultatif : vous pouvez l'ajouter plus tard.",
+      "s5": "Les pictogrammes ARASAAC proposent déjà souvent le mot en arabe."
+    },
+    "arabicApp": {
+      "question": "Puis-je utiliser l'app en arabe si mon téléphone est en français ?",
+      "s1": "Oui : la langue de l'app ne dépend pas de celle du téléphone.",
+      "s2": "Espace parent : Compte → « Langue » → choisissez Français ou العربية.",
+      "s3": "Espace enfant : Compte → ⋮ à côté de l'enfant → « Modifier » → « Langue » de l'enfant.",
+      "s4": "Les lettres arabes sont incluses dans l'app : elles s'affichent bien, même sans l'arabe sur le téléphone.",
+      "s5": "Seule la voix vient du téléphone : si elle manque, voyez la question sur la voix arabe."
+    },
+    "arabicListen": {
+      "question": "« Je répète » ne comprend pas l'enfant en arabe : que faire ?",
+      "s1": "L'écoute des nombres utilise la reconnaissance vocale du téléphone.",
+      "s2": "Paramètres du téléphone → « Langue et saisie » → « Saisie vocale Google » → « Langues » : ajoutez « Arabe ».",
+      "s3": "Pour l'utiliser sans Internet : « Reconnaissance vocale hors connexion » → téléchargez « Arabe ».",
+      "s4": "Sans reconnaissance en arabe, le comptage marche comme avant, avec le bouton « Suivant »."
+    },
+    "arabicComputer": {
+      "question": "Sur ordinateur (navigateur), comment avoir la voix arabe ?",
+      "s1": "Dans le navigateur, la voix vient de l'ordinateur, pas de Sawti.",
+      "s2": "Windows : Paramètres → « Heure et langue » → « Voix » (ou « Parole ») → « Ajouter des voix » → « Arabe ».",
+      "s3": "Mac : Réglages Système → « Accessibilité » → « Contenu énoncé » → « Voix du système » → « Gérer les voix » → « Arabe ».",
+      "s4": "Fermez puis rouvrez le navigateur : la voix arabe est alors disponible pour Sawti.",
+      "s5": "Chrome ou Edge sont conseillés : ils proposent aussi leurs propres voix en ligne."
     }
   },
   "sections": {
     "faq": "Questions fréquentes",
     "control": "Contrôle parental et accessibilité",
     "family": "Données et famille",
-    "screens": "Écrans détaillés"
+    "screens": "Écrans détaillés",
+    "arabic": "Téléphone sans langue arabe"
   }
 }

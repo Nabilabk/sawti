@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Garde la petite icône des notifications (utilisée par son nom depuis
+     Dart) quand la version finale retire les ressources inutilisées. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_logo,@drawable/widget_logo" />

@@ -11,6 +11,8 @@ import '../../data/repositories/child_repository.dart';
 import '../../data/repositories/event_repository.dart';
 import '../../data/repositories/pictogram_repository.dart';
 import '../../data/repositories/story_repository.dart';
+import '../../core/widgets/skeleton.dart';
+import '../../core/widgets/empty_state.dart';
 
 /// Côté parent : l'agenda de l'enfant actif (médecin, anniversaire,
 /// sortie...). Ajouter, modifier, supprimer ; un événement peut être lié
@@ -102,7 +104,7 @@ class AgendaParentScreen extends ConsumerWidget {
         child: child == null
             ? Center(child: Text('progress.noChild'.tr()))
             : events.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const SkeletonList(),
                 error: (_, _) => Center(child: Text('agenda.loadError'.tr())),
                 data: (all) {
                   final upcoming = [
@@ -124,12 +126,9 @@ class AgendaParentScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 16),
                       if (upcoming.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(
-                            'agenda.empty'.tr(),
-                            textAlign: TextAlign.center,
-                          ),
+                        EmptyState(
+                          message: 'agenda.empty'.tr(),
+                          icon: Icons.event_available_rounded,
                         ),
                       for (final day in days) ...[
                         Overline(DateFormat.MMMMEEEEd(locale).format(day)),

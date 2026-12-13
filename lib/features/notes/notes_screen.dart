@@ -12,6 +12,8 @@ import '../../data/models/note.dart';
 import '../../data/repositories/notes_repository.dart';
 import '../../data/repositories/progress_repository.dart';
 import '../parent/auth_service.dart';
+import '../../core/widgets/skeleton.dart';
+import '../../core/widgets/empty_state.dart';
 
 /// Longueur maximale d'une note (la même que dans les règles Firestore).
 const int noteMaxLength = 2000;
@@ -155,7 +157,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
           children: [
             Expanded(
               child: notes.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const SkeletonList(),
                 error: (error, _) => LoadErrorView(
                   error: error,
                   messageKey: 'notes.loadError',
@@ -164,18 +166,9 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                 ),
                 data: (list) {
                   if (list.isEmpty) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Text(
-                          'notes.empty'.tr(),
-                          textAlign: TextAlign.center,
-                          style: ParentTheme.body(
-                            15,
-                            color: ParentColors.textMuted,
-                          ),
-                        ),
-                      ),
+                    return EmptyState(
+                      message: 'notes.empty'.tr(),
+                      icon: Icons.sticky_note_2_rounded,
                     );
                   }
                   final ids = {for (final note in list) note.id};

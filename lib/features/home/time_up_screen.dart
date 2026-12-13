@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/router.dart';
 import '../../core/tts_service.dart';
 import '../../core/widgets/big_button.dart';
+import '../emergency/my_card_button.dart';
 import '../parent/lock/parent_lock_button.dart';
 import 'access_control.dart';
 
@@ -43,6 +44,7 @@ class _TimeUpScreenState extends ConsumerState<TimeUpScreen> {
         appBar: AppBar(
           automaticallyImplyLeading: false,
           actions: [
+            const MyCardButton(),
             ParentLockButton(
               color: theme.colorScheme.onSurface,
               onUnlocked: () => context.go(AppRoutes.parent),

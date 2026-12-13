@@ -1,10 +1,10 @@
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
+import '../../core/widgets/app_logo.dart';
 import 'auth_service.dart';
 
 /// Connexion du parent : email, mot de passe et lien vers l'inscription.
@@ -42,9 +42,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(authErrorMessage(error).tr())),
-        );
+        ..showSnackBar(SnackBar(content: Text(authErrorMessage(error).tr())));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -61,11 +59,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } else {
       try {
         await ref.read(authServiceProvider).resetPassword(email);
-        message = 'auth.passwordResetSent'.tr(
-          args: [email],
-        );
+        message = 'auth.passwordResetSent'.tr(args: [email]);
       } catch (error) {
-         message = authErrorMessage(error).tr();
+        message = authErrorMessage(error).tr();
       }
     }
 
@@ -79,9 +75,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text('parent.title'.tr()),
-      ),
+      appBar: AppBar(title: Text('parent.title'.tr())),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -93,11 +87,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const Center(child: AppLogo(size: 64, withName: true)),
+                    const SizedBox(height: 32),
                     TextFormField(
                       controller: _email,
-                      decoration: InputDecoration(
-                        labelText: 'auth.email'.tr(),
-                      ),
+                      decoration: InputDecoration(labelText: 'auth.email'.tr()),
                       keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.email],
                       textInputAction: TextInputAction.next,
@@ -120,9 +114,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       child: _loading
                           ? const SizedBox.square(
                               dimension: 24,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 3,
-                              ),
+                              child: CircularProgressIndicator(strokeWidth: 3),
                             )
                           : Text('auth.login'.tr()),
                     ),

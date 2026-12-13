@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/pictogram_image.dart';
+import '../../core/scanning.dart';
 import '../../core/tts_service.dart';
 import '../../core/voice_player.dart';
 import '../../core/widgets/pop_on_tap.dart';
@@ -237,41 +238,45 @@ class _Steps extends StatelessWidget {
     final changeable =
         (step == SentenceStep.who || step == SentenceStep.action) &&
         firstIndexOf(words, step) >= 0;
-    return Semantics(
-      button: changeable,
-      selected: active,
-      child: InkWell(
-        onTap: changeable ? () => onChange(step) : null,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 2),
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          decoration: BoxDecoration(
-            color: active ? color : Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: color, width: 2),
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              children: [
-                if (changeable && !active) ...[
-                  const Icon(
-                    Icons.edit_rounded,
-                    size: 16,
-                    color: TrainColors.ink,
+    return ScanTarget(
+      onSelect: changeable ? () => onChange(step) : null,
+      radius: 16,
+      child: Semantics(
+        button: changeable,
+        selected: active,
+        child: InkWell(
+          onTap: changeable ? () => onChange(step) : null,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            decoration: BoxDecoration(
+              color: active ? color : Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: color, width: 2),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                children: [
+                  if (changeable && !active) ...[
+                    const Icon(
+                      Icons.edit_rounded,
+                      size: 16,
+                      color: TrainColors.ink,
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                  Text(
+                    'communication.steps.${step.name}'.tr(),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: TrainColors.ink,
+                    ),
                   ),
-                  const SizedBox(width: 4),
                 ],
-                Text(
-                  'communication.steps.${step.name}'.tr(),
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: TrainColors.ink,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -304,35 +309,39 @@ class _Suggestions extends StatelessWidget {
           for (final p in words)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),
-              child: Material(
-                color: TrainColors.cream,
-                shape: const StadiumBorder(
-                  side: BorderSide(color: TrainColors.star, width: 2),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => onTap(p),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 4,
-                    ),
-                    child: Row(
-                      children: [
-                        SizedBox.square(
-                          dimension: 36,
-                          child: PictogramImage(p.image),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          label(p),
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            color: TrainColors.ink,
+              child: ScanTarget(
+                onSelect: () => onTap(p),
+                radius: 999,
+                child: Material(
+                  color: TrainColors.cream,
+                  shape: const StadiumBorder(
+                    side: BorderSide(color: TrainColors.star, width: 2),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => onTap(p),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
+                      child: Row(
+                        children: [
+                          SizedBox.square(
+                            dimension: 36,
+                            child: PictogramImage(p.image),
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 6),
+                          Text(
+                            label(p),
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: TrainColors.ink,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -363,53 +372,57 @@ class WordTile extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final size = settings.tailleImages.pixels;
     final color = sentenceRoleColor(sentenceRoleOf(pictogram));
-    return Semantics(
-      button: true,
-      label: label,
-      child: PopOnTap(
-        child: Container(
-          width: size + 28,
-          decoration: trainCard(radius: 22),
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(22),
-              onTap: onTap,
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: size + 12,
-                      height: size + 12,
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: color.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(16),
+    return ScanTarget(
+      onSelect: onTap,
+      radius: 22,
+      child: Semantics(
+        button: true,
+        label: label,
+        child: PopOnTap(
+          child: Container(
+            width: size + 28,
+            decoration: trainCard(radius: 22),
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(22),
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: size + 12,
+                        height: size + 12,
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: PictogramImage(pictogram.image),
                       ),
-                      child: PictogramImage(pictogram.image),
-                    ),
-                    // « Pictogrammes seuls » : pas de mot sous l'image.
-                    if (!settings.pictosSeuls) ...[
-                      const SizedBox(height: 6),
-                      SizedBox(
-                        height: 28,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            label,
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              color: TrainColors.ink,
-                              height: 1.2,
+                      // « Pictogrammes seuls » : pas de mot sous l'image.
+                      if (!settings.pictosSeuls) ...[
+                        const SizedBox(height: 6),
+                        SizedBox(
+                          height: 28,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              label,
+                              style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                                color: TrainColors.ink,
+                                height: 1.2,
+                              ),
                             ),
                           ),
                         ),
-                      ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),

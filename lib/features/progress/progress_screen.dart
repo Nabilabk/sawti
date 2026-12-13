@@ -17,6 +17,7 @@ import 'advanced_stats_screen.dart' deferred as stats;
 import 'progress_labels.dart';
 import 'progress_pdf.dart' deferred as pdf_report;
 import 'report_extras.dart';
+import '../../core/widgets/skeleton.dart';
 
 /// Écran « Progrès » : étoiles par jour sur 7 jours (graphique en barres),
 /// comparaison avec la semaine précédente, indicateurs, meilleur score par
@@ -160,7 +161,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                   loading: () => const [
                     Padding(
                       padding: EdgeInsets.all(32),
-                      child: Center(child: CircularProgressIndicator()),
+                      child: SkeletonList(),
                     ),
                   ],
                   error: (_, _) => [

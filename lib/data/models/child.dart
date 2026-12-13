@@ -1,6 +1,7 @@
 import 'counting_profile.dart';
 import 'home_layout.dart';
 import 'letters_profile.dart';
+import 'setup_answers.dart';
 
 /// Un enfant suivi par un parent. Stocké dans Firestore sous
 /// `parents/{parentId}/children/{id}`.
@@ -21,6 +22,7 @@ class Child {
     this.letters = const LettersProfile(),
     this.parents = const [],
     this.parentNames = const {},
+    this.setup,
   });
 
   final String id;
@@ -75,6 +77,10 @@ class Child {
   /// (champ `parentsNoms`, uid → nom).
   final Map<String, String> parentNames;
 
+  /// Réponses du questionnaire de configuration intelligente, ou `null`
+  /// s'il n'a pas été rempli (champ `profil.questionnaire`).
+  final SetupAnswers? setup;
+
   /// Vrai si la fiche a été créée par un autre parent que [uid] : [uid]
   /// est co-parent (il peut quitter la fiche, pas la supprimer).
   bool sharedWith(String uid) => parentId.isNotEmpty && parentId != uid;
@@ -93,6 +99,7 @@ class Child {
     LettersProfile? letters,
     List<String>? parents,
     Map<String, String>? parentNames,
+    SetupAnswers? setup,
   }) {
     return Child(
       id: id,
@@ -110,6 +117,7 @@ class Child {
       letters: letters ?? this.letters,
       parents: parents ?? this.parents,
       parentNames: parentNames ?? this.parentNames,
+      setup: setup ?? this.setup,
     );
   }
 
@@ -126,6 +134,7 @@ class Child {
         'avatar': avatar,
         'couleurPreferee': favoriteColor,
         'accueil': homeLayout.toMap(),
+        'questionnaire': ?setup?.toMap(),
       },
       'compter': counting.toMap(),
       'lettres': letters.toMap(),
@@ -163,6 +172,9 @@ class Child {
           ? profil['couleurPreferee'] as String? ?? ''
           : '',
       homeLayout: HomeLayout.fromMap(profil is Map ? profil['accueil'] : null),
+      setup: SetupAnswers.fromMap(
+        profil is Map ? profil['questionnaire'] : null,
+      ),
       counting: CountingProfile.fromMap(map['compter']),
       letters: LettersProfile.fromMap(map['lettres']),
       parents: parents.whereType<String>().toList(),

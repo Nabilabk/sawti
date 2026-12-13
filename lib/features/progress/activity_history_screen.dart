@@ -11,6 +11,7 @@ import '../../data/repositories/progress_repository.dart';
 import '../../data/sync/sync_service.dart';
 import '../parent/auth_service.dart';
 import 'activity_tile.dart';
+import '../../core/widgets/skeleton.dart';
 
 /// Historique complet des activités d'un enfant, page par page
 /// (30 activités, puis les 30 suivantes en arrivant en bas), avec un
@@ -187,7 +188,7 @@ class _ActivityHistoryScreenState extends ConsumerState<ActivityHistoryScreen> {
                         if (_loading) {
                           return const Padding(
                             padding: EdgeInsets.all(16),
-                            child: Center(child: CircularProgressIndicator()),
+                            child: SkeletonList(),
                           );
                         }
                         if (_error) {

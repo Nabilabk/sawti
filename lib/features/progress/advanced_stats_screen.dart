@@ -22,6 +22,7 @@ import '../games/game_type.dart';
 import '../parent/space/parent_space_widgets.dart';
 import 'mood_looks.dart';
 import 'progress_labels.dart';
+import '../../core/widgets/skeleton.dart';
 
 /// Une courbe du graphique : son nom, sa couleur, la forme de ses points et
 /// la valeur lue dans une semaine (ou un jour).
@@ -114,7 +115,7 @@ class _AdvancedStatsScreenState extends ConsumerState<AdvancedStatsScreen> {
             loading: () => const [
               Padding(
                 padding: EdgeInsets.all(32),
-                child: Center(child: CircularProgressIndicator()),
+                child: SkeletonList(),
               ),
             ],
             error: (_, _) => [

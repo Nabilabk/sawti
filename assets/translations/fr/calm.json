@@ -88,5 +88,19 @@
   "wait_now": "J'attends. Le cercle se vide doucement.",
   "wait_say": "J'attends. Quand le cercle est vide, c'est fini.",
   "wait_done": "C'est fini ! Bravo, tu as bien attendu.",
-  "wait_hint": "Respire doucement, ou regarde le cercle."
+  "wait_hint": "Respire doucement, ou regarde le cercle.",
+  "wait_custom": "Autre durée",
+  "wait_custom_title": "Combien de temps ?",
+  "wait_unit_minutes": "Minutes",
+  "wait_unit_seconds": "Secondes",
+  "wait_seconds": "{} s",
+  "wait_min_sec": "{} min {} s",
+  "wait_less": "Moins",
+  "wait_more": "Plus",
+  "wait_manage": "Supprimer des durées",
+  "wait_manage_done": "Terminé",
+  "wait_manage_hint": "Touchez une durée pour la supprimer. Astuce : un appui long sur une durée la supprime aussi.",
+  "wait_delete": "Supprimer {}",
+  "wait_delete_confirm": "Cette durée ne sera plus proposée. Vous pourrez la recréer avec « Autre durée ».",
+  "wait_delete_yes": "Supprimer"
 }

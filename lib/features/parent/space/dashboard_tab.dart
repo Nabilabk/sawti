@@ -26,8 +26,11 @@ import '../../search/parent_search_screen.dart';
 import '../../summary/week_summary_card.dart';
 import '../auth_service.dart';
 import '../child_actions.dart';
+import '../../setup/setup_suggestion_card.dart';
 import '../co_parents_screen.dart';
 import 'parent_space_widgets.dart';
+import 'widget_install_card.dart';
+import '../../../core/widgets/skeleton.dart';
 
 /// Onglet « Accueil » : le tableau de bord du parent. La routine du
 /// moment, les étoiles, la semaine en un coup d'œil, les actions rapides
@@ -83,10 +86,7 @@ class DashboardTab extends ConsumerWidget {
         if (child != null)
           const MissingVoiceCard(padding: EdgeInsets.only(bottom: 20)),
         if (childrenAsync.isLoading && child == null)
-          const Padding(
-            padding: EdgeInsets.all(32),
-            child: Center(child: CircularProgressIndicator()),
-          )
+          const Padding(padding: EdgeInsets.all(32), child: SkeletonList())
         else if (child == null)
           const _WelcomeCard()
         else
@@ -157,9 +157,12 @@ class _ChildDashboard extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (child.setup == null) SetupSuggestionCard(child: child),
         WeekSummaryCard(child: child),
         const SizedBox(height: 12),
         _TodayCard(all: all, onOpenRoutines: () => openTab(ParentTab.routines)),
+        const SizedBox(height: 12),
+        const WidgetInstallCard(),
         const SizedBox(height: 12),
         Row(
           children: [

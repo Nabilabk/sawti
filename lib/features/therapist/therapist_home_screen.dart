@@ -17,6 +17,7 @@ import '../parent/space/parent_space_widgets.dart';
 import '../progress/progress_labels.dart';
 import 'therapist_child_screen.dart';
 import 'week_compare.dart';
+import '../../core/widgets/skeleton.dart';
 
 /// Accueil du thérapeute, dans le style de l'espace parent : salutation,
 /// chiffres (enfants suivis, notes non lues), la carte de chaque enfant et
@@ -149,7 +150,7 @@ class TherapistHomeScreen extends ConsumerWidget {
             loading: () => const [
               Padding(
                 padding: EdgeInsets.all(32),
-                child: Center(child: CircularProgressIndicator()),
+                child: SkeletonList(),
               ),
             ],
             error: (error, _) {

@@ -21,6 +21,7 @@ import '../parent/voice_recorder_sheet.dart';
 import 'drawing_print.dart' deferred as drawing_print;
 import 'coloring_pages.dart';
 import 'drawing_tools.dart';
+import '../../core/widgets/empty_state.dart';
 
 /// Le nom d'un dessin : « Dessin libre », la page coloriée ou le dessin
 /// guidé.
@@ -585,13 +586,9 @@ class _ParentGalleryState extends ConsumerState<ParentGalleryScreen> {
           ),
           const SizedBox(height: 16),
           if (featured == null)
-            Padding(
-              padding: const EdgeInsets.all(32),
-              child: Text(
-                'drawing.parent.empty'.tr(),
-                textAlign: TextAlign.center,
-                style: ParentTheme.body(15, color: ParentColors.textMuted),
-              ),
+            EmptyState(
+              message: 'drawing.parent.empty'.tr(),
+              icon: Icons.brush_rounded,
             )
           else
             ParentCard(

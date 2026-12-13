@@ -11,6 +11,7 @@ import '../help/help_button.dart';
 import '../help/help_topics.dart';
 import '../home/access_control.dart';
 import '../home/home_cards.dart';
+import 'limit_picker.dart';
 
 /// Écran parent « Accueil de l'enfant » : le parent choisit les cartes
 /// que l'enfant voit, leur ordre (glisser-déposer) et le nombre de cartes
@@ -268,22 +269,10 @@ class _Header extends StatelessWidget {
             children: [
               Text('space.access.app_limit_hint'.tr(), style: muted),
               const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final minutes in const <int?>[null, 30, 60, 90, 120])
-                    ChoiceChip(
-                      label: Text(
-                        minutes == null
-                            ? 'space.access.no_limit'.tr()
-                            : 'space.access.minutes'.tr(args: ['$minutes']),
-                      ),
-                      selected: layout.appLimit == minutes,
-                      onSelected: (_) =>
-                          onChanged(layout.withAppLimit(minutes)),
-                    ),
-                ],
+              LimitPicker(
+                value: layout.appLimit,
+                suggested: const [30, 60, 90, 120],
+                onChanged: (minutes) => onChanged(layout.withAppLimit(minutes)),
               ),
               const SizedBox(height: 12),
               Row(
@@ -715,21 +704,10 @@ class _RuleSheetState extends State<_RuleSheet> {
             const SizedBox(height: 4),
             Text('space.access.daily_limit_hint'.tr(), style: muted),
             const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final minutes in const <int?>[null, 10, 15, 30, 45, 60])
-                  ChoiceChip(
-                    label: Text(
-                      minutes == null
-                          ? 'space.access.no_limit'.tr()
-                          : 'space.access.minutes'.tr(args: ['$minutes']),
-                    ),
-                    selected: _limit == minutes,
-                    onSelected: (_) => setState(() => _limit = minutes),
-                  ),
-              ],
+            LimitPicker(
+              value: _limit,
+              suggested: const [10, 15, 30, 45, 60],
+              onChanged: (minutes) => setState(() => _limit = minutes),
             ),
 
             // Débloqué après la routine.

@@ -12,6 +12,7 @@ import '../../../data/seed/stories.dart';
 import '../../library/share_template_dialog.dart';
 import '../../parent/space/parent_space_widgets.dart';
 import 'story_thumbnail.dart';
+import '../../../core/widgets/skeleton.dart';
 
 export 'story_thumbnail.dart';
 
@@ -102,7 +103,7 @@ class StoriesManageScreen extends ConsumerWidget {
               loading: () => const [
                 Padding(
                   padding: EdgeInsets.all(32),
-                  child: Center(child: CircularProgressIndicator()),
+                  child: SkeletonList(),
                 ),
               ],
               error: (_, _) => [_Empty('stories.parent.load_error'.tr())],
