@@ -247,6 +247,20 @@ Le questionnaire n'est **jamais imposé**. L'âge n'est plus demandé : il vient
 - [ ] Après la dernière carte de l'écran, le cadre orange entoure le **nuage** du coin calme (en bas à droite), puis repart à la première carte.
 - [ ] Quand le nuage est entouré, un appui n'importe où ouvre le coin calme.
 
+### 2.7 ter Réglages propres à chaque enfant
+
+**Où** : avec deux enfants sur le téléphone.
+
+**Étapes**
+1. Enfant A : **Réglages sensoriels** → activez le **balayage** et **Bonne nuit** à 2 h.
+2. Changez d'enfant (enfant B), puis ouvrez ses **Réglages sensoriels**.
+3. Revenez à l'enfant A.
+
+- [ ] À l'étape 2, l'enfant B a le balayage et Bonne nuit **désactivés** (ses propres réglages).
+- [ ] À l'étape 3, l'enfant A a toujours le balayage et Bonne nuit à 2 h.
+- [ ] Après la mise à jour, les anciens réglages (communs) restent à l'enfant ouvert en premier ; les autres enfants partent des réglages par défaut.
+- [ ] Le mode **appareil partagé** et la façon de changer d'enfant restent les mêmes pour tous les enfants (ce sont des réglages du téléphone).
+
 ### 2.8 En arabe
 
 **Étapes** : passez l'enfant en arabe (voir 0.3).

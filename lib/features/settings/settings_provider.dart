@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/models/sensory_settings.dart';
+import '../../data/repositories/child_repository.dart';
 import '../../core/time_of_day.dart';
 
 /// L'instance SharedPreferences, chargée une fois dans main().
@@ -18,24 +19,116 @@ final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
 
 const _settingsKey = 'sensory_settings';
 
-/// Le "classeur" : garde la fiche et la sauvegarde à chaque changement.
+/// Réglages propres au téléphone, pas à l'enfant : le mode « appareil
+/// partagé » et la façon de changer d'enfant.
+const _deviceKey = 'sensory_settings_device';
+
+/// Le dernier enfant dont les réglages ont été chargés (lu tout de suite au
+/// démarrage, avant que la liste des enfants arrive).
+const _lastChildKey = 'sensory_settings_last_child';
+
+/// Vrai une fois les anciens réglages (communs à tous les enfants) donnés au
+/// premier enfant ouvert après la mise à jour.
+const _migratedKey = 'sensory_settings_migrated';
+
+/// Clé des réglages de [childId] (sans enfant : l'ancienne clé commune).
+String settingsKeyFor(String? childId) =>
+    childId == null ? _settingsKey : '${_settingsKey}_$childId';
+
+/// Le "classeur" : garde la fiche de l'enfant actif et la sauvegarde à
+/// chaque changement. Chaque enfant a ses propres réglages (balayage, Bonne
+/// nuit, taille du texte…) : changer d'enfant recharge les siens.
 class SettingsNotifier extends Notifier<SensorySettings> {
   SharedPreferences get _prefs => ref.read(sharedPreferencesProvider);
 
+  /// L'enfant dont la fiche est affichée (`null` : aucun enfant).
+  String? _childId;
+
   @override
   SensorySettings build() {
-    final saved = _prefs.getString(_settingsKey);
-    if (saved == null) return const SensorySettings();
+    String? id;
+    // L'enfant actif. Si sa lecture échoue (stockage ou Firebase
+    // indisponible), on garde le dernier connu.
+    try {
+      id = ref.watch(selectedChildProvider.select((child) => child?.id));
+    } catch (_) {}
+    try {
+      id ??= ref.watch(selectedChildIdProvider);
+    } catch (_) {}
+    id ??= _prefs.getString(_lastChildKey);
+    _childId = id;
+    if (id != null) _prefs.setString(_lastChildKey, id);
+    return _withDevice(_load(id));
+  }
+
+  SensorySettings? _decode(String? saved) {
+    if (saved == null) return null;
     try {
       return SensorySettings.fromMap(jsonDecode(saved) as Map<String, dynamic>);
     } catch (_) {
       // Données abîmées : on repart des valeurs par défaut.
-      return const SensorySettings();
+      return null;
+    }
+  }
+
+  SensorySettings _load(String? childId) {
+    final own = _decode(_prefs.getString(settingsKeyFor(childId)));
+    if (own != null) return own;
+    if (childId == null) return const SensorySettings();
+    // Mise à jour : les anciens réglages communs vont au premier enfant
+    // ouvert ; les autres enfants partent des réglages par défaut.
+    if (!(_prefs.getBool(_migratedKey) ?? false)) {
+      _prefs.setBool(_migratedKey, true);
+      final legacy = _decode(_prefs.getString(_settingsKey));
+      if (legacy != null) {
+        _prefs.setString(settingsKeyFor(childId), jsonEncode(legacy.toMap()));
+        return legacy;
+      }
+    }
+    return const SensorySettings();
+  }
+
+  /// Ajoute les réglages du téléphone (communs à tous les enfants).
+  SensorySettings _withDevice(SensorySettings settings) {
+    final saved = _prefs.getString(_deviceKey);
+    if (saved == null) return settings;
+    try {
+      final device = SensorySettings.fromMap(
+        jsonDecode(saved) as Map<String, dynamic>,
+      );
+      return settings.copyWith(
+        appareilPartage: device.appareilPartage,
+        changementEnfant: device.changementEnfant,
+      );
+    } catch (_) {
+      return settings;
     }
   }
 
   Future<void> _save() async {
-    await _prefs.setString(_settingsKey, jsonEncode(state.toMap()));
+    // Les deux écritures partent ensemble : le cache est à jour tout de suite.
+    await Future.wait([
+      _prefs.setString(settingsKeyFor(_childId), jsonEncode(state.toMap())),
+      _prefs.setString(
+        _deviceKey,
+        jsonEncode({
+          'appareilPartage': state.appareilPartage,
+          'changementEnfant': state.changementEnfant.name,
+        }),
+      ),
+    ]);
+  }
+
+  /// Les réglages enregistrés de [childId] (ceux affichés si c'est l'enfant
+  /// actif).
+  SensorySettings settingsFor(String childId) =>
+      childId == _childId ? state : _withDevice(_load(childId));
+
+  /// Remplace les réglages de [childId] (questionnaire de réglages) : ceux
+  /// affichés si c'est l'enfant actif, sinon seulement ceux enregistrés.
+  void replaceFor(String childId, SensorySettings value) {
+    if (childId == _childId) return replaceAll(value);
+    _prefs.setString(settingsKeyFor(childId), jsonEncode(value.toMap()));
   }
 
   void setSonActive(bool value) {

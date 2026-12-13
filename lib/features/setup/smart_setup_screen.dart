@@ -102,7 +102,13 @@ class _SmartSetupScreenState extends ConsumerState<SmartSetupScreen> {
   void _showSummary() {
     final answers = _answers ?? const SetupAnswers();
     setState(() {
-      _settings = answers.recommend(ref.read(settingsProvider));
+      _settings = answers.recommend(
+        ref
+            .read(settingsProvider.notifier)
+            .settingsFor(
+              widget.childId ?? ref.read(selectedChildProvider)?.id ?? "",
+            ),
+      );
       _preset = answers.preset;
       _question = null;
     });
@@ -122,7 +128,7 @@ class _SmartSetupScreenState extends ConsumerState<SmartSetupScreen> {
     final settings = _settings;
     if (settings == null || _saving) return;
     setState(() => _saving = true);
-    ref.read(settingsProvider.notifier).replaceAll(settings);
+    ref.read(settingsProvider.notifier).replaceFor(child.id, settings);
     final repository = ref.read(childRepositoryProvider);
     try {
       // Marche sans Internet : l'écriture part au retour du réseau.
